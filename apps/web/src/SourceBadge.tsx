@@ -1,0 +1,3 @@
+const labels: Record<string, string> = { card_override: 'card override', shared_config: 'shared config', provider_default: 'provider default', system_default: 'system default', missing: 'missing' }
+export function sourceLabel(source: string): string { return labels[source] ?? 'unknown' }
+export function SourceBadge({ source }: { source: string }) { return <span aria-label={`Source: ${sourceLabel(source)}`}>{sourceLabel(source)}</span> }

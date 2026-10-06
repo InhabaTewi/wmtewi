@@ -1,0 +1,16 @@
+apps/control_api/main.py
+apps/web/e2e/user-management-rbac.spec.ts
+apps/web/src/api.ts
+apps/web/src/App.css
+apps/web/src/App.tsx
+apps/web/src/UserManagement.test.tsx
+apps/web/src/UserManagement.tsx
+migrations/versions/20261006_0016_user_management_rbac.py
+packages/inference_jobs/service.py
+packages/persistence/models.py
+packages/schemas/user.py
+scripts/local_e2e/run_t09_backend.py
+tests/test_core_only_updater.py
+tests/test_deployment_assets.py
+tests/test_inference_job_service.py
+tests/test_user_management_api.py

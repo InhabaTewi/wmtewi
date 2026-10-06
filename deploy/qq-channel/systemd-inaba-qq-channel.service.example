@@ -1,0 +1,16 @@
+[Unit]
+Description=Inaba NapCat runtime for embedded QQ Channel
+After=network-online.target podman.service
+Wants=network-online.target
+Requires=podman.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+ExecStartPre=/usr/bin/podman container exists inaba-napcat
+ExecStart=/usr/bin/podman start --attach inaba-napcat
+ExecStop=/usr/bin/podman stop --time 20 inaba-napcat
+
+[Install]
+WantedBy=multi-user.target

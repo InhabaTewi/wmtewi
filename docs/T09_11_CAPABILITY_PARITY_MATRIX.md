@@ -1,0 +1,21 @@
+# T09-11 Capability Parity Matrix
+
+| Capability Domain | User Task | Legacy source/API/data | New existing capability | Best-of-both target | Strategy / Status | Target / Permission / Redaction / Tests | Risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Character / Persona | Browse cards, use defaults, manage fields | Card library, CCv3, extensions | Persona versions and Admin summaries | Typed cards with CCv3/extensions, draft/publish/rollback | `implemented` | T09-11B, admin write, prompt redacted, API/UI/E2E | High |
+| Prompt / Context | Inspect safe composition state | system prompt and instructions | ContextBuilder and safe Admin projections | Safe summary; audited full debug only | `partial` / raw debug unsafe | T09-11A/E, admin, strict redaction, API/UI | Critical |
+| Scope / Session | Isolated debug/bot/group sessions | active card/session by scope | Owner-scoped Web and QQ sessions | Scope + card + owner rules, no web-debug hardcode | `already-better-in-new` | T09-11B, ownership tests | High |
+| Model Runtime | See profiles, model, provider status | provider profiles/config | cloud/local/fallback, Worker/queue | Profile lifecycle, provider config cards, resolver sources, and runtime summary | `implemented` | T09-11C, admin, configured/masked only, API/UI/E2E | High |
+| Memory | Browse five asset kinds, filter/export/edit/delete | atoms/timeline/relationships/raw/training | database Memory, links, messages, traces, examples/candidates | Admin read/export/edit plus atom-only soft delete and clear preview | read/export/edit, atom delete UI, and clear preview UI `implemented`; clear execution planned | T09-11D-5B, admin, safe previews only, API/UI/Playwright tests | Critical |
+| Knowledge | Inspect document/chunk/vector retrieval | none | pgvector documents/chunks | Active state, retrieval summary, debug linkage | `new-only-capability` | T09-11A, admin read, safe preview, API/UI | Medium |
+| Dialogue Debug | Send, inspect provider/timing/trace | debug session/raw request | Web Chat, ChatService, trace summaries | Admin-owned debug sessions, audited send/clear, one-send catalog-validated model override, count/hash-only request projection | backend/UI/E2E `implemented` | T09-11E-1/E-2, admin, raw redacted, API/Playwright | High |
+| QQ / OneBot | Inspect channel/runtime and group role concept | OneBot processes/config | QQ webhook, dedup, outbound status | Cloud persistent, token-safe integration | status `partial`; control unsafe | T09-11A/G, admin, no IDs/tokens, API/UI | Critical |
+| Search Evidence | Browse search cache/evidence | cache/evidence/crawl tasks | isolated cache/evidence/source/task schema | Deterministic mock Search Gateway and safe Search Console projection, separate from Knowledge/pgvector | F-1 backend and F-2 UI/E2E `implemented`; adapters `planned` | T09-11F-1/F-2/F-4, admin, redacted, API/Playwright | High |
+| Trace / Timing | Inspect execution telemetry | trace/eval/training stats | provider/fallback/timing trace projection | provider path, fallback reason, latency breakdown | `already-better-in-new` | T09-11A, admin read, payload redacted, API/UI | Medium |
+| Secrets / Safety | Configure without leaks | local secrets/sanitized config | env/secret manager/redacted Admin | configured/masked projections and scans | `already-better-in-new` | all stages, admin, secret tests | Critical |
+
+The server registry is the executable subset of this matrix. It exposes each tracked capability with status, target stage, risk, admin requirement, destructive flag, and redaction requirement.
+
+## T09-11C Closure
+
+T09-11C implements admin-only shared configuration, provider profile lifecycle, safe provider configuration references, runtime summary, and a resolver preview that visibly reports card override or shared-config precedence. Memory runtime and AIRI module settings are saved configuration only; speech, VRM, and Live2D defaults are likewise saved-only and do not start those runtimes. Raw secret editing, send-time provider/model override, memory asset mutation, raw request debug, QQ control, and Search Gateway work remain outside this stage.
