@@ -332,6 +332,36 @@ class MemoryLink(Base):
     relation: Mapped[str] = mapped_column(String(64), primary_key=True)
 
 
+class FixedQASet(TimestampedModel, Base):
+    __tablename__ = "fixed_qa_sets"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    character_key: Mapped[str] = mapped_column(String(128), index=True)
+    name: Mapped[str] = mapped_column(String(256))
+    source: Mapped[str] = mapped_column(String(128))
+    import_version: Mapped[str] = mapped_column(String(64), index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict)
+
+
+class FixedQAEntry(TimestampedModel, Base):
+    __tablename__ = "fixed_qa_entries"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    set_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("fixed_qa_sets.id"), index=True)
+    character_key: Mapped[str] = mapped_column(String(128), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    trigger: Mapped[str] = mapped_column(String(256))
+    answer: Mapped[str] = mapped_column(Text)
+    match_type: Mapped[str] = mapped_column(String(32), index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    category: Mapped[str] = mapped_column(String(64))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
+    source_file: Mapped[str | None] = mapped_column(String(256))
+    source_ref: Mapped[str | None] = mapped_column(String(256))
+    metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict)
+
+
 class MemoryWorkspaceRevision(Base):
     __tablename__ = "memory_workspace_revisions"
     __table_args__ = (UniqueConstraint("view_type", "record_id", "revision_number", name="uq_memory_workspace_revision"),)

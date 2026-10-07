@@ -60,3 +60,4 @@ class DebugSendRead(BaseModel):
     timing: dict[str, int | float | None]
     debug_payload_available: bool
     debug_payload: dict[str, object] | None = None
+    response_source: Literal["provider", "fixed_qa"] = "provider"

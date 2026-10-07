@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from packages.character_cards.service import CharacterCardService
 from packages.chat.service import ChatService
+from packages.fixed_qa.service import FixedQAService
 from packages.knowledge.service import KnowledgeService
 from packages.persistence.models import DialogueDebugAuditEvent, DialogueDebugSession, DialogueProviderConfig, DialogueProviderProfile, DialogueSharedConfig, InteractionTrace, Message, SessionRecord, User
 from packages.providers.external_openai import ExternalOpenAIProvider
@@ -142,6 +143,12 @@ class DialogueDebugService:
 
     async def send(self, debug_id: str, content: str, provider_override: str | None, model_override: str | None, raw_debug: bool, actor: User) -> DebugSendRead:
         debug = self._owned(debug_id, actor)
+        fixed_qa = FixedQAService(self.session).match(debug.card_id, content)
+        if fixed_qa.matched:
+            assert fixed_qa.answer is not None
+            self._audit("send", actor, debug, "accepted", {"response_source": "fixed_qa", "raw_debug": raw_debug})
+            self.session.commit()
+            return DebugSendRead(session_id=debug.session_id, trace_id=uuid4(), provider="fixed_qa", model_id=None, runtime_mode="fixed_qa", assistant_message=fixed_qa.answer, timing={}, debug_payload_available=raw_debug, debug_payload={"response_source": "fixed_qa"} if raw_debug else None, response_source="fixed_qa")
         captured: dict[str, object] = {}
         def observe(context: Any, messages: list[dict[str, str]]) -> None:
             captured.update({"context": summarizeContextBuilderInput(context), "model_messages": summarizeModelMessages(messages)})
@@ -153,4 +160,4 @@ class DialogueDebugService:
         debug_payload = redactDebugPayload(captured) if raw_debug else None
         self._audit("send", actor, debug, "accepted", {"trace_id": str(result.trace_id), "provider_override": provider_override is not None, "model_override": model_override is not None, "raw_debug": raw_debug})
         self.session.commit()
-        return DebugSendRead(session_id=debug.session_id, trace_id=result.trace_id, provider=result.provider, model_id=payload.get("model_id") if isinstance(payload.get("model_id"), str) else None, runtime_mode=result.runtime_mode, assistant_message=result.response.speech, timing=safe_timing, debug_payload_available=raw_debug, debug_payload=debug_payload)
+        return DebugSendRead(session_id=debug.session_id, trace_id=result.trace_id, provider=result.provider, model_id=payload.get("model_id") if isinstance(payload.get("model_id"), str) else None, runtime_mode=result.runtime_mode, assistant_message=result.response.speech, timing=safe_timing, debug_payload_available=raw_debug, debug_payload=debug_payload, response_source="provider")

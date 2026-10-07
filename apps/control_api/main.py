@@ -105,6 +105,10 @@ from packages.schemas.worker import (
 from packages.worker_nodes.service import WorkerNotFoundError, WorkerRegistryService
 from packages.dialogue_lab import CAPABILITIES
 from packages.dialogue_debug import DialogueDebugError, DialogueDebugService
+from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
+from packages.graph_memory.service import GraphMemoryValidationError, graph_memory_service
+from packages.schemas.fixed_qa import FixedQAImportRequest, FixedQASummaryRead
+from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead
 from packages.search_gateway import SearchGatewayError, SearchGatewayService
 from packages.character_cards.service import CharacterCardNotFoundError, CharacterCardService, CharacterCardValidationError
 from packages.schemas.dialogue_debug import DebugSendRead, DebugSendRequest, DebugSessionClear, DebugSessionCreate, DebugSessionDetailRead, DebugSessionRead, DebugSessionSwitchCard
@@ -138,6 +142,47 @@ async def require_service_authentication(request: Request, call_next):
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "inaba-core"}
+
+
+@app.post("/admin/fixed-qa/import", response_model=FixedQASummaryRead)
+def import_fixed_qa(
+    request: FixedQAImportRequest,
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> FixedQASummaryRead:
+    try:
+        return FixedQAService(session).import_artifact(request)
+    except FixedQAValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/admin/fixed-qa/{character_key}", response_model=FixedQASummaryRead)
+def fixed_qa_summary(
+    character_key: str,
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> FixedQASummaryRead:
+    return FixedQAService(session).summary(character_key)
+
+
+@app.post("/admin/graph-memory/import", response_model=GraphMemorySummaryRead)
+def import_graph_memory(
+    request: GraphMemoryImportRequest,
+    _: User = Depends(dependencies.require_current_admin_user),
+) -> GraphMemorySummaryRead:
+    try:
+        return graph_memory_service.import_artifact(request)
+    except GraphMemoryValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/admin/graph-memory/{character_key}", response_model=GraphMemorySummaryRead)
+def graph_memory_summary(
+    character_key: str,
+    topic: str | None = Query(default=None, max_length=128),
+    _: User = Depends(dependencies.require_current_admin_user),
+) -> GraphMemorySummaryRead:
+    return graph_memory_service.summary(character_key, topic)
 
 
 @app.get("/health/live")

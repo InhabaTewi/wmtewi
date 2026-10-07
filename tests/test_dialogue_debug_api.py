@@ -10,7 +10,7 @@ from apps.control_api import dependencies
 from apps.control_api.main import app, get_knowledge_service, get_provider_router
 from packages.persona.repository import PersonaRepository
 from packages.dialogue_debug import DialogueDebugService
-from packages.persistence.models import DialogueProviderConfig, DialogueProviderProfile, DialogueSharedConfig, User
+from packages.persistence.models import CharacterCard, DialogueProviderConfig, DialogueProviderProfile, DialogueSharedConfig, User
 from packages.providers.external_openai import ExternalOpenAIProvider
 from packages.providers.router import ProviderRouter
 from packages.schemas.chat import AgentResponse
@@ -112,6 +112,61 @@ def test_debug_send_rejects_unsupported_runtime_override(client) -> None:
     response = client.post(f"/admin/dialogue-lab/debug-sessions/{created['id']}/messages", json={"content": "test", "provider_override": "external-openai", "model_override": "other-model"}, headers=headers)
     assert response.status_code == 409
     assert "other-model" not in response.text
+
+
+def test_fixed_qa_import_is_admin_only_strict_and_precedes_provider(client, session) -> None:
+    user_headers = authorization(login(client, "fixed-qa-user"))
+    admin_headers = authorization(login(client, "fixed-qa-admin", admin=True))
+    payload = {
+        "import_version": "api-v1",
+        "source": "qqbot_sanitized",
+        "character_key": "inaba",
+        "sensitive_fields_excluded": True,
+        "qq_identifiers_excluded": True,
+        "entries": [{"question": "fixed hello", "answer": "fixed reply", "match_type": "exact", "priority": 1}],
+    }
+
+    assert client.post("/admin/fixed-qa/import", json=payload, headers=user_headers).status_code == 403
+    assert client.post("/admin/fixed-qa/import", json={**payload, "unexpected": True}, headers=admin_headers).status_code == 422
+    imported = client.post("/admin/fixed-qa/import", json=payload, headers=admin_headers)
+    assert imported.status_code == 200
+    assert imported.json()["source_marker"] == "fixed_qa"
+
+    session.add(CharacterCard(card_id="inaba", name="Inaba"))
+    session.commit()
+    debug = client.post("/admin/dialogue-lab/debug-sessions", json={"card_id": "inaba"}, headers=admin_headers).json()
+    fixed = client.post(f"/admin/dialogue-lab/debug-sessions/{debug['id']}/messages", json={"content": "fixed hello", "raw_debug": True}, headers=admin_headers)
+    fallback = client.post(f"/admin/dialogue-lab/debug-sessions/{debug['id']}/messages", json={"content": "provider fallback"}, headers=admin_headers)
+    assert fixed.status_code == 200
+    assert fixed.json()["response_source"] == "fixed_qa"
+    assert fixed.json()["assistant_message"] == "fixed reply"
+    assert fallback.status_code == 200
+    assert fallback.json()["response_source"] == "provider"
+
+
+def test_graph_memory_import_is_admin_only_and_returns_safe_summary(client) -> None:
+    user_headers = authorization(login(client, "graph-user"))
+    admin_headers = authorization(login(client, "graph-admin", admin=True))
+    payload = {
+        "import_version": "graph-v1",
+        "source": "qqbot_sanitized",
+        "character_key": "inaba",
+        "sensitive_fields_excluded": True,
+        "qq_identifiers_excluded": True,
+        "nodes": [
+            {"key": "inaba", "kind": "Character", "summary": "Enjoys tea", "topics": ["tea"]},
+            {"key": "tea", "kind": "Topic", "summary": "A warm drink"},
+        ],
+        "relationships": [{"source_key": "inaba", "target_key": "tea", "relation": "PREFERS"}],
+    }
+
+    assert client.post("/admin/graph-memory/import", json=payload, headers=user_headers).status_code == 403
+    imported = client.post("/admin/graph-memory/import", json=payload, headers=admin_headers)
+    assert imported.status_code == 200
+    assert imported.json()["adapter_status"] == "in_memory_candidate_only"
+    queried = client.get("/admin/graph-memory/inaba", params={"topic": "tea"}, headers=admin_headers)
+    assert queried.status_code == 200
+    assert queried.json()["summaries"] == ["Enjoys tea"]
 
 
 @pytest.mark.asyncio
