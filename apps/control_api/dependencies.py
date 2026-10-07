@@ -22,6 +22,7 @@ from packages.persistence.config import settings
 from packages.persistence.models import AuthSession, User
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
 from packages.knowledge.service import KnowledgeService
+from packages.operations import OperationsService, SafeOperationsRunner
 from packages.persona.repository import PersonaRepository
 from packages.providers import ExternalOpenAIProvider, FailoverPolicy, LocalWorkerProvider, ProviderRouter
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
@@ -241,6 +242,13 @@ async def get_knowledge_service(
         yield knowledge
     finally:
         await knowledge.embedding_provider.aclose()
+
+
+operations_runner = SafeOperationsRunner()
+
+
+def get_operations_service(session: Session = Depends(get_session)) -> OperationsService:
+    return OperationsService(session, operations_runner)
 
 
 def _expected_alembic_revision() -> str:

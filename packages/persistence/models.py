@@ -213,6 +213,23 @@ class UserManagementAuditEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class AdminOperationAuditEvent(Base):
+    __tablename__ = "admin_operation_audit_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    actor_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    action: Mapped[str] = mapped_column(String(96), index=True)
+    target: Mapped[str] = mapped_column(String(96), index=True)
+    result: Mapped[str] = mapped_column(String(32))
+    request_id: Mapped[str | None] = mapped_column(String(128), index=True)
+    confirmation_matched: Mapped[bool] = mapped_column(Boolean, default=False)
+    redacted_summary: Mapped[str] = mapped_column(String(512))
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
 class OAuthAccount(TimestampedModel, Base):
     __tablename__ = "oauth_accounts"
     __table_args__ = (UniqueConstraint("provider", "provider_subject", name="uq_oauth_accounts_provider_subject"),)

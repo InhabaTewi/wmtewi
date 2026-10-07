@@ -33,6 +33,7 @@ from packages.persistence.models import (
     PersonaVersion,
     SessionRecord,
     User,
+    AdminOperationAuditEvent,
     UserManagementAuditEvent,
     UserPasswordCredential,
     WorkerNode,
@@ -54,6 +55,8 @@ from packages.schemas.admin import (
     DialogueLabQQChannelRead,
     MemoryWorkspaceRead,
 )
+from packages.operations.service import OperationConfirmationError, OperationsError, OperationsService
+from packages.schemas.operations import OperationRequest, OperationResultRead, OperationsReportsRead, OperationsStatusRead
 from packages.schemas.memory_workspace_edit import MemoryWorkspaceAuditRead, MemoryWorkspaceClearPreviewRead, MemoryWorkspaceClearPreviewRequest, MemoryWorkspaceDeleteRequest, MemoryWorkspaceDeleteResultRead, MemoryWorkspaceDeleteSchemaRead, MemoryWorkspaceEditPatch, MemoryWorkspaceEditResultRead, MemoryWorkspaceEditSchemaRead, MemoryWorkspaceRevisionRead
 from packages.schemas.channel import ChannelOutboundRead, ChannelWebhookResponse
 from packages.schemas.character_card import CCv3ImportRequest, CharacterCardDetailRead, CharacterCardPatch, CharacterCardRead, CharacterCardWrite, CharacterGroupBindingWrite, CharacterScopeBindingRead, CharacterScopeBindingWrite, ConfirmRequest, RollbackRequest
@@ -299,6 +302,73 @@ def _user_management_read(session: Session, user: User) -> UserManagementRead:
         updated_at=user.updated_at,
         last_login_at=last_login_at,
     )
+
+
+@app.get("/admin/operations/status", response_model=OperationsStatusRead)
+def admin_operations_status(
+    _: User = Depends(dependencies.require_current_admin_user),
+    operations: OperationsService = Depends(dependencies.get_operations_service),
+) -> dict[str, object]:
+    return operations.status()
+
+
+@app.get("/admin/operations/napcat/status")
+def admin_napcat_status(
+    _: User = Depends(dependencies.require_current_admin_user),
+    operations: OperationsService = Depends(dependencies.get_operations_service),
+) -> dict[str, object]:
+    return operations.read("napcat.status")
+
+
+@app.get("/admin/operations/release/status")
+def admin_release_status(
+    _: User = Depends(dependencies.require_current_admin_user),
+    operations: OperationsService = Depends(dependencies.get_operations_service),
+) -> dict[str, object]:
+    return operations.read("release.status")
+
+
+@app.get("/admin/operations/reports", response_model=OperationsReportsRead)
+def admin_operations_reports(
+    _: User = Depends(dependencies.require_current_admin_user),
+    operations: OperationsService = Depends(dependencies.get_operations_service),
+) -> dict[str, object]:
+    result = operations.read("reports.list")
+    return {"reports": result.get("reports", [])}
+
+
+def _execute_admin_operation(
+    action: str,
+    request: OperationRequest,
+    current_user: User,
+    operations: OperationsService,
+) -> OperationResultRead:
+    try:
+        return operations.write(current_user, action, request)
+    except OperationConfirmationError as exc:
+        raise HTTPException(status_code=422, detail="Confirmation phrase rejected") from exc
+    except OperationsError as exc:
+        raise HTTPException(status_code=503, detail="Operation unavailable") from exc
+
+
+@app.post("/admin/operations/napcat/start", response_model=OperationResultRead)
+def admin_napcat_start(request: OperationRequest, current_user: User = Depends(dependencies.require_current_admin_user), operations: OperationsService = Depends(dependencies.get_operations_service)) -> OperationResultRead:
+    return _execute_admin_operation("napcat.start", request, current_user, operations)
+
+
+@app.post("/admin/operations/napcat/stop", response_model=OperationResultRead)
+def admin_napcat_stop(request: OperationRequest, current_user: User = Depends(dependencies.require_current_admin_user), operations: OperationsService = Depends(dependencies.get_operations_service)) -> OperationResultRead:
+    return _execute_admin_operation("napcat.stop", request, current_user, operations)
+
+
+@app.post("/admin/operations/napcat/login-gateway/create", response_model=OperationResultRead)
+def admin_napcat_login_gateway_create(request: OperationRequest, current_user: User = Depends(dependencies.require_current_admin_user), operations: OperationsService = Depends(dependencies.get_operations_service)) -> OperationResultRead:
+    return _execute_admin_operation("napcat.login_gateway.create", request, current_user, operations)
+
+
+@app.post("/admin/operations/napcat/login-gateway/close", response_model=OperationResultRead)
+def admin_napcat_login_gateway_close(request: OperationRequest, current_user: User = Depends(dependencies.require_current_admin_user), operations: OperationsService = Depends(dependencies.get_operations_service)) -> OperationResultRead:
+    return _execute_admin_operation("napcat.login_gateway.close", request, current_user, operations)
 
 
 @app.get("/admin/users", response_model=list[UserManagementRead])
