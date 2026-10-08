@@ -108,6 +108,7 @@ from packages.dialogue_debug import DialogueDebugError, DialogueDebugService
 from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
 from packages.graph_memory.graphiti_mapper import GraphitiToGraphMemoryMapper
 from packages.graph_memory.service import GraphMemoryValidationError, graph_memory_service
+from packages.runtime_composition import get_runtime_composition
 from packages.schemas.fixed_qa import FixedQAImportRequest, FixedQASummaryRead
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead, GraphitiStyleGraphImportDTO
 from packages.search_gateway import SearchGatewayError, SearchGatewayService
@@ -900,7 +901,12 @@ def get_dialogue_lab_debug_context(
 
 
 def _debug_service(session: Session, router: ProviderRouter, knowledge_service: KnowledgeService) -> DialogueDebugService:
-    return DialogueDebugService(session, router, knowledge_service)
+    return DialogueDebugService(
+        session,
+        router,
+        knowledge_service,
+        graph_context_provider=get_runtime_composition().graph_context_provider,
+    )
 
 
 @app.post("/admin/dialogue-lab/debug-sessions", response_model=DebugSessionRead, status_code=201)

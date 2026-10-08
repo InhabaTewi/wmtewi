@@ -1,0 +1,29 @@
+from dataclasses import dataclass
+
+from packages.graph_memory.service import GraphContextProvider
+from packages.operations.service import OperationsRunner, SafeOperationsRunner
+
+
+@dataclass(frozen=True)
+class AppRuntimeComposition:
+    """Explicit candidate/test dependency overrides; production uses safe defaults."""
+
+    graph_context_provider: GraphContextProvider | None = None
+    operations_runner: OperationsRunner | None = None
+    candidate_mode: bool = False
+
+
+_composition = AppRuntimeComposition()
+
+
+def get_runtime_composition() -> AppRuntimeComposition:
+    return _composition
+
+
+def configure_runtime_composition(composition: AppRuntimeComposition | None = None) -> None:
+    global _composition
+    _composition = composition or AppRuntimeComposition()
+
+
+def operations_runner() -> OperationsRunner:
+    return _composition.operations_runner or SafeOperationsRunner()
