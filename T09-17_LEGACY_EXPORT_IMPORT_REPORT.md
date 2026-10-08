@@ -9,7 +9,7 @@ Latest verified run:
 - Cards: 3
 - State profiles: 4
 - Memory atoms: 94
-- Sessions: 8
+- Sessions: 12 (eight source sessions plus four turn-only archive sessions)
 - Messages: 190
 - Turns: 36
 - Traces archived: 53

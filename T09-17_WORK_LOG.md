@@ -34,6 +34,7 @@ Implement and run a read-only legacy export plus isolated normalization dry-run.
 | Persistent graph rehearsal | PASS | Derived graph imported to isolated Neo4j; Core and Neo4j restart persistence verified |
 | Dialogue Debug graph validation | PASS | Context projected with `graph_memory` source marker |
 | Fixed QA priority | PASS | Existing disposable Neo4j integration test passed |
+| Turn-only session normalization | PASS | Four deterministic archive sessions added for turns absent from legacy session registry; PostgreSQL foreign-key rehearsal passes |
 | Production import | Deferred | Production Neo4j and PostgreSQL staging-clone gates remain incomplete |
 
 ## Dry-Run Evidence
@@ -41,4 +42,4 @@ Implement and run a read-only legacy export plus isolated normalization dry-run.
 - Artifact root: `/mnt/data/inaba-t09-16e/export/t09-17/` with a timestamped run directory.
 - Generated artifacts: sanitized cards, portable memory JSONL, provenance manifest, and checksum manifest.
 - Production database, Core, Web, Nginx, NapCat, and QQ state changed: NO.
-- Full dry-run: 3 cards, 4 state profiles, 94 memory atoms, 8 sessions, 190 messages, 36 turns, and 53 trace archives; zero warnings.
+- Full dry-run: 3 cards, 4 state profiles, 94 memory atoms, 12 normalized sessions, 190 messages, 36 turns, and 53 trace archives; zero warnings.
