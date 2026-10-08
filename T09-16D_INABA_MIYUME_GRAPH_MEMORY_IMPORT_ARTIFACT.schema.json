@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["import_version", "source_system", "character_key", "exported_at", "sensitive_fields_excluded", "qq_identifiers_excluded", "episodes", "facts", "entities", "relationships", "source_mapping", "redaction_summary"],
+  "properties": {
+    "import_version": {"type": "string", "minLength": 1},
+    "source_system": {"const": "qqbot_graphiti"},
+    "character_key": {"const": "inaba-miyume"},
+    "exported_at": {"type": "string", "minLength": 1},
+    "sensitive_fields_excluded": {"const": true},
+    "qq_identifiers_excluded": {"const": true},
+    "episodes": {"type": "array"}, "facts": {"type": "array"}, "entities": {"type": "array"}, "relationships": {"type": "array"}, "source_mapping": {"type": "array"}, "redaction_summary": {"type": "string", "minLength": 1}
+  },
+  "not": {"anyOf": [{"required": ["qq_id"]}, {"required": ["group_id"]}, {"required": ["user_id"]}, {"required": ["token"]}, {"required": ["cookie"]}, {"required": ["session"]}, {"required": ["auth"]}, {"required": ["raw_message_id"]}, {"required": ["raw_conversation_id"]}, {"required": ["connection_string"]}, {"required": ["provider_key"]}]}
+}

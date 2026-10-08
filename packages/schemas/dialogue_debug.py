@@ -61,3 +61,4 @@ class DebugSendRead(BaseModel):
     debug_payload_available: bool
     debug_payload: dict[str, object] | None = None
     response_source: Literal["provider", "fixed_qa"] = "provider"
+    graph_memory_context: dict[str, object] | None = None

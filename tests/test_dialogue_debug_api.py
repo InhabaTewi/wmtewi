@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -167,6 +168,26 @@ def test_graph_memory_import_is_admin_only_and_returns_safe_summary(client) -> N
     queried = client.get("/admin/graph-memory/inaba", params={"topic": "tea"}, headers=admin_headers)
     assert queried.status_code == 200
     assert queried.json()["summaries"] == ["Enjoys tea"]
+
+
+def test_graphiti_fixture_import_is_admin_only_and_projects_to_debug(client, session) -> None:
+    fixture = json.loads((Path(__file__).parent / "fixtures" / "inaba_miyume_graphiti_sanitized_sample.json").read_text())
+    user_headers = authorization(login(client, "graphiti-viewer"))
+    admin_headers = authorization(login(client, "graphiti-admin", admin=True))
+    path = "/admin/import/inaba-miyume/graphiti-memory"
+    assert client.post(path, json=fixture).status_code == 401
+    assert client.post(path, json=fixture, headers=user_headers).status_code == 403
+    imported = client.post(path, json=fixture, headers=admin_headers)
+    assert imported.status_code == 200
+    assert imported.json()["source_marker"] == "graph_memory"
+    assert "redacted_metadata" not in imported.text
+    assert client.post(path, json={**fixture, "unsafe": True}, headers=admin_headers).status_code == 422
+    session.add(CharacterCard(card_id="inaba-miyume", name="Inaba Miyume"))
+    session.commit()
+    debug = client.post("/admin/dialogue-lab/debug-sessions", json={"card_id": "inaba-miyume"}, headers=admin_headers).json()
+    result = client.post(f"/admin/dialogue-lab/debug-sessions/{debug['id']}/messages", json={"content": "tea"}, headers=admin_headers)
+    assert result.status_code == 200
+    assert result.json()["graph_memory_context"]["source_marker"] == "graph_memory"
 
 
 @pytest.mark.asyncio

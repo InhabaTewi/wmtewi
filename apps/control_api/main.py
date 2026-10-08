@@ -106,9 +106,10 @@ from packages.worker_nodes.service import WorkerNotFoundError, WorkerRegistrySer
 from packages.dialogue_lab import CAPABILITIES
 from packages.dialogue_debug import DialogueDebugError, DialogueDebugService
 from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
+from packages.graph_memory.graphiti_mapper import GraphitiToGraphMemoryMapper
 from packages.graph_memory.service import GraphMemoryValidationError, graph_memory_service
 from packages.schemas.fixed_qa import FixedQAImportRequest, FixedQASummaryRead
-from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead
+from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead, GraphitiStyleGraphImportDTO
 from packages.search_gateway import SearchGatewayError, SearchGatewayService
 from packages.character_cards.service import CharacterCardNotFoundError, CharacterCardService, CharacterCardValidationError
 from packages.schemas.dialogue_debug import DebugSendRead, DebugSendRequest, DebugSessionClear, DebugSessionCreate, DebugSessionDetailRead, DebugSessionRead, DebugSessionSwitchCard
@@ -172,6 +173,16 @@ def import_graph_memory(
 ) -> GraphMemorySummaryRead:
     try:
         return graph_memory_service.import_artifact(request)
+    except GraphMemoryValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/admin/import/inaba-miyume/graphiti-memory", response_model=GraphMemorySummaryRead)
+def import_graphiti_memory(request: GraphitiStyleGraphImportDTO, _: User = Depends(dependencies.require_current_admin_user)) -> GraphMemorySummaryRead:
+    if request.character_key != "inaba-miyume":
+        raise HTTPException(status_code=422, detail="Artifact character does not match import target")
+    try:
+        return graph_memory_service.import_artifact(GraphitiToGraphMemoryMapper().map(request))
     except GraphMemoryValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

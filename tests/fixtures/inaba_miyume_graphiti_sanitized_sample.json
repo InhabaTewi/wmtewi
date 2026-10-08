@@ -1,0 +1,14 @@
+{
+  "import_version": "synthetic-v1",
+  "source_system": "qqbot_graphiti",
+  "character_key": "inaba-miyume",
+  "exported_at": "2026-10-08T00:00:00Z",
+  "sensitive_fields_excluded": true,
+  "qq_identifiers_excluded": true,
+  "episodes": [{"id": "episode-tea", "summary": "A calm tea conversation", "topics": ["tea"], "entity_ids": ["inaba"]}],
+  "facts": [{"id": "fact-tea", "summary": "Prefers warm tea", "topics": ["tea"], "entity_ids": ["inaba"]}],
+  "entities": [{"id": "inaba", "name": "Inaba Miyume", "type": "Character", "aliases": ["Miyume"]}, {"id": "tea", "name": "Tea", "type": "Topic"}],
+  "relationships": [{"source_key": "inaba", "target_key": "tea", "relation": "PREFERS"}],
+  "source_mapping": ["synthetic_candidate_fixture"],
+  "redaction_summary": "Synthetic sanitized artifact"
+}

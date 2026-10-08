@@ -24,6 +24,14 @@ class GraphMemoryService:
     def __init__(self) -> None:
         self._graphs: dict[str, CandidateGraph] = {}
 
+    def context(self, character_key: str | None, query: str) -> dict[str, object] | None:
+        if not character_key:
+            return None
+        summary = self.summary(character_key, query)
+        if not summary.summaries:
+            return None
+        return {"source_marker": summary.source_marker, "node_count": summary.node_count, "relationship_count": summary.relationship_count, "summaries": summary.summaries}
+
     def import_artifact(self, request: GraphMemoryImportRequest) -> GraphMemorySummaryRead:
         self._validate_request(request)
         graph = CandidateGraph()

@@ -4,6 +4,7 @@ import pytest
 
 from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
 from packages.graph_memory.service import GraphMemoryService, GraphMemoryValidationError
+from packages.graph_memory.neo4j_repository import Neo4jGraphMemoryRepository
 from packages.dialogue_debug import DialogueDebugService
 from packages.persistence.models import CharacterCard, User
 from packages.schemas.fixed_qa import FixedQAImportRequest
@@ -97,6 +98,48 @@ def test_graph_memory_isolated_in_memory_and_validates_edges():
     })
     with pytest.raises(GraphMemoryValidationError, match="prohibited"):
         service.import_artifact(sensitive)
+
+
+def test_neo4j_repository_uses_parameterized_character_scoped_queries():
+    calls = []
+
+    class Result:
+        def consume(self):
+            return None
+
+        def single(self):
+            return {"node_count": 2, "relationship_count": 1, "summaries": ["Enjoys tea"]}
+
+    class Session:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return None
+
+        def run(self, query, **parameters):
+            calls.append((query, parameters))
+            return Result()
+
+    class Driver:
+        def session(self, **_):
+            return Session()
+
+        def close(self):
+            return None
+
+    repository = Neo4jGraphMemoryRepository(Driver())
+    summary = repository.import_artifact(GraphMemoryImportRequest.model_validate({
+        "import_version": "neo4j-v1", "source": "qqbot_sanitized", "character_key": "inaba",
+        "sensitive_fields_excluded": True, "qq_identifiers_excluded": True,
+        "nodes": [{"key": "inaba", "kind": "Character", "summary": "Enjoys tea"}, {"key": "tea", "kind": "Topic", "summary": "A warm drink"}],
+        "relationships": [{"source_key": "inaba", "target_key": "tea", "relation": "PREFERS"}],
+    }))
+
+    assert summary.adapter_status == "neo4j"
+    assert summary.node_count == 2
+    assert all("$character_key" in query or "RETURN size(nodes)" in query for query, _ in calls)
+    assert all(parameters.get("character_key") == "inaba" for _, parameters in calls)
 
 
 def test_dialogue_debug_returns_fixed_qa_without_a_provider(session):
