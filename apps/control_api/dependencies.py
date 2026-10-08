@@ -246,7 +246,7 @@ async def get_knowledge_service(
 
 
 def get_operations_service(session: Session = Depends(get_session)) -> OperationsService:
-    return OperationsService(session, operations_runner)
+    return OperationsService(session, operations_runner())
 
 
 def _expected_alembic_revision() -> str:
