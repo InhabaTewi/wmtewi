@@ -1,4 +1,5 @@
 import json
+import importlib
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -60,3 +61,22 @@ def test_disposable_import_is_idempotent(session, tmp_path: Path):
     session.commit()
     counts = [session.scalar(select(func.count(model.id))) for model in (CharacterCard, MemoryAtomRecord, SessionRecord, Message)]
     assert counts == [1, 1, 1, 1]
+
+
+def test_exporter_adds_archive_session_for_turn_only_message(tmp_path: Path, monkeypatch):
+    source = tmp_path / "legacy" / "data" / "dialogue"
+    (source / "memory").mkdir(parents=True)
+    _write_json(source / "cards.json", {})
+    _write_json(source / "state.json", {})
+    _write_json(source / "memory" / "atoms.json", {})
+    _write_json(source / "sessions.json", {})
+    _write_jsonl(source / "memory" / "dialogue_turns.jsonl", [{
+        "turn_id": "turn-only", "session_id": "missing-session", "user_message": "hello", "assistant_message": "world",
+    }])
+    module = importlib.import_module("scripts.t09_17_legacy_dry_run")
+    monkeypatch.setattr(module, "LEGACY_ROOT", tmp_path / "legacy")
+    monkeypatch.setattr(module, "OUTPUT_ROOT", tmp_path / "output")
+    module.main()
+    run = next((tmp_path / "output" / "export" / "t09-17").iterdir())
+    sessions = [json.loads(line) for line in (run / "sessions.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [item["id"] for item in sessions] == ["legacy:missing-session"]

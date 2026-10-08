@@ -25,6 +25,7 @@ class ImportSummary:
     memory_atoms: int = 0
     sessions: int = 0
     messages: int = 0
+    turns: int = 0
     graph_nodes: int = 0
     graph_relationships: int = 0
     traces_archived: int = 0
@@ -37,6 +38,8 @@ def _json(path: Path) -> Any:
 
 
 def _jsonl(path: Path) -> list[dict[str, Any]]:
+    if not path.is_file():
+        return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
@@ -59,6 +62,7 @@ def inspect_artifacts(artifact_root: Path) -> ImportSummary:
         memory_atoms=len(_jsonl(artifact_root / "memory.jsonl")),
         sessions=len(_jsonl(artifact_root / "sessions.jsonl")),
         messages=len(_jsonl(artifact_root / "messages.jsonl")),
+        turns=len(_jsonl(artifact_root / "turns.jsonl")),
         graph_nodes=len(graph["nodes"]),
         graph_relationships=len(graph["relationships"]),
         traces_archived=len(_jsonl(artifact_root / "traces.jsonl")),

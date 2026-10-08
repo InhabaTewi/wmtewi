@@ -111,6 +111,24 @@ def main() -> None:
             warnings.append(f"turn_skipped:{turn_id}")
         normalized_turns.append({"turn_id": turn_id, "session_id": str(raw.get("session_id") or "unassigned"), "messages": turn_messages})
         normalized_messages.extend(turn_messages)
+    known_session_ids = {session["id"] for session in normalized_sessions}
+    for turn in normalized_turns:
+        archive_session_id = f"legacy:{turn['session_id']}"[:256]
+        if archive_session_id in known_session_ids:
+            continue
+        normalized_sessions.append({
+            "id": archive_session_id,
+            "legacy_id": turn["session_id"],
+            "channel": "legacy",
+            "user_id": "legacy-archive",
+            "channel_user_key": "legacy-archive",
+            "scope": "legacy:archive",
+            "card_id": "inaba",
+            "title": f"Legacy turn archive {turn['session_id']}"[:256],
+            "created_at": datetime.now(UTC).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
+        })
+        known_session_ids.add(archive_session_id)
     message_by_id = {message["id"]: message for message in normalized_messages}
     normalized_messages = sorted(message_by_id.values(), key=lambda message: (message["created_at"], message["id"]))
     normalized_traces = []
