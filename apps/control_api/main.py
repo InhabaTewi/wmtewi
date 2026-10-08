@@ -108,6 +108,7 @@ from packages.dialogue_debug import DialogueDebugError, DialogueDebugService
 from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
 from packages.graph_memory.graphiti_mapper import GraphitiToGraphMemoryMapper
 from packages.graph_memory.service import GraphMemoryValidationError, graph_memory_service
+from packages.production_graph_runtime import configure_production_graph_runtime
 from packages.runtime_composition import get_runtime_composition, graph_memory_store
 from packages.schemas.fixed_qa import FixedQAImportRequest, FixedQASummaryRead
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead, GraphitiStyleGraphImportDTO
@@ -118,6 +119,7 @@ from packages.schemas.search_gateway import SearchCacheRead, SearchCrawlDryRunRe
 from packages.shared_config.service import ConfigError, SharedConfigService
 from packages.persistence.models import CharacterScopeBinding
 
+configure_production_graph_runtime()
 app = FastAPI(title="Inaba AI Control API", version="0.1.0")
 ANONYMOUS_PATHS = {"/health", "/health/live", "/health/ready"}
 PROTECTED_PATH_PREFIX = "/api/"

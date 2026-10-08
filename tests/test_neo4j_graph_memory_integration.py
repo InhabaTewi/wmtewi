@@ -139,8 +139,12 @@ def test_disposable_neo4j_repository_isolated_and_idempotent(disposable_neo4j):
 
     identifier = _request()
     identifier.nodes[0].summary = "qq identity 123456"
+    assert repository.import_artifact(identifier).node_count == 2
+
+    credential = _request()
+    credential.nodes[0].summary = "password value"
     with pytest.raises(GraphMemoryValidationError, match="prohibited"):
-        repository.import_artifact(identifier)
+        repository.import_artifact(credential)
 
 
 def test_dialogue_debug_projects_injected_neo4j_context_and_keeps_fixed_qa_first(

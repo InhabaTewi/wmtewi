@@ -5,8 +5,7 @@ from typing import Protocol
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead
 
 
-SENSITIVE = re.compile(r"token|cookie|session|password|secret|authorization|private.?key|qq|group|user", re.IGNORECASE)
-IDENTIFIER = re.compile(r"\d{5,}")
+SENSITIVE = re.compile(r"token|cookie|session|password|secret|authorization|private.?key|provider.?key", re.IGNORECASE)
 
 
 class GraphMemoryValidationError(ValueError):
@@ -21,7 +20,7 @@ def validate_graph_memory_request(request: GraphMemoryImportRequest) -> None:
 
 
 def validate_graph_memory_text(value: str) -> None:
-    if SENSITIVE.search(value) or IDENTIFIER.search(value):
+    if SENSITIVE.search(value):
         raise GraphMemoryValidationError("Graph artifact contains a prohibited sensitive field")
 
 

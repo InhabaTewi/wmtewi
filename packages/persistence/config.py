@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     knowledge_data_path: Path = Path("data/knowledge")
     knowledge_max_file_bytes: int = Field(default=5 * 1024 * 1024, gt=0)
     backup_path: Path = Path("data/backups")
+    graph_memory_backend: Literal["in_memory", "neo4j"] = "in_memory"
+    graph_neo4j_uri: str | None = None
+    graph_neo4j_user: str | None = None
+    graph_neo4j_password_file: Path | None = None
+    graph_neo4j_database: str = "neo4j"
 
     @field_validator("allowed_hosts", "cors_origins", mode="before")
     @classmethod

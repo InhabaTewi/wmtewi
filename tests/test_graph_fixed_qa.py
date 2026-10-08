@@ -91,9 +91,16 @@ def test_graph_memory_isolated_in_memory_and_validates_edges():
     with pytest.raises(GraphMemoryValidationError, match="unknown"):
         service.import_artifact(bad)
 
-    sensitive = GraphMemoryImportRequest.model_validate({
+    low_risk_identifier = GraphMemoryImportRequest.model_validate({
         **request.model_dump(),
         "nodes": [{"key": "inaba", "kind": "Character", "summary": "numeric identity 55555"}],
+        "relationships": [],
+    })
+    assert service.import_artifact(low_risk_identifier).node_count == 1
+
+    sensitive = GraphMemoryImportRequest.model_validate({
+        **request.model_dump(),
+        "nodes": [{"key": "inaba", "kind": "Character", "summary": "password value"}],
         "relationships": [],
     })
     with pytest.raises(GraphMemoryValidationError, match="prohibited"):

@@ -23,7 +23,7 @@ from packages.persistence.models import AuthSession, User
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
 from packages.knowledge.service import KnowledgeService
 from packages.operations import OperationsService, SafeOperationsRunner
-from packages.runtime_composition import operations_runner
+from packages.runtime_composition import graph_memory_store, operations_runner
 from packages.persona.repository import PersonaRepository
 from packages.providers import ExternalOpenAIProvider, FailoverPolicy, LocalWorkerProvider, ProviderRouter
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
@@ -274,6 +274,16 @@ def check_persona_readiness() -> bool:
         return False
 
 
+def check_graph_memory_readiness() -> bool:
+    if settings.graph_memory_backend != "neo4j":
+        return True
+    store = graph_memory_store()
+    try:
+        return bool(store is not None and store.ping())
+    except Exception:
+        return False
+
+
 async def check_llm_readiness() -> ReadinessState:
     router = create_provider_router()
     try:
@@ -304,24 +314,34 @@ async def check_embedding_readiness() -> ReadinessState:
 
 
 async def readiness_report() -> dict[str, str]:
+    graph_enabled = settings.graph_memory_backend == "neo4j"
     try:
-        database, persona, llm, embedding = await asyncio.wait_for(
-            asyncio.gather(
-                asyncio.to_thread(check_database_readiness),
-                asyncio.to_thread(check_persona_readiness),
-                check_llm_readiness(),
-                check_embedding_readiness(),
-            ),
+        checks = [
+            asyncio.to_thread(check_database_readiness),
+            asyncio.to_thread(check_persona_readiness),
+            check_llm_readiness(),
+            check_embedding_readiness(),
+        ]
+        if graph_enabled:
+            checks.append(asyncio.to_thread(check_graph_memory_readiness))
+        results = await asyncio.wait_for(
+            asyncio.gather(*checks),
             timeout=settings.readiness_timeout,
         )
     except (asyncio.TimeoutError, Exception):
-        return {
+        unavailable = {
             "status": "not_ready",
             "database": "unavailable",
             "persona": "unavailable",
             "llm": "unavailable",
             "embedding": "unavailable",
         }
+        if graph_enabled:
+            unavailable["graph_memory"] = "unavailable"
+        return unavailable
+
+    database, persona, llm, embedding = results[:4]
+    graph_memory = bool(results[4]) if graph_enabled else True
 
     report = {
         "database": "ok" if database else "unavailable",
@@ -329,7 +349,9 @@ async def readiness_report() -> dict[str, str]:
         "llm": llm,
         "embedding": embedding,
     }
-    if not database or not persona or "unavailable" in {llm, embedding}:
+    if graph_enabled:
+        report["graph_memory"] = "ok" if graph_memory else "unavailable"
+    if not database or not persona or not graph_memory or "unavailable" in {llm, embedding}:
         return {"status": "not_ready", **report}
     if "degraded" in {llm, embedding}:
         return {"status": "degraded", **report}

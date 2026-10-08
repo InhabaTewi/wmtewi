@@ -48,6 +48,11 @@ class Neo4jGraphMemoryRepository:
             ).single()
         return GraphMemorySummaryRead(character_key=character_key, node_count=int(record["node_count"]), relationship_count=int(record["relationship_count"]), summaries=list(record["summaries"]), source_marker="graph_memory", adapter_status="neo4j")
 
+    def ping(self) -> bool:
+        with self.driver.session(database=self.database) as session:
+            record = session.run("RETURN 1 AS ready").single()
+        return record is not None and record["ready"] == 1
+
     def close(self) -> None:
         self.driver.close()
 
