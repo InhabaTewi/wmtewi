@@ -83,7 +83,7 @@ def disposable_neo4j():
         driver = GraphDatabase.driver(
             f"bolt://127.0.0.1:{port}", auth=("neo4j", password), connection_timeout=3
         )
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 90
         while True:
             try:
                 driver.verify_connectivity()
