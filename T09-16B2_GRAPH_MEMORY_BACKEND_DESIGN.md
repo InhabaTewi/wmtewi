@@ -1,32 +1,21 @@
 # T09-16B2 Graph Memory Backend Design
 
-## Contract
+## Artifact Contract
 
-`GraphMemoryImportRequest` is an allowlisted artifact contract:
+`GraphMemoryImportRequest` remains an allowlisted, character-scoped sanitized artifact. It accepts stable local keys, fixed node and relationship kinds, bounded summaries, and bounded topics. Unknown fields are rejected. Shared validation rejects sensitive markers and long numeric identifiers before either in-memory or Neo4j persistence.
 
-- A character key identifies the isolated graph partition.
-- Nodes accept only a stable local key, a fixed kind, a short summary, and short topics.
-- Relationships accept only source key, target key, and an allowlisted relation.
-- The source is the sanitized conversion path and both exclusion attestations must be true.
-- Unknown fields are rejected.
+## Context Provider Boundary
 
-Text is rejected when it contains sensitive field markers or long numeric identifiers. Relationship endpoints must exist in the submitted graph.
+`GraphContextProvider` defines the small Dialogue Debug dependency: `context(character_key, query)`. It returns either no context or a bounded redacted projection containing only `source_marker`, node count, relationship count, and summaries.
 
-## Candidate Adapter
+`GraphMemoryService` implements this protocol and remains the default provider. `Neo4jGraphContextProvider` delegates to an explicit `Neo4jGraphMemoryRepository`; it does not expose the Neo4j driver or raw properties.
 
-`GraphMemoryService` keeps a graph per character in process memory. Import replaces that character's prior graph atomically. Summary queries expose only bounded summaries, counts, and the marker `graph_memory`; they do not return raw artifacts or internal identifiers.
+## Dialogue Debug Integration
 
-The adapter deliberately reports `in_memory_candidate_only`. It makes no network connection and has no Neo4j fallback configuration.
+`DialogueDebugService` accepts an optional graph context provider. Omitting it preserves existing in-memory behavior. Fixed QA remains first: a match returns before graph/provider work. On a miss, unavailable or empty graph context is represented as no graph context, while the existing LLM provider behavior remains unchanged.
 
-## API
+## Neo4j Runtime Contract
 
-- `POST /admin/graph-memory/import`
-- `GET /admin/graph-memory/{character_key}`
+The Neo4j repository performs character-partition replacement with parameterized Cypher and returns bounded topic-filtered summaries. The disposable test fixture uses a local operator-supplied image, a loopback-only port, no mounts, a temporary credential, and deterministic cleanup. Real repository import, re-import, isolation, redaction, and Dialogue Debug projection validation are PASS.
 
-Both require an authenticated administrator. The query supports an optional topic filter and returns a bounded safe projection.
-
-## Future Neo4j Adapter Requirements
-
-An approved future adapter must provide an explicit repository interface, allowlisted configuration injection, disposable integration tests, character-scoped Cypher parameters, transaction-safe import, and safe graph projections. It must not obtain settings from legacy runtime files or infer any production endpoint.
-
-Required tests include import, query by character/topic/entity, selected-character isolation, rejection of prohibited artifact content, redacted projection, and clean failure when unavailable.
+Historical graph migration remains `BLOCKED_EXPORT_REQUIRED`; no approved sanitized historical export exists. Production systems are not configured or contacted by this adapter.

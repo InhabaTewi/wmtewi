@@ -1,5 +1,6 @@
 from typing import Any, Protocol
 
+from packages.graph_memory.service import validate_graph_memory_request
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead
 
 
@@ -17,6 +18,7 @@ class Neo4jGraphMemoryRepository:
         self.database = database
 
     def import_artifact(self, request: GraphMemoryImportRequest) -> GraphMemorySummaryRead:
+        validate_graph_memory_request(request)
         with self.driver.session(database=self.database) as session:
             session.run("MATCH (n:GraphMemory {character_key: $character_key}) DETACH DELETE n", character_key=request.character_key).consume()
             for node in request.nodes:
@@ -48,3 +50,23 @@ class Neo4jGraphMemoryRepository:
 
     def close(self) -> None:
         self.driver.close()
+
+
+class Neo4jGraphContextProvider:
+    """Redacted context adapter for a configured Neo4j graph repository."""
+
+    def __init__(self, repository: Neo4jGraphMemoryRepository) -> None:
+        self.repository = repository
+
+    def context(self, character_key: str | None, query: str) -> dict[str, object] | None:
+        if not character_key:
+            return None
+        summary = self.repository.summary(character_key, query)
+        if not summary.summaries:
+            return None
+        return {
+            "source_marker": summary.source_marker,
+            "node_count": summary.node_count,
+            "relationship_count": summary.relationship_count,
+            "summaries": summary.summaries,
+        }

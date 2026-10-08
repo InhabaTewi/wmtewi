@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from packages.character_cards.service import CharacterCardService
 from packages.chat.service import ChatService
 from packages.fixed_qa.service import FixedQAService
-from packages.graph_memory.service import graph_memory_service
+from packages.graph_memory.service import GraphContextProvider, graph_memory_service
 from packages.knowledge.service import KnowledgeService
 from packages.persistence.models import DialogueDebugAuditEvent, DialogueDebugSession, DialogueProviderConfig, DialogueProviderProfile, DialogueSharedConfig, InteractionTrace, Message, SessionRecord, User
 from packages.providers.external_openai import ExternalOpenAIProvider
@@ -63,10 +63,17 @@ def summarizeContextBuilderInput(context: Any) -> dict[str, object]:
 
 
 class DialogueDebugService:
-    def __init__(self, session: Session, router: ProviderRouter, knowledge_service: KnowledgeService | None) -> None:
+    def __init__(
+        self,
+        session: Session,
+        router: ProviderRouter,
+        knowledge_service: KnowledgeService | None,
+        graph_context_provider: GraphContextProvider | None = None,
+    ) -> None:
         self.session = session
         self.router = router
         self.knowledge_service = knowledge_service
+        self.graph_context_provider = graph_context_provider or graph_memory_service
 
     def _audit(self, action: str, actor: User, debug: DialogueDebugSession | None, result: str, metadata: dict[str, object] | None = None) -> None:
         self.session.add(DialogueDebugAuditEvent(action=action, actor_user_id=actor.id, session_id=debug.session_id if debug else None, scope=debug.scope if debug else None, card_id=debug.card_id if debug else None, result=result, metadata_=redactDebugPayload(metadata or {})))
@@ -150,7 +157,10 @@ class DialogueDebugService:
             self._audit("send", actor, debug, "accepted", {"response_source": "fixed_qa", "raw_debug": raw_debug})
             self.session.commit()
             return DebugSendRead(session_id=debug.session_id, trace_id=uuid4(), provider="fixed_qa", model_id=None, runtime_mode="fixed_qa", assistant_message=fixed_qa.answer, timing={}, debug_payload_available=raw_debug, debug_payload={"response_source": "fixed_qa"} if raw_debug else None, response_source="fixed_qa")
-        graph_context = graph_memory_service.context(debug.card_id, content)
+        try:
+            graph_context = self.graph_context_provider.context(debug.card_id, content)
+        except Exception:
+            graph_context = None
         captured: dict[str, object] = {}
         def observe(context: Any, messages: list[dict[str, str]]) -> None:
             captured.update({"context": summarizeContextBuilderInput(context), "model_messages": summarizeModelMessages(messages)})

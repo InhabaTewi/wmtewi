@@ -1,5 +1,6 @@
 import re
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead
 
@@ -10,6 +11,22 @@ IDENTIFIER = re.compile(r"\d{5,}")
 
 class GraphMemoryValidationError(ValueError):
     pass
+
+
+def validate_graph_memory_request(request: GraphMemoryImportRequest) -> None:
+    for node in request.nodes:
+        validate_graph_memory_text(node.summary)
+        for topic in node.topics:
+            validate_graph_memory_text(topic)
+
+
+def validate_graph_memory_text(value: str) -> None:
+    if SENSITIVE.search(value) or IDENTIFIER.search(value):
+        raise GraphMemoryValidationError("Graph artifact contains a prohibited sensitive field")
+
+
+class GraphContextProvider(Protocol):
+    def context(self, character_key: str | None, query: str) -> dict[str, object] | None: ...
 
 
 @dataclass
@@ -51,15 +68,7 @@ class GraphMemoryService:
         return GraphMemorySummaryRead(character_key=character_key, node_count=len(graph.nodes), relationship_count=len(graph.relationships), summaries=summaries[:8], source_marker="graph_memory", adapter_status="in_memory_candidate_only")
 
     def _validate_request(self, request: GraphMemoryImportRequest) -> None:
-        for node in request.nodes:
-            self._validate_text(node.summary)
-            for topic in node.topics:
-                self._validate_text(topic)
-
-    @staticmethod
-    def _validate_text(value: str) -> None:
-        if SENSITIVE.search(value) or IDENTIFIER.search(value):
-            raise GraphMemoryValidationError("Graph artifact contains a prohibited sensitive field")
+        validate_graph_memory_request(request)
 
 
 graph_memory_service = GraphMemoryService()

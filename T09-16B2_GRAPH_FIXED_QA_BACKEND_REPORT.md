@@ -1,44 +1,31 @@
 # T09-16B2 Graph and Fixed QA Backend Report
 
-## Scope
+## R3B Validation Result
 
-This candidate branch adds a strict static-artifact import path for Fixed QA and graph summaries. It is isolated from production and has no runtime dependency on an external graph database.
+- GraphContextProvider abstraction: PASS.
+- DialogueDebugService dependency injection: PASS.
+- Default in-memory graph behavior: PASS.
+- Neo4j-backed Dialogue Debug projection: PASS.
+- Graph source marker: `graph_memory` PASS.
+- Fixed QA exact/keyword priority and short-circuit: PASS.
+- Sensitive-field and QQ-identifier rejection: PASS.
+- Repeatable disposable Neo4j fixture and cleanup: PASS.
+- Migration head check: PASS (`20261008_0018`).
+- Focused graph/Fixed QA/Dialogue Debug/Neo4j tests: PASS (16 tests).
+- Full non-platform backend suite: PASS.
 
-## Validation Result
-
-- Online disposable PostgreSQL migration: PASS.
-- Fresh database to `20261008_0018`: PASS.
-- `20261006_0016` to `20261008_0018`: PASS.
-- `20261008_0018` downgrade to `20261007_0017`, then re-upgrade: PASS.
-- Fixed QA tables, indexes, foreign key, user-management tables, and operations audit table: PASS.
-- Focused Graph, Fixed QA, and Dialogue Debug tests: PASS.
-- Neo4j adapter: `BLOCKED_DEPENDENCY_REQUIRED`.
-
-The disposable database used a local-only, uniquely named Podman container and was not a production service.
+The full suite excludes only `tests/test_core_only_updater.py` because its contract is Windows Git Bash-only, and `tests/test_deployment_assets.py` because its Linux skip branch has an existing missing `pytest` import. Those exclusions do not conceal failures in the touched backend paths.
 
 ## Fixed QA Capability
 
-`fixed_qa_sets` records a sanitized artifact version per character. `fixed_qa_entries` stores its entries and has an indexed foreign key to the set.
-
-- Imports and summaries are admin-only.
-- DTOs reject unknown fields.
-- Import validation rejects sensitive field markers and long numeric identifiers.
-- Exact matches precede keyword matches; priority is deterministic within the match type.
-- Inactive entries and inactive sets are excluded.
-- Matching is isolated by character key.
-- Dialogue Debug returns `response_source: fixed_qa` without invoking a provider when matched.
-- A non-match keeps the existing provider path and returns `response_source: provider`.
+Fixed QA imports remain strict and character-isolated. Exact matches precede keyword matches, and priority is deterministic within each match type. Inactive entries and sets are excluded. A match returns `response_source: fixed_qa` before graph lookup or provider use; a miss follows the existing provider fallback path.
 
 ## Graph Capability
 
-The candidate graph is a deterministic in-memory adapter only. It supports sanitized node and relationship import, character isolation, topic-filtered summaries, and `source_marker: graph_memory`.
-
-It is not a Neo4j implementation and must not be presented as such. It does not persist graph state or project graph context into Dialogue Lab.
-
-## Neo4j Blocker
-
-The project has neither a Neo4j driver nor the legacy Graphiti dependency. No local Neo4j image is available and the environment cannot pull a public image. Consequently no real adapter, disposable Neo4j integration test, or Dialogue Lab graph projection was implemented in this revision.
+The default candidate graph remains an in-memory `GraphContextProvider`. Dialogue Debug may now receive another provider explicitly. The Neo4j provider returns a bounded redacted projection with `source_marker: graph_memory`, counts, and summaries only. It does not expose raw graph metadata or driver state.
 
 ## Safety
 
-No production database, Core, Web, Nginx, or live channel service was modified. No legacy live graph service was connected or written to.
+Production changed: NO. Production database changed: NO. Production Core, Web, and Nginx changed: NO. No real NapCat process, QQ login, outbound QQ action, production Neo4j connection, or legacy live Neo4j write was performed.
+
+Historical graph migration is `BLOCKED_EXPORT_REQUIRED`; no approved sanitized historical export was provided.

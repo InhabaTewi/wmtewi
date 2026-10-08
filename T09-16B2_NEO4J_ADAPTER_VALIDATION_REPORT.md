@@ -1,27 +1,23 @@
-# T09-16B2 R2 Neo4j Adapter Validation
+# T09-16B2 R3B Neo4j Adapter Validation
 
-## Implemented
+## Result
 
-The project dependency set now includes the official Neo4j Python driver in the supported major-version range. The candidate adds `Neo4jGraphMemoryRepository`, which receives an explicit driver and database name; it has no ambient configuration, performs no startup connection, and cannot discover a production endpoint.
+- GraphContextProvider abstraction: PASS.
+- Neo4jGraphMemoryRepository uses explicit injected driver only: PASS.
+- Character-scoped parameterized import/query and relationship projection: PASS.
+- Re-import idempotency and character isolation: PASS.
+- Sensitive fields and QQ identifier text rejection: PASS.
+- Neo4j-backed Dialogue Debug graph projection: PASS.
+- Fixed QA remains the first Dialogue Debug short-circuit: PASS.
 
-The repository imports sanitized nodes and allowed relationships through parameterized Cypher, replaces one selected character partition per artifact, and returns a bounded graph summary marked `graph_memory`. A fake-driver contract test verifies character-scoped parameters and Neo4j summary output without a network service.
+## Design
 
-Dialogue Debug retains Fixed QA as the first short-circuit. On a miss it can attach a bounded in-memory graph context projection with `source_marker: graph_memory`; an empty graph degrades to no context.
+`GraphContextProvider` exposes only bounded, redacted graph context. The existing `GraphMemoryService` remains the default in-memory provider. `Neo4jGraphContextProvider` wraps an explicitly constructed repository and returns only source marker, counts, and bounded summaries. It does not expose a driver, raw node properties, or raw artifact metadata.
+
+`DialogueDebugService` accepts the provider as an optional constructor dependency. Existing production-path construction retains the in-memory default. A Fixed QA match returns before graph lookup and provider execution.
 
 ## Runtime Validation
 
-- Official driver import: PASS.
-- Adapter contract test: PASS.
-- Disposable Neo4j image: BLOCKED.
-- Disposable Neo4j driver connection and query: NOT RUN.
-- Disposable cleanup: NOT RUN because no container was created.
+The repeatable integration fixture verifies the operator-supplied local Neo4j image, launches an isolated disposable container with a loopback-only port and no mounts, waits for driver connectivity, runs import/query/re-import/isolation/projection checks, and removes the container and temporary credential file. No credential, URI, raw graph data, identifier, or provider secret is emitted by the test or this report.
 
-The environment has no cached Neo4j image. Its Docker registry connection timed out while fetching the public image. No production or legacy graph endpoint was contacted.
-
-## Build and Rollback Impact
-
-The production build will install one additional Python dependency when the package manifest is next built. The adapter is inert until constructed with an explicit driver. Rollback consists of reverting the candidate commit; no database migration or external graph mutation is part of this change.
-
-## Gate Decision
-
-`Neo4j adapter: BLOCKED_DEPENDENCY_REQUIRED` remains the only correct runtime status until a disposable Neo4j image is made available and the connection/import/query/isolation/redaction suite passes.
+No production or legacy Neo4j endpoint was contacted. Historical graph migration remains `BLOCKED_EXPORT_REQUIRED`: no approved sanitized historical export is present.
