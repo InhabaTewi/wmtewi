@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 
 from packages.persistence.config import DEFAULT_EMBEDDING_DIMENSION
@@ -43,6 +45,13 @@ WORKER_COLUMNS = {
 }
 
 
+def current_alembic_head() -> str:
+    config = Config(str(PROJECT_ROOT / "alembic.ini"))
+    heads = ScriptDirectory.from_config(config).get_heads()
+    assert len(heads) == 1
+    return heads[0]
+
+
 @pytest.fixture
 def postgres_url() -> str:
     url = os.environ.get(INTEGRATION_URL_ENV)
@@ -68,7 +77,7 @@ def assert_postgres_schema(postgres_url: str) -> None:
     try:
         with engine.connect() as connection:
             assert connection.scalar(text("SELECT extversion FROM pg_extension WHERE extname = 'vector'"))
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20261002_0010"
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == current_alembic_head()
             assert EXPECTED_TABLES <= set(inspect(connection).get_table_names())
             assert WORKER_COLUMNS <= {column["name"] for column in inspect(connection).get_columns("worker_nodes")}
             session_columns = {column["name"] for column in inspect(connection).get_columns("sessions")}
