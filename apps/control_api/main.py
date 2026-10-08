@@ -108,7 +108,7 @@ from packages.dialogue_debug import DialogueDebugError, DialogueDebugService
 from packages.fixed_qa.service import FixedQAService, FixedQAValidationError
 from packages.graph_memory.graphiti_mapper import GraphitiToGraphMemoryMapper
 from packages.graph_memory.service import GraphMemoryValidationError, graph_memory_service
-from packages.runtime_composition import get_runtime_composition
+from packages.runtime_composition import get_runtime_composition, graph_memory_store
 from packages.schemas.fixed_qa import FixedQAImportRequest, FixedQASummaryRead
 from packages.schemas.graph_memory import GraphMemoryImportRequest, GraphMemorySummaryRead, GraphitiStyleGraphImportDTO
 from packages.search_gateway import SearchGatewayError, SearchGatewayService
@@ -173,7 +173,8 @@ def import_graph_memory(
     _: User = Depends(dependencies.require_current_admin_user),
 ) -> GraphMemorySummaryRead:
     try:
-        return graph_memory_service.import_artifact(request)
+        store = graph_memory_store() or graph_memory_service
+        return store.import_artifact(request)
     except GraphMemoryValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -183,7 +184,8 @@ def import_graphiti_memory(request: GraphitiStyleGraphImportDTO, _: User = Depen
     if request.character_key != "inaba-miyume":
         raise HTTPException(status_code=422, detail="Artifact character does not match import target")
     try:
-        return graph_memory_service.import_artifact(GraphitiToGraphMemoryMapper().map(request))
+        store = graph_memory_store() or graph_memory_service
+        return store.import_artifact(GraphitiToGraphMemoryMapper().map(request))
     except GraphMemoryValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -194,7 +196,8 @@ def graph_memory_summary(
     topic: str | None = Query(default=None, max_length=128),
     _: User = Depends(dependencies.require_current_admin_user),
 ) -> GraphMemorySummaryRead:
-    return graph_memory_service.summary(character_key, topic)
+    store = graph_memory_store() or graph_memory_service
+    return store.summary(character_key, topic)
 
 
 @app.get("/health/live")

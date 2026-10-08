@@ -3,6 +3,7 @@ import asyncio
 from packages.dialogue_debug import DialogueDebugService
 from packages.operations.service import OperationsService, SafeOperationsRunner
 from packages.runtime_composition import AppRuntimeComposition, configure_runtime_composition, get_runtime_composition, operations_runner
+from packages.candidate_runtime import CandidateOperationsRunner, configure_candidate_runtime
 from packages.persistence.models import CharacterCard, User
 from packages.fixed_qa.service import FixedQAService
 from packages.schemas.fixed_qa import FixedQAImportRequest
@@ -54,5 +55,21 @@ def test_runtime_composition_injects_fake_operations_runner(session) -> None:
     configure_runtime_composition(AppRuntimeComposition(operations_runner=runner, candidate_mode=True))
     try:
         assert OperationsService(session, operations_runner()).read("napcat.status")["state"] == "candidate"
+    finally:
+        configure_runtime_composition()
+
+
+def test_candidate_runtime_wires_explicit_neo4j_repository_and_runner() -> None:
+    class Driver:
+        def close(self) -> None:
+            return None
+
+    repository = configure_candidate_runtime(Driver())
+    try:
+        composition = get_runtime_composition()
+        assert composition.candidate_mode is True
+        assert composition.graph_memory_store is repository
+        assert composition.graph_context_provider is not None
+        assert isinstance(operations_runner(), CandidateOperationsRunner)
     finally:
         configure_runtime_composition()
