@@ -159,6 +159,30 @@ export type DialogueLabCapability = {
   redaction_required: boolean
 }
 
+export type QQLoginStatus = {
+  state: 'unavailable' | 'not_configured' | 'stopped' | 'starting' | 'ready' | 'login_pending' | 'authenticated' | 'failed'
+  runtime_available: boolean
+  login_state: 'unavailable' | 'idle' | 'pending' | 'authenticated' | 'expired' | 'failed'
+  qr_available: boolean
+  expires_at: string | null
+  test_send_available: boolean
+  broker_state: 'disabled' | 'unavailable' | 'healthy'
+  test_send_state: 'disabled' | 'not_configured' | 'ready'
+  outbound_enabled: boolean
+  public_exposure: boolean
+  last_error_category: string | null
+}
+
+export type QQLoginAction = 'start' | 'stop' | 'prepare' | 'cancel' | 'test_send'
+
+export type QQLoginActionResult = {
+  action: QQLoginAction
+  result: 'success' | 'rejected' | 'failed' | 'unavailable'
+  request_id: string
+  confirmation_matched: boolean
+  status: QQLoginStatus
+}
+
 export type DialogueLabOverview = {
   readiness: Record<string, string>
   capability_count: number
@@ -347,6 +371,27 @@ export class ApiClient {
 
   getDialogueLabOverview(): Promise<DialogueLabOverview> {
     return this.request<DialogueLabOverview>('/admin/dialogue-lab/overview')
+  }
+
+  getQQLoginStatus(): Promise<QQLoginStatus> { return this.request('/admin/dialogue-lab/qq-login') }
+  runQQLoginAction(action: QQLoginAction, value: { confirm_phrase: string; request_id: string; reason?: string }): Promise<QQLoginActionResult> {
+    return this.request(`/admin/dialogue-lab/qq-login/${action}`, { method: 'POST', body: value })
+  }
+  async getQQLoginQr(): Promise<Blob> {
+    const token = this.getAccessToken()
+    if (!token) {
+      this.onUnauthorized()
+      throw new ApiError(401, '登录已失效')
+    }
+    let response: Response
+    try {
+      response = await fetch(apiUrl('/admin/dialogue-lab/qq-login/qr', this.apiBase), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+    } catch {
+      throw new ApiError(0, '连接失败')
+    }
+    if (response.status === 401) this.onUnauthorized()
+    if (!response.ok) throw new ApiError(response.status, await responseMessage(response))
+    return response.blob()
   }
 
   listDebugSessions(): Promise<DebugSession[]> { return this.request('/admin/dialogue-lab/debug-sessions') }

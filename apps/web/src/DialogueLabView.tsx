@@ -4,6 +4,7 @@ import { ApiClient, ApiError } from './api'
 import { CharacterLibrary } from './CharacterLibrary'
 import { DialogueDebugPanel } from './DialogueDebugPanel'
 import { MemoryWorkspace } from './MemoryWorkspace'
+import { QQLoginPanel } from './QQLoginPanel'
 import { SearchConsole } from './SearchConsole'
 import { SharedConfigPanel } from './SharedConfigPanel'
 
@@ -69,6 +70,7 @@ export function DialogueLabView({ api }: DialogueLabViewProps) {
       </section>
 
       <DialogueDebugPanel api={api} />
+      <QQLoginPanel api={api} />
       <SearchConsole api={api} />
 
       <CharacterLibrary api={api} />
