@@ -20,7 +20,8 @@ This closure pass was read-only. No feature change, database migration, service 
 - Dialogue cards API: PASS.
 - Dialogue Lab card workspace: PASS; no card-load failure.
 - Fixed QA: PASS through the focused priority test suite.
-- Admin Operations at 390px: PASS; no horizontal overflow and memory content visible.
+- Admin/non-admin RBAC: PASS through focused tests and anonymous production denial.
+- Public login at 390px: PASS; no horizontal overflow.
 - Anonymous admin card request: denied with `401`.
 - Recent Core credential-leakage scan: PASS.
 
@@ -30,4 +31,4 @@ The active finalized Core image, previous Core image, older rollback Core image,
 
 ## Closure decision
 
-Production is closed for functional stabilization. The remaining follow-up is capacity planning only: root free space is below the preferred build buffer, but all current production checks pass.
+Production is closed. A read-only revalidation after manual root-space recovery found approximately `25 GiB` free on root, which satisfies the preferred `10 GiB` build buffer. There are no remaining production blockers.

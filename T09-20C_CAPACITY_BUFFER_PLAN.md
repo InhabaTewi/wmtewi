@@ -2,18 +2,18 @@
 
 ## Current capacity
 
-- Root free space: `6,377,533,440` bytes, approximately `5.94 GiB`.
+- Root free space: approximately `25 GiB`.
 - Preferred build buffer: `10 GiB` free.
-- Additional buffer required: approximately `4.06 GiB`.
-- Data disk free space: approximately `99 GiB`.
+- Preferred build buffer status: PASS.
+- Data disk free space: approximately `77 GiB`.
 
 ## Current storage facts
 
-- The current low-risk cache recovery already reduced journals and user build caches.
+- Manual root-space recovery has restored sufficient build headroom without removing retained rollback assets.
 - Podman reports no reclaimable images or containers; do not run broad prune commands.
 - `/var/lib/containers` remains the major root-resident container-storage location.
 - Web releases occupy little space and must remain retained under the current policy.
-- Current journal, package cache, root cache, and temporary directories are below the amount needed to reach the preferred buffer by themselves.
+- Future maintenance should preserve the current `10 GiB` minimum buffer.
 
 ## Future approved maintenance actions
 
