@@ -1,0 +1,26 @@
+[Unit]
+Description=Inaba loopback-only QQ login broker
+After=network-online.target podman.service
+Wants=network-online.target
+Requires=podman.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+UMask=0077
+EnvironmentFile=/etc/inaba/qq-login-broker.env
+WorkingDirectory=/opt/inaba-t09-16b2/source
+RuntimeDirectory=inaba
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 -m uvicorn apps.qq_broker.main:app --uds /run/inaba/qq-login-broker.sock --log-level warning
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/run/inaba
+
+[Install]
+WantedBy=multi-user.target

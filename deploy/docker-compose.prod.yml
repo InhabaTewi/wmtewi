@@ -41,6 +41,8 @@ services:
     volumes:
       - ${INABA_KNOWLEDGE_DATA_DIR:-/opt/inaba-data/knowledge}:/data/knowledge
       - ${INABA_BACKUP_DIR:-/opt/inaba-backups}:/data/backups
+      - ${INABA_QQ_BROKER_SOCKET:-/run/inaba/qq-login-broker.sock}:/run/inaba/qq-login-broker.sock
+      - ${INABA_QQ_BROKER_TOKEN_FILE:-/run/inaba/qq-login-broker.token}:/run/inaba/qq-login-broker.token:ro
     networks:
       - inaba_internal
     restart: unless-stopped
