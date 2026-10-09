@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     qq_napcat_api_base_url: str | None = None
     qq_napcat_access_token: SecretStr | None = None
     qq_napcat_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    qq_broker_enabled: bool = False
+    qq_broker_url: str = "http://qq-login-broker"
+    qq_broker_socket: str | None = None
+    qq_broker_token_file: str = "/run/inaba/qq-login-broker.token"
+    qq_broker_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     enable_dev_auth: bool = False
     auth_session_ttl_seconds: int = Field(default=86400, gt=0, le=2592000)
     worker_heartbeat_timeout_seconds: int = Field(default=45, gt=0, le=3600)

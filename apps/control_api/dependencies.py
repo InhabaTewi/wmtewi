@@ -23,7 +23,8 @@ from packages.persistence.models import AuthSession, User
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
 from packages.knowledge.service import KnowledgeService
 from packages.operations import OperationsService, SafeOperationsRunner
-from packages.runtime_composition import graph_memory_store, operations_runner
+from packages.qq_login import HttpQQLoginBroker, QQLoginService, SafeQQLoginBroker
+from packages.runtime_composition import graph_memory_store, operations_runner, qq_login_broker
 from packages.persona.repository import PersonaRepository
 from packages.providers import ExternalOpenAIProvider, FailoverPolicy, LocalWorkerProvider, ProviderRouter
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
@@ -247,6 +248,13 @@ async def get_knowledge_service(
 
 def get_operations_service(session: Session = Depends(get_session)) -> OperationsService:
     return OperationsService(session, operations_runner())
+
+
+def get_qq_login_service(session: Session = Depends(get_session)) -> QQLoginService:
+    broker = qq_login_broker()
+    if isinstance(broker, SafeQQLoginBroker) and settings.qq_broker_enabled:
+        broker = HttpQQLoginBroker(settings)
+    return QQLoginService(session, broker)
 
 
 def _expected_alembic_revision() -> str:

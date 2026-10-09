@@ -56,7 +56,9 @@ from packages.schemas.admin import (
     MemoryWorkspaceRead,
 )
 from packages.operations.service import OperationConfirmationError, OperationsError, OperationsService
+from packages.qq_login import QQLoginError, QQLoginService
 from packages.schemas.operations import OperationRequest, OperationResultRead, OperationsReportsRead, OperationsStatusRead
+from packages.schemas.qq_login import QQLoginAction, QQLoginActionRead, QQLoginActionRequest, QQLoginStatusRead
 from packages.schemas.memory_workspace_edit import MemoryWorkspaceAuditRead, MemoryWorkspaceClearPreviewRead, MemoryWorkspaceClearPreviewRequest, MemoryWorkspaceDeleteRequest, MemoryWorkspaceDeleteResultRead, MemoryWorkspaceDeleteSchemaRead, MemoryWorkspaceEditPatch, MemoryWorkspaceEditResultRead, MemoryWorkspaceEditSchemaRead, MemoryWorkspaceRevisionRead
 from packages.schemas.channel import ChannelOutboundRead, ChannelWebhookResponse
 from packages.schemas.character_card import CCv3ImportRequest, CharacterCardDetailRead, CharacterCardPatch, CharacterCardRead, CharacterCardWrite, CharacterGroupBindingWrite, CharacterScopeBindingRead, CharacterScopeBindingWrite, ConfirmRequest, RollbackRequest
@@ -1018,15 +1020,53 @@ async def send_dialogue_debug_message(debug_id: str, request: DebugSendRequest, 
 @app.get("/admin/dialogue-lab/qq-channel", response_model=DialogueLabQQChannelRead)
 def get_dialogue_lab_qq_channel(
     current_user: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
 ) -> DialogueLabQQChannelRead:
     del current_user
+    broker_status = qq_login.status()
     return DialogueLabQQChannelRead(
         inbound_enabled=dependencies.settings.qq_channel_token is not None,
         outbound_enabled=dependencies.settings.qq_outbound_enabled,
         supported_message_types=["private_text", "group_text"],
         deduplication_enabled=True,
-        runtime_control_available=False,
+        runtime_control_available=broker_status.broker_state == "healthy",
     )
+
+
+@app.get("/admin/dialogue-lab/qq-login", response_model=QQLoginStatusRead)
+def get_dialogue_lab_qq_login(
+    _: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+) -> QQLoginStatusRead:
+    return qq_login.status()
+
+
+@app.get("/admin/dialogue-lab/qq-login/qr")
+def get_dialogue_lab_qq_login_qr(
+    _: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+) -> Response:
+    image = qq_login.qr_image()
+    if image is None:
+        raise HTTPException(status_code=404, detail="QR code unavailable")
+    return Response(content=image, media_type="image/png", headers={"Cache-Control": "no-store, private", "Pragma": "no-cache"})
+
+
+def _qq_login_action(action: QQLoginAction, request: QQLoginActionRequest, current_user: User, qq_login: QQLoginService) -> QQLoginActionRead:
+    try:
+        return qq_login.action(current_user, action, request)
+    except QQLoginError as exc:
+        raise HTTPException(status_code=503, detail="QQ login broker unavailable") from exc
+
+
+@app.post("/admin/dialogue-lab/qq-login/{action}", response_model=QQLoginActionRead)
+def execute_dialogue_lab_qq_login_action(
+    action: QQLoginAction,
+    request: QQLoginActionRequest,
+    current_user: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+) -> QQLoginActionRead:
+    return _qq_login_action(action, request, current_user, qq_login)
 
 
 @app.get("/admin/dialogue-lab/traces", response_model=list[AdminTraceRead])
