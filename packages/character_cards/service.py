@@ -38,6 +38,21 @@ def mask_group_id(value: str | None) -> str | None:
     return value if len(value) <= 4 else f"{value[:2]}***{value[-2:]}"
 
 
+def message_examples_for_read(value: Any) -> list[str]:
+    """Project legacy paired examples into the established string-only API shape."""
+    if not isinstance(value, list):
+        return []
+    examples: list[str] = []
+    for example in value:
+        if isinstance(example, str):
+            examples.append(example)
+        elif isinstance(example, (list, tuple)):
+            text = "\n".join(str(part).strip() for part in example if str(part).strip())
+            if text:
+                examples.append(text)
+    return examples
+
+
 def redact_character_data(value: Any, key: str = "") -> Any:
     if key.lower().replace("-", "_") in SECRET_KEYS:
         return "[redacted]"
@@ -131,7 +146,7 @@ class CharacterCardService:
         return binding
 
     def to_read(self, card: CharacterCard) -> CharacterCardRead:
-        return CharacterCardRead(id=card.id, card_id=card.card_id, name=card.name, nickname=card.nickname, creator=card.creator, version=card.version, description=card.description, personality=card.personality, scenario=card.scenario, greetings=card.greetings, greetings_group_only=card.greetings_group_only, notes=card.notes, notes_multilingual=card.notes_multilingual, tags=card.tags, message_examples=card.message_examples, metadata=redact_character_data(card.metadata_), extensions=redact_character_data(card.extensions), provider_override=card.provider_override, model_override=card.model_override, speech_config=redact_character_data(card.speech_config), vrm_config=redact_character_data(card.vrm_config), live2d_config=redact_character_data(card.live2d_config), status=card.status, is_default_debug=card.is_default_debug, is_default_bot=card.is_default_bot, system_prompt=summarize_prompt(card.system_prompt, card.updated_at), post_history_instructions=summarize_prompt(card.post_history_instructions, card.updated_at), created_at=card.created_at, updated_at=card.updated_at, archived_at=card.archived_at)
+        return CharacterCardRead(id=card.id, card_id=card.card_id, name=card.name, nickname=card.nickname, creator=card.creator, version=card.version, description=card.description, personality=card.personality, scenario=card.scenario, greetings=card.greetings, greetings_group_only=card.greetings_group_only, notes=card.notes, notes_multilingual=card.notes_multilingual, tags=card.tags, message_examples=message_examples_for_read(card.message_examples), metadata=redact_character_data(card.metadata_), extensions=redact_character_data(card.extensions), provider_override=card.provider_override, model_override=card.model_override, speech_config=redact_character_data(card.speech_config), vrm_config=redact_character_data(card.vrm_config), live2d_config=redact_character_data(card.live2d_config), status=card.status, is_default_debug=card.is_default_debug, is_default_bot=card.is_default_bot, system_prompt=summarize_prompt(card.system_prompt, card.updated_at), post_history_instructions=summarize_prompt(card.post_history_instructions, card.updated_at), created_at=card.created_at, updated_at=card.updated_at, archived_at=card.archived_at)
 
     def revisions(self, card: CharacterCard) -> list[CharacterCardRevisionRead]:
         return [CharacterCardRevisionRead(revision_number=item.revision_number, created_at=item.created_at, note=item.note) for item in self.session.scalars(select(CharacterCardRevision).where(CharacterCardRevision.card_id == card.id).order_by(CharacterCardRevision.revision_number.desc()))]

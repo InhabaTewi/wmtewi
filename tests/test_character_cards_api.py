@@ -7,6 +7,7 @@ from pydantic import SecretStr
 
 from apps.control_api import dependencies
 from apps.control_api.main import app
+from packages.persistence.models import CharacterCard
 
 
 def auth(token: str) -> dict[str, str]: return {"Authorization": f"Bearer {token}"}
@@ -52,6 +53,17 @@ def test_card_crud_revisions_bindings_and_redaction(client: TestClient) -> None:
     assert group.json()["target_id"] == "12***89"
     assert client.request("DELETE", "/admin/dialogue-lab/cards/card-one", headers=auth(admin), json={"confirm": True}).json()["status"] == "archived"
     assert client.post("/admin/dialogue-lab/card-bindings/bot-default", headers=auth(admin), json={"card_id": "card-one"}).status_code == 422
+
+
+def test_legacy_paired_message_examples_are_readable_to_admins(client: TestClient, session) -> None:
+    session.add(CharacterCard(card_id="legacy-pairs", name="Legacy pairs", message_examples=[["{{user}}: hello", "{{char}}: hi"]]))
+    session.commit()
+    viewer, admin = login(client, "legacy-viewer"), login(client, "legacy-admin", True)
+    assert client.get("/admin/dialogue-lab/cards", headers=auth(viewer)).status_code == 403
+    response = client.get("/admin/dialogue-lab/cards", headers=auth(admin))
+    assert response.status_code == 200
+    card_read = next(item for item in response.json() if item["card_id"] == "legacy-pairs")
+    assert card_read["message_examples"] == ["{{user}}: hello\n{{char}}: hi"]
 
 
 def test_ccv3_round_trip_preserves_extensions(client: TestClient) -> None:
