@@ -266,6 +266,21 @@ textarea {
   resize: vertical;
 }
 
+.local-model-console { min-width: 0; }
+.local-model-console label { display: grid; gap: 6px; margin: 10px 0; font-weight: 700; }
+.local-model-console select { min-width: 0; padding: 9px; border: 1px solid #aebfb2; border-radius: 6px; background: #fff; font: inherit; }
+.workflow-row, .eval-case, .validation-result { display: grid; gap: 6px; margin-top: 12px; padding: 12px; border: 1px solid #d9e2db; border-radius: 6px; background: #fff; overflow-wrap: anywhere; }
+.eval-case { background: #f8fbf8; }
+.validation-result.pass { border-color: #78ab87; background: #eff8f1; }
+.validation-result.fail { border-color: #e5b8b3; background: #fff1ef; }
+.local-model-console pre { max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (max-width: 560px) {
+  .local-model-console .dialogue-workspace-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .local-model-console .workspace-nav-button { min-height: 0; padding: 10px; }
+  .local-model-console .dialogue-lab-header { grid-template-columns: minmax(0, 1fr); }
+}
+
 .composer-actions {
   display: flex;
   align-items: center;

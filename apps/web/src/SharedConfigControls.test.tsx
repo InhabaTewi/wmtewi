@@ -9,11 +9,11 @@ const profile = { profile_id: 'default', name: 'Default', description: 'Base pro
 describe('ProviderProfileManager', () => {
   it('renders copy and update controls with empty-name actions disabled', () => {
     const markup = renderToStaticMarkup(<ProviderProfileManager api={{} as never} profiles={[profile]} selectedProfileId="default" onRefresh={async () => {}} onSelect={() => {}} onCopyProfile={async () => {}} onUpdateProfile={async () => {}} />)
-    expect(markup).toContain('Copy selected profile')
-    expect(markup).toContain('Update selected profile')
-    expect(markup).toContain('Copy profile name')
-    expect(markup).toContain('Save profile')
-    expect(markup).toMatch(/Copy profile<\/button>/)
+    expect(markup).toContain('复制已选配置档')
+    expect(markup).toContain('编辑已选配置档')
+    expect(markup).toContain('复制后的配置档名称')
+    expect(markup).toContain('保存配置档')
+    expect(markup).toMatch(/复制配置档<\/button>/)
     expect(profileIdFromName(' New Profile ')).toBe('new-profile')
   })
 
@@ -30,9 +30,9 @@ describe('ProviderProfileManager', () => {
 describe('ResolvedConfigPreview', () => {
   it('renders card, scope, and session selectors without sensitive result keys', () => {
     const markup = renderToStaticMarkup(<ResolvedConfigPreview api={{ listCards: async () => [] } as never} />)
-    expect(markup).toContain('Resolved card')
-    expect(markup).toContain('Resolved scope')
-    expect(markup).toContain('Resolved session ID')
+    expect(markup).toContain('生效角色卡')
+    expect(markup).toContain('生效范围')
+    expect(markup).toContain('生效会话 ID')
     expect(safeResolvedEntries({ provider: { value: 'cloud', source: 'shared_config' }, api_key: 'never-render', system_prompt: 'never-render' })).toEqual([['provider', { value: 'cloud', source: 'shared_config' }]])
   })
 

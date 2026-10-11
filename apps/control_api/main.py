@@ -77,6 +77,7 @@ from packages.schemas.local_model import (
     DatasetCreate,
     DatasetDetailRead,
     DatasetRead,
+    DatasetValidateRequest,
     DatasetValidationRead,
     EvalRunCreate,
     EvalRunRead,
@@ -1356,6 +1357,12 @@ def disable_local_model_worker(worker_id: UUID, request: WorkerToggle, current_u
 def list_local_model_datasets(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[DatasetRead]:
     del current_user
     return LocalModelService(session).datasets()
+
+
+@app.post("/admin/local-model/datasets/validate", response_model=DatasetValidationRead)
+def validate_local_model_dataset_draft(request: DatasetValidateRequest, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetValidationRead:
+    del current_user
+    return LocalModelService(session).validate_jsonl(request.jsonl_content, request.dataset_type)
 
 
 @app.post("/admin/local-model/datasets", response_model=DatasetRead, status_code=201)

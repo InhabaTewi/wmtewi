@@ -21,7 +21,7 @@ describe('DialogueDebugPanel', () => {
     const markup = renderToStaticMarkup(<DebugResult result={result} includeContext />)
     expect(markup).toContain('trace-safe')
     expect(markup).toContain('total_chat_ms')
-    expect(markup).toContain('Content hashes')
+    expect(markup).toContain('内容哈希')
     expect(markup).not.toContain('<details open')
     expect(markup).not.toContain('PRIVATE PROMPT')
     expect(markup).not.toContain('system_prompt')

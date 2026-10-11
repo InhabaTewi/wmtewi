@@ -19,6 +19,11 @@ class DatasetCreate(BaseModel):
     target_worker: str | None = Field(default=None, max_length=256)
 
 
+class DatasetValidateRequest(BaseModel):
+    dataset_type: DatasetType
+    jsonl_content: str = Field(min_length=1, max_length=2_000_000)
+
+
 class DatasetValidationRead(BaseModel):
     valid: bool
     sample_count: int
@@ -84,6 +89,15 @@ class EvalRunCreate(BaseModel):
     eval_type: EvalType
 
 
+class EvalCaseResultRead(BaseModel):
+    input: str
+    expected: str | None = None
+    rubric: list[str] = Field(default_factory=list)
+    actual: str
+    passed: bool
+    reason: str
+
+
 class EvalRunRead(BaseModel):
     eval_id: UUID
     eval_name: str
@@ -95,6 +109,7 @@ class EvalRunRead(BaseModel):
     pass_count: int = 0
     fail_count: int = 0
     warnings: list[str] = Field(default_factory=list)
+    case_results: list[EvalCaseResultRead] = Field(default_factory=list)
     report_path: str | None = None
     created_at: datetime
     updated_at: datetime
