@@ -21,6 +21,13 @@ def create_app(controller: NapCatController | None = None, authenticator: Broker
     def status(_: None = Depends(require_broker_token)) -> dict[str, object]:
         return controller.status()
 
+    @app.get("/qq/webui/token")
+    def webui_token(_: None = Depends(require_broker_token)) -> dict[str, str]:
+        token = controller.webui_token()
+        if token is None:
+            raise HTTPException(status_code=404, detail="WebUI unavailable")
+        return {"token": token}
+
     @app.post("/qq/runtime/start")
     def start(_: None = Depends(require_broker_token)) -> dict[str, object]:
         return controller.start()
@@ -35,6 +42,7 @@ def create_app(controller: NapCatController | None = None, authenticator: Broker
 
     @app.get("/qq/login/qr")
     def qr(_: None = Depends(require_broker_token)) -> Response:
+        controller.status()
         image = controller.qr_image()
         if image is None:
             raise HTTPException(status_code=404, detail="QR unavailable")

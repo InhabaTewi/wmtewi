@@ -10,9 +10,9 @@ const evidence: SearchEvidence = {
 describe('SearchConsole', () => {
   it('renders the bounded query form, all modes, dry-run control, and disabled external-network notice', () => {
     const markup = renderToStaticMarkup(<SearchConsole api={{ listSearchCache: async () => [], listSearchEvidence: async () => [], listSearchSources: async () => [], listSearchCrawlTasks: async () => [] } as never} />)
-    expect(markup).toContain('Search query text')
+    expect(markup).toContain('搜索查询内容')
     for (const mode of ['quick_search', 'fresh_news', 'official_lookup', 'deep_research']) expect(markup).toContain(mode)
-    expect(markup).toContain('External network disabled in T09-11F-2')
+    expect(markup).toContain('T09-11F-2 已禁用外部网络')
     expect(markup).toContain('Edit sources — planned F-3')
     expect(markup).toContain('Edit crawl tasks — planned F-3')
     expect(markup).toContain('Run due dry-run')

@@ -38,6 +38,7 @@ class ChatEvent(BaseModel):
 
 class ChatRequest(BaseModel):
     persona_id: str = "inaba"
+    card_id: str | None = None
     channel: Literal["qq", "web", "bilibili", "voice"]
     session_id: str
     user_id: str

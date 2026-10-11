@@ -3,8 +3,8 @@ import type { ApiClient, SearchCacheEntry, SearchCrawlDryRun, SearchCrawlTask, S
 
 const MODES: SearchMode[] = ['quick_search', 'fresh_news', 'official_lookup', 'deep_research']
 
-function safeError(): string { return 'Search request was rejected. Use a safe query and try again.' }
-function displayDate(value: string | null): string { return value ? new Date(value).toLocaleString() : 'Unavailable' }
+function safeError(): string { return '检索请求被拒绝。请使用安全的查询后重试。' }
+function displayDate(value: string | null): string { return value ? new Date(value).toLocaleString() : '不可用' }
 function truncate(value: string, limit = 180): string { return value.length <= limit ? value : `${value.slice(0, limit - 3)}...` }
 function objectSummary(value: Record<string, unknown>): string { return Object.entries(value).map(([key, item]) => `${key}: ${String(item)}`).join(', ') || 'None' }
 
@@ -28,35 +28,35 @@ export function SearchConsole({ api }: { api: ApiClient }) {
     setCache(nextCache); setEvidence(nextEvidence); setSources(nextSources); setTasks(nextTasks)
   }
 
-  useEffect(() => { void load().catch(() => setError('Search Console data could not be loaded.')) }, [api])
+  useEffect(() => { void load().catch(() => setError('搜索控制台数据加载失败。')) }, [api])
 
   const runSearch = async () => {
     const safeQuery = query.trim()
-    if (!safeQuery) { setError('Enter a query before searching.'); return }
+    if (!safeQuery) { setError('请输入查询内容。'); return }
     setBusy(true); setError(''); setStatus(''); setQuery('')
     try {
       const next = await api.runSearchQuery({ query: safeQuery, mode, use_cache: useCache })
-      setResult(next); setEvidence(next.evidence); setSelected(null); setStatus('Deterministic search completed.'); await load()
+      setResult(next); setEvidence(next.evidence); setSelected(null); setStatus('确定性检索已完成。'); await load()
     } catch { setError(safeError()) } finally { setBusy(false) }
   }
 
   const selectEvidence = async (item: SearchEvidence) => {
     setBusy(true); setError('')
-    try { setSelected(await api.getSearchEvidenceDetail(item.id)) } catch { setError('Evidence detail could not be loaded.') } finally { setBusy(false) }
+    try { setSelected(await api.getSearchEvidenceDetail(item.id)) } catch { setError('证据详情加载失败。') } finally { setBusy(false) }
   }
 
   const runDryRun = async () => {
     setBusy(true); setError(''); setStatus('')
-    try { setDryRun(await api.runDueCrawlTasksDryRun()); setStatus('Run-due dry-run completed.') } catch { setError('Run-due dry-run could not be completed.') } finally { setBusy(false) }
+    try { setDryRun(await api.runDueCrawlTasksDryRun()); setStatus('待执行任务演练已完成。') } catch { setError('待执行任务演练未完成。') } finally { setBusy(false) }
   }
 
-  return <section className="search-console" aria-label="Search Console">
-    <div><p className="eyebrow">Admin only · Mock only</p><h3>Search Console</h3><p>External network disabled in T09-11F-2. Results are deterministic safe evidence projections.</p></div>
+  return <section className="search-console" aria-label="搜索控制台">
+    <div><p className="eyebrow">仅管理员 · 仅模拟</p><h3>搜索控制台</h3><p>T09-11F-2 已禁用外部网络。结果为确定性的安全证据投影。</p></div>
     {error && <p role="alert" className="error-banner">{error}</p>}
     {status && <p role="status" className="debug-status">{status}</p>}
-    <section aria-label="Search query" className="search-query"><h4>Search Query</h4><label>Query<textarea aria-label="Search query text" value={query} onChange={event => setQuery(event.target.value)} maxLength={512} placeholder="Enter a safe search query" disabled={busy} /></label><span className="status-copy">{query.length}/512 characters</span><label>Mode<select aria-label="Search mode" value={mode} onChange={event => setMode(event.target.value as SearchMode)} disabled={busy}>{MODES.map(item => <option key={item} value={item}>{item}</option>)}</select></label><label className="debug-checkbox"><input aria-label="Use search cache" type="checkbox" checked={useCache} onChange={event => setUseCache(event.target.checked)} />Use cache</label><button type="button" onClick={() => void runSearch()} disabled={busy || !query.trim()}>{busy ? 'Searching...' : 'Run search'}</button></section>
+    <section aria-label="搜索查询" className="search-query"><h4>搜索查询</h4><label>查询<textarea aria-label="搜索查询内容" value={query} onChange={event => setQuery(event.target.value)} maxLength={512} placeholder="输入安全的搜索查询" disabled={busy} /></label><span className="status-copy">{query.length}/512 个字符</span><label>模式<select aria-label="搜索模式" value={mode} onChange={event => setMode(event.target.value as SearchMode)} disabled={busy}>{MODES.map(item => <option key={item} value={item}>{item}</option>)}</select></label><label className="debug-checkbox"><input aria-label="使用搜索缓存" type="checkbox" checked={useCache} onChange={event => setUseCache(event.target.checked)} />使用缓存</label><button type="button" onClick={() => void runSearch()} disabled={busy || !query.trim()}>{busy ? '正在检索...' : '开始检索'}</button></section>
     {result && <section className="search-status" aria-label="Search status"><strong>{result.cached ? 'Cache hit' : 'Fresh deterministic result'}</strong><span>Mode: {result.mode}</span><span>Redaction applied: {String(result.redaction_applied)}</span><span>Query preview: {result.query_preview}</span></section>}
-    <div className="search-grid"><section aria-label="Evidence results" className="search-pane"><h4>Evidence Results</h4>{evidence.length === 0 ? <p className="status-copy">No evidence available yet.</p> : evidence.map(item => <button type="button" className="evidence-row" key={item.id} onClick={() => void selectEvidence(item)}><strong>{item.title}</strong><span>{item.url_masked}</span><span>{item.source_name}</span><span>{truncate(item.snippet)}</span><span>quality: {item.quality_score.toFixed(2)}</span></button>)}</section><EvidenceDetail item={selected} /></div>
+    <div className="search-grid"><section aria-label="证据结果" className="search-pane"><h4>证据结果</h4>{evidence.length === 0 ? <p className="status-copy">暂时没有可用证据。</p> : evidence.map(item => <button type="button" className="evidence-row" key={item.id} onClick={() => void selectEvidence(item)}><strong>{item.title}</strong><span>{item.url_masked}</span><span>{item.source_name}</span><span>{truncate(item.snippet)}</span><span>质量：{item.quality_score.toFixed(2)}</span></button>)}</section><EvidenceDetail item={selected} /></div>
     <div className="search-grid"><section aria-label="Search cache" className="search-pane"><h4>Cache</h4>{cache.length === 0 ? <p className="status-copy">No cached search summaries.</p> : cache.map(item => <div className="safe-row" key={item.id}><strong>{item.mode}</strong><span>Preview: {item.query_preview}</span><span>Evidence: {item.evidence_ids.length}</span><span>Cached: {displayDate(item.cached_at)}</span><span>Key: {item.cache_key}</span></div>)}</section><section aria-label="Search sources" className="search-pane"><h4>Search Sources</h4>{sources.length === 0 ? <p className="status-copy">No configured sources.</p> : sources.map(item => <div className="safe-row" key={item.id}><strong>{item.name}</strong><span>{item.source_type} · {item.enabled ? 'enabled' : 'disabled'}</span><span>{item.url_masked}</span><span>Secret reference: {item.has_secret_reference ? 'configured' : 'none'}</span><span>Schedule: {objectSummary(item.schedule_config)}</span></div>)}<button type="button" disabled title="Planned for T09-11F-3">Edit sources — planned F-3</button></section></div>
     <div className="search-grid"><section aria-label="Crawl tasks" className="search-pane"><h4>Crawl Tasks</h4>{tasks.length === 0 ? <p className="status-copy">No crawl tasks.</p> : tasks.map(item => <TaskRow item={item} key={item.id} />)}<button type="button" disabled title="Planned for T09-11F-3">Edit crawl tasks — planned F-3</button></section><section aria-label="Run-due dry-run" className="search-pane"><h4>Run-due Dry-run</h4><label>Dry-run sample limit<input aria-label="Dry-run sample limit" value="10" disabled /></label><p className="status-copy">The F-1 backend uses a fixed safe sample limit. This action never starts a crawl or changes task state.</p><button type="button" onClick={() => void runDryRun()} disabled={busy}>{busy ? 'Running...' : 'Run due dry-run'}</button>{dryRun && <div className="safe-row"><strong>Would run: {dryRun.would_run_count}</strong><span>External network disabled: {String(dryRun.external_network_disabled)}</span><span>State mutated: {String(dryRun.state_mutated)}</span>{dryRun.sample_tasks.map(item => <TaskRow item={item} key={item.id} />)}</div>}</section></div>
   </section>

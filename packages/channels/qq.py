@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from packages.chat.service import ChatService
 from packages.channels.outbound import QQOutboundError, QQOutboundResult, QQOutboundSender
 from packages.knowledge.service import KnowledgeService
-from packages.persistence.models import ChannelEvent, OAuthAccount, SessionRecord, User
+from packages.persistence.models import ChannelEvent, CharacterCard, CharacterScopeBinding, OAuthAccount, SessionRecord, User
 from packages.providers.router import ProviderRouter
 from packages.schemas.channel import ChannelMessage, ChannelReply
 from packages.schemas.chat import ChatRequest
@@ -126,6 +126,7 @@ class QQChannelService:
         self.session.commit()
 
         try:
+            card_id = self._resolve_card_id(outbound_kind, outbound_target)
             result = await ChatService(self.session, self.router, self.knowledge_service).chat(
                 ChatRequest(
                     channel="qq",
@@ -133,6 +134,7 @@ class QQChannelService:
                     user_id=str(user.id),
                     text=message.content,
                     metadata=message.metadata,
+                    card_id=card_id,
                 )
             )
         except Exception:
@@ -152,6 +154,18 @@ class QQChannelService:
             event.outbound_error_code = outbound_error_code(outbound)
         self.session.commit()
         return ChannelProcessResult(reply=ChannelReply(content=result.response.speech), action="reply", outbound=outbound)
+
+    def _resolve_card_id(self, outbound_kind: str, outbound_target: str) -> str | None:
+        scopes = ["qq-default"]
+        if outbound_kind == "group":
+            scopes.insert(0, f"qq-group:{outbound_target}")
+        for scope in scopes:
+            binding = self.session.scalar(select(CharacterScopeBinding).where(CharacterScopeBinding.scope == scope))
+            if binding is not None:
+                card = self.session.get(CharacterCard, binding.card_id)
+                if card is not None and card.status != "archived":
+                    return card.card_id
+        return None
 
     async def _send_outbound(
         self, sender: QQOutboundSender, outbound_kind: str, outbound_target: str, text: str

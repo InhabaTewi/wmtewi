@@ -11,8 +11,8 @@ const result: DebugSendResult = {
 describe('DialogueDebugPanel', () => {
   it('renders session creation and a disabled composer before selection', () => {
     const markup = renderToStaticMarkup(<DialogueDebugPanel api={{ listDebugSessions: async () => [], listCards: async () => [] } as never} />)
-    expect(markup).toContain('Create debug session')
-    expect(markup).toContain('Provider override')
+    expect(markup).toContain('创建调试会话')
+    expect(markup).toContain('提供方覆盖')
     expect(markup).toContain('disabled')
     expect(markup).toContain('Select a debug session')
   })

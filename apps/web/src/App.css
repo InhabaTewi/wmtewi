@@ -4,6 +4,64 @@
   min-height: 100svh;
 }
 
+/* Legacy qqbot-style workspace: a warm paper surface, status cards, and tab strip. */
+.dialogue-lab-view {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 32px) 56px;
+  background:
+    radial-gradient(circle at top left, rgba(255, 207, 120, .24), transparent 30%),
+    radial-gradient(circle at right 12%, rgba(12, 124, 120, .14), transparent 24%),
+    linear-gradient(180deg, #f8f4eb 0%, #efe6d7 100%);
+}
+
+.dialogue-lab-header,
+.dialogue-quick-status,
+.dialogue-domain,
+.qq-login-panel,
+.dialogue-debug-panel,
+.search-console,
+.character-library,
+.shared-config,
+.memory-workspace {
+  padding: 20px;
+  border: 1px solid rgba(26, 34, 48, .12);
+  border-radius: 18px;
+  background: rgba(255, 250, 242, .84);
+  box-shadow: 0 18px 42px rgba(27, 37, 52, .1);
+}
+
+.dialogue-workspace-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.workspace-nav-button {
+  min-height: 0;
+  flex: 1 1 156px;
+  padding: 11px 15px;
+  border: 1px solid rgba(26, 34, 48, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .62);
+  color: #425549;
+  text-align: center;
+}
+
+.workspace-nav-button span { display: none; }
+.workspace-nav-button.active { background: #0c7c78; border-color: #0c7c78; color: #fff; }
+.dialogue-workspace-stack { gap: 20px; }
+.dialogue-quick-status .metric-grid { gap: 12px; }
+.dialogue-quick-status .metric { padding: 14px; border-radius: 12px; background: rgba(255, 255, 255, .62); }
+.qq-login-panel, .dialogue-debug-panel, .search-console, .character-library { margin-bottom: 0; }
+
+@media (max-width: 560px) {
+  .dialogue-lab-view { padding: 16px 12px 36px; }
+  .dialogue-lab-header, .dialogue-quick-status, .dialogue-domain, .qq-login-panel, .dialogue-debug-panel, .search-console, .character-library, .shared-config, .memory-workspace { padding: 14px; border-radius: 12px; }
+  .workspace-nav-button { flex-basis: calc(50% - 5px); padding: 10px 8px; }
+}
+
 .session-sidebar {
   display: flex;
   flex-direction: column;
@@ -1270,5 +1328,30 @@ textarea {
 
   .memory-safe-edit-actions button {
     width: 100%;
+  }
+}
+
+/* Final workspace tab override: the compact labels intentionally hide descriptions. */
+.dialogue-lab-view .dialogue-workspace-nav {
+  display: flex;
+  gap: 10px;
+}
+
+.dialogue-lab-view .workspace-nav-button {
+  display: inline-flex;
+  min-height: 46px;
+  flex: 1 1 156px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 15px;
+}
+
+.dialogue-lab-view .workspace-nav-button span {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .dialogue-lab-view .workspace-nav-button {
+    flex-basis: calc(50% - 5px);
   }
 }

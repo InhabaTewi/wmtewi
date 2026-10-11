@@ -394,6 +394,10 @@ export class ApiClient {
     return response.blob()
   }
 
+  getQQLoginWebUiToken(): Promise<{ token: string }> {
+    return this.request('/admin/dialogue-lab/qq-login/webui-token')
+  }
+
   listDebugSessions(): Promise<DebugSession[]> { return this.request('/admin/dialogue-lab/debug-sessions') }
   getDebugSession(debugId: string): Promise<DebugSessionDetail> { return this.request(`/admin/dialogue-lab/debug-sessions/${encodeURIComponent(debugId)}`) }
   createDebugSession(value: DebugSessionCreatePayload): Promise<DebugSession> { return this.request('/admin/dialogue-lab/debug-sessions', { method: 'POST', body: value }) }
@@ -424,6 +428,7 @@ export class ApiClient {
   listCardBindings(): Promise<CardBinding[]> { return this.request('/admin/dialogue-lab/card-bindings') }
   setDebugDefault(card_id: string): Promise<CardBinding> { return this.request('/admin/dialogue-lab/card-bindings/debug-default', { method: 'POST', body: { card_id } }) }
   setBotDefault(card_id: string): Promise<CardBinding> { return this.request('/admin/dialogue-lab/card-bindings/bot-default', { method: 'POST', body: { card_id } }) }
+  setQQDefault(card_id: string): Promise<CardBinding> { return this.request('/admin/dialogue-lab/card-bindings/qq-default', { method: 'POST', body: { card_id } }) }
   setGroupBinding(card_id: string, group_id: string): Promise<CardBinding> { return this.request('/admin/dialogue-lab/card-bindings/group', { method: 'POST', body: { card_id, group_id } }) }
   getSharedConfig(): Promise<Record<string, unknown>> { return this.request('/admin/dialogue-lab/shared-config') }
   updateSharedConfig(value: Record<string, unknown>): Promise<Record<string, unknown>> { return this.request('/admin/dialogue-lab/shared-config', { method: 'PATCH', body: value }) }

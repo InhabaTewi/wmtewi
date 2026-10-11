@@ -24,7 +24,7 @@ describe('DialogueLabCapabilityCard', () => {
     )
 
     expect(markup).toContain('unsafe-to-enable-yet')
-    expect(markup).toContain('planned in T09-11D')
+    expect(markup).toContain('计划于 T09-11D')
     expect(markup).toContain('disabled')
     expect(markup).not.toContain('system_prompt')
     expect(markup).not.toContain('api_key')

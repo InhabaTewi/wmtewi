@@ -11,7 +11,7 @@ const devLoginAvailable = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV
 type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'users'
 
 export function viewFromHash(hash = window.location.hash): AppView {
-  return hash === '#/users' ? 'users' : 'chat'
+    return hash === '#/users' ? 'users' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
 }
 
 function App() {
@@ -47,6 +47,8 @@ function App() {
   const openView = (view: AppView) => {
     if (view === 'users') {
       window.location.hash = '/users'
+    } else if (view === 'dialogue-lab') {
+      window.location.hash = '/dialogue-lab'
     } else if (window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname)
     }

@@ -1052,6 +1052,17 @@ def get_dialogue_lab_qq_login_qr(
     return Response(content=image, media_type="image/png", headers={"Cache-Control": "no-store, private", "Pragma": "no-cache"})
 
 
+@app.get("/admin/dialogue-lab/qq-login/webui-token")
+def get_dialogue_lab_qq_login_webui_token(
+    _: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+) -> dict[str, str]:
+    token = qq_login.webui_token()
+    if token is None:
+        raise HTTPException(status_code=404, detail="NapCat WebUI unavailable")
+    return {"token": token}
+
+
 def _qq_login_action(action: QQLoginAction, request: QQLoginActionRequest, current_user: User, qq_login: QQLoginService) -> QQLoginActionRead:
     try:
         return qq_login.action(current_user, action, request)
@@ -1190,6 +1201,11 @@ def bind_debug_default(request: CharacterScopeBindingWrite, current_user: User =
 @app.post("/admin/dialogue-lab/card-bindings/bot-default", response_model=CharacterScopeBindingRead)
 def bind_bot_default(request: CharacterScopeBindingWrite, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> CharacterScopeBindingRead:
     return _bind_card("bot-default", "bot-default", None, request, current_user, session)
+
+
+@app.post("/admin/dialogue-lab/card-bindings/qq-default", response_model=CharacterScopeBindingRead)
+def bind_qq_default(request: CharacterScopeBindingWrite, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> CharacterScopeBindingRead:
+    return _bind_card("qq-default", "qq-default", None, request, current_user, session)
 
 
 @app.post("/admin/dialogue-lab/card-bindings/group", response_model=CharacterScopeBindingRead)

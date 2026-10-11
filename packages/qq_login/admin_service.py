@@ -54,6 +54,9 @@ class QQLoginService:
             return None
         return self.broker.qr_image()
 
+    def webui_token(self) -> str | None:
+        return self.broker.webui_token()
+
     def action(self, actor: User, action: QQLoginAction, request: QQLoginActionRequest) -> QQLoginActionRead:
         if request.confirm_phrase != CONFIRM_PHRASES[action]:
             status = self.status()

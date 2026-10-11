@@ -53,6 +53,7 @@ class ChatService:
             event,
             route.runtime_mode,
             request.persona_id,
+            request.card_id,
             knowledge_chunks,
         )
         timing_metadata["context_build_ms"] = round((perf_counter() - context_started) * 1000)

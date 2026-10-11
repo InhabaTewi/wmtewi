@@ -23,6 +23,8 @@ class QQLoginBroker(Protocol):
 
     def qr_image(self) -> bytes | None: ...
 
+    def webui_token(self) -> str | None: ...
+
 
 class SafeQQLoginBroker:
     """Default-deny broker used unless a reviewed host broker is injected."""
@@ -53,6 +55,9 @@ class SafeQQLoginBroker:
         return self.status()
 
     def qr_image(self) -> bytes | None:
+        return None
+
+    def webui_token(self) -> str | None:
         return None
 
 
@@ -111,6 +116,18 @@ class HttpQQLoginBroker:
             response.raise_for_status()
             return response.content[:1_048_576] or None
         except (OSError, httpx.HTTPError):
+            return None
+
+    def webui_token(self) -> str | None:
+        if not self.settings.qq_broker_enabled:
+            return None
+        try:
+            response = self.client.get("/qq/webui/token", headers=self._headers())
+            response.raise_for_status()
+            payload = response.json()
+            token = payload.get("token") if isinstance(payload, dict) else None
+            return token if isinstance(token, str) and token else None
+        except (OSError, httpx.HTTPError, ValueError):
             return None
 
     def _action(self, action: str) -> dict[str, object]:
