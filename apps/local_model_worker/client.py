@@ -1,8 +1,23 @@
 from urllib.parse import quote
 
 import httpx
+from pydantic import BaseModel, ValidationError
 
 from apps.local_model_worker.config import WorkerConfig
+from packages.schemas.inference import (
+    InferenceJobClaim,
+    InferenceJobClaimRequest,
+    InferenceJobCompleteRequest,
+    InferenceJobFailRequest,
+    InferenceJobInfo,
+)
+from packages.schemas.worker import (
+    WorkerHeartbeatRequest,
+    WorkerHeartbeatResponse,
+    WorkerInfo,
+    WorkerRegisterRequest,
+    WorkerRegisterResponse,
+)
 
 
 class CloudWorkerError(RuntimeError):
@@ -22,6 +37,8 @@ class CloudProtocolError(CloudWorkerError):
 
 
 class WorkerCloudClient:
+    """Client for the currently implemented registry and local-inference API only."""
+
     def __init__(
         self,
         config: WorkerConfig,
@@ -39,51 +56,60 @@ class WorkerCloudClient:
         )
         self._owns_client = client is None
 
-    async def register(self, status: dict) -> dict:
-        return await self._request("POST", self.config.register_path, payload=status)
+    def _url(self, path: str) -> str:
+        return f"{self.base_url}/api/{path.lstrip('/')}"
 
-    async def heartbeat(self, status: dict) -> dict:
-        return await self._request("POST", self.config.heartbeat_path, payload=status)
+    async def register(self, request: WorkerRegisterRequest) -> WorkerRegisterResponse:
+        response = await self._request("POST", "workers/register", request)
+        return self._validate(response, WorkerRegisterResponse)
 
-    async def poll_job(self, worker_id: str) -> dict | None:
-        result = await self._request("GET", self.config.poll_path, params={"worker_id": worker_id}, allow_empty=True)
-        if result is None or result.get("job") is None and result.get("id") is None:
+    async def heartbeat(self, worker_id: str, request: WorkerHeartbeatRequest) -> WorkerHeartbeatResponse:
+        path = f"workers/{quote(worker_id, safe='._-')}/heartbeat"
+        response = await self._request("POST", path, request)
+        return self._validate(response, WorkerHeartbeatResponse)
+
+    async def list_workers(self) -> list[WorkerInfo]:
+        response = await self._request("GET", "workers")
+        try:
+            payload = response.json()
+            return [WorkerInfo.model_validate(item) for item in payload]
+        except (TypeError, ValueError, ValidationError) as exc:
+            raise CloudProtocolError("Cloud returned an invalid Worker Registry response") from exc
+
+    async def get_worker(self, worker_id: str) -> WorkerInfo:
+        response = await self._request("GET", f"workers/{quote(worker_id, safe='._-')}")
+        return self._validate(response, WorkerInfo)
+
+    async def claim_inference_job(self, worker_id: str, *, wait_seconds: float = 0) -> InferenceJobClaim | None:
+        request = InferenceJobClaimRequest(worker_id=worker_id, wait_seconds=wait_seconds)
+        response = await self._request("POST", "inference/jobs/claim", request, allow_empty=True)
+        if response.status_code == 204:
             return None
-        return result.get("job", result)
+        return self._validate(response, InferenceJobClaim)
 
-    async def job_heartbeat(self, job_id: str, payload: dict) -> dict:
-        return await self._request("POST", self._job_path(self.config.job_heartbeat_path, job_id), payload=payload)
+    async def complete_inference_job(self, job_id: str, request: InferenceJobCompleteRequest) -> InferenceJobInfo:
+        path = f"inference/jobs/{quote(job_id, safe='')}/complete"
+        response = await self._request("POST", path, request)
+        return self._validate(response, InferenceJobInfo)
 
-    async def job_log(self, job_id: str, payload: dict) -> dict:
-        return await self._request("POST", self._job_path(self.config.job_log_path, job_id), payload=payload)
-
-    async def complete_job(self, job_id: str, payload: dict) -> dict:
-        return await self._request("POST", self._job_path(self.config.job_complete_path, job_id), payload=payload)
-
-    async def fail_job(self, job_id: str, payload: dict) -> dict:
-        return await self._request("POST", self._job_path(self.config.job_fail_path, job_id), payload=payload)
-
-    async def register_artifact(self, payload: dict) -> dict:
-        return await self._request("POST", self.config.artifact_register_path, payload=payload)
-
-    def _job_path(self, template: str, job_id: str) -> str:
-        return template.replace("{job_id}", quote(job_id, safe=""))
+    async def fail_inference_job(self, job_id: str, request: InferenceJobFailRequest) -> InferenceJobInfo:
+        path = f"inference/jobs/{quote(job_id, safe='')}/fail"
+        response = await self._request("POST", path, request)
+        return self._validate(response, InferenceJobInfo)
 
     async def _request(
         self,
         method: str,
         path: str,
+        payload: BaseModel | None = None,
         *,
-        payload: dict | None = None,
-        params: dict | None = None,
         allow_empty: bool = False,
-    ) -> dict | None:
+    ) -> httpx.Response:
         try:
             response = await self._client.request(
                 method,
-                f"{self.base_url}/{path.lstrip('/')}",
-                json=payload,
-                params=params,
+                self._url(path),
+                json=payload.model_dump(mode="json") if payload is not None else None,
             )
         except httpx.TimeoutException as exc:
             raise CloudUnavailableError("Cloud request timed out") from exc
@@ -93,19 +119,22 @@ class WorkerCloudClient:
             raise CloudAuthenticationError("Cloud rejected worker credentials")
         if response.status_code in {408, 429, 500, 502, 503, 504}:
             raise CloudUnavailableError(f"Cloud returned HTTP {response.status_code}")
+        if response.status_code == 404:
+            raise CloudProtocolError("Cloud Worker API route or resource was not found")
+        if response.status_code == 409:
+            raise CloudProtocolError("Cloud rejected the inference job lease")
         if response.status_code == 204 and allow_empty:
-            return None
+            return response
         if not response.is_success:
             raise CloudProtocolError(f"Cloud returned HTTP {response.status_code}")
-        if not response.content:
-            return {} if not allow_empty else None
+        return response
+
+    @staticmethod
+    def _validate(response: httpx.Response, schema):
         try:
-            result = response.json()
-        except ValueError as exc:
-            raise CloudProtocolError("Cloud returned invalid JSON") from exc
-        if not isinstance(result, dict):
-            raise CloudProtocolError("Cloud response must be a JSON object")
-        return result
+            return schema.model_validate(response.json())
+        except (TypeError, ValueError, ValidationError) as exc:
+            raise CloudProtocolError("Cloud returned a response that did not match the worker contract") from exc
 
     async def aclose(self) -> None:
         if self._owns_client:

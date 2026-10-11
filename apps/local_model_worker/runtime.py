@@ -1,4 +1,3 @@
-import asyncio
 import hashlib
 import json
 import re
@@ -8,16 +7,36 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 
 from apps.local_model_worker.client import CloudWorkerError, WorkerCloudClient
 from apps.local_model_worker.config import WorkerConfig
+from packages.schemas.inference import (
+    InferenceErrorCode,
+    InferenceJobClaim,
+    InferenceJobCompleteRequest,
+    InferenceJobFailRequest,
+    InferenceJobResult,
+)
+from packages.schemas.worker import (
+    WorkerCapability,
+    WorkerHeartbeatRequest,
+    WorkerRegisterRequest,
+    WorkerStatus,
+)
 
 
 SENSITIVE_KEY = re.compile(r"token|password|cookie|session|authorization|private.?key|provider.?key|api.?key|secret", re.I)
 SENSITIVE_VALUE = re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+|((?:api[_-]?key|token|password)\s*[:=]\s*)[^\s,;]+")
+
+
+class LocalInferenceUnavailable(RuntimeError):
+    pass
+
+
+class LocalInferenceInvalidResult(RuntimeError):
+    pass
 
 
 def redact(value: Any) -> Any:
@@ -28,10 +47,6 @@ def redact(value: Any) -> Any:
     if isinstance(value, str):
         return SENSITIVE_VALUE.sub(lambda match: (match.group(1) or match.group(2) or "") + "<redacted>", value)
     return value
-
-
-class LocalInferenceUnavailable(RuntimeError):
-    pass
 
 
 class LocalInferenceClient:
@@ -70,41 +85,57 @@ class LocalInferenceClient:
             raise LocalInferenceUnavailable("local inference returned an invalid models list")
         return [model for model in models if isinstance(model, dict) and isinstance(model.get("id"), str)]
 
-    async def health(self) -> tuple[bool, list[str]]:
+    async def health(self, model_alias: str) -> tuple[bool, list[str]]:
         try:
             models = await self.models()
         except LocalInferenceUnavailable:
             return False, []
-        return bool(models), [model["id"] for model in models]
+        ids = [model["id"] for model in models]
+        return model_alias in ids, ids
 
-    async def generate(self, messages: list[dict[str, str]], model_id: str | None = None) -> dict[str, Any]:
+    async def generate(
+        self,
+        messages: list[dict[str, str]],
+        model_id: str | None = None,
+        response_schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         started = time.perf_counter()
+        payload: dict[str, Any] = {
+            "model": model_id or "inaba-local-qwen",
+            "messages": messages,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "max_tokens": 512,
+        }
+        if response_schema is not None:
+            payload["response_format"] = {"type": "json_schema", "json_schema": response_schema}
         try:
-            response = await self._client.post(
-                f"{self.base_url}/chat/completions",
-                json={
-                    "model": model_id or "inaba-local-qwen",
-                    "messages": messages,
-                    "chat_template_kwargs": {"enable_thinking": False},
-                    "max_tokens": 512,
-                },
-            )
+            response = await self._client.post(f"{self.base_url}/chat/completions", json=payload)
         except httpx.RequestError as exc:
             raise LocalInferenceUnavailable("local inference request failed") from exc
         if not response.is_success:
             raise LocalInferenceUnavailable(f"local inference returned HTTP {response.status_code}")
         try:
             body = response.json()
-            choice = body["choices"][0]["message"]["content"]
+            content = body["choices"][0]["message"]["content"]
         except (IndexError, KeyError, TypeError, ValueError) as exc:
-            raise LocalInferenceUnavailable("local inference returned an invalid completion") from exc
-        model = body.get("model") or model_id or "unknown"
-        return {
-            "response": choice,
-            "model_id": model,
+            raise LocalInferenceInvalidResult("local inference returned an invalid completion") from exc
+        if not isinstance(content, str):
+            raise LocalInferenceInvalidResult("local inference returned non-text completion content")
+        result: dict[str, Any] = {
+            "model_id": body.get("model") or model_id or "unknown",
             "latency_ms": round((time.perf_counter() - started) * 1000),
-            "fallback_used": False,
         }
+        if response_schema is None:
+            result["response"] = content
+        else:
+            try:
+                structured_output = json.loads(content)
+            except ValueError as exc:
+                raise LocalInferenceInvalidResult("local inference returned invalid JSON output") from exc
+            if not isinstance(structured_output, dict):
+                raise LocalInferenceInvalidResult("local inference JSON output must be an object")
+            result["structured_output"] = structured_output
+        return result
 
     async def aclose(self) -> None:
         if self._owns_client:
@@ -125,9 +156,11 @@ class LocalWorkerRuntime:
         self.inference = inference
         self.repo_root = repo_root or Path(__file__).resolve().parents[2]
         self.current_job: str | None = None
+        self.registered = False
+        self.heartbeat_interval_seconds = config.heartbeat_interval_seconds
 
     async def status(self) -> dict[str, Any]:
-        healthy, model_ids = await self.inference.health()
+        healthy, model_ids = await self.inference.health(self.config.local_model_alias)
         return {
             "worker_id": self.config.worker_id,
             "hostname": socket.gethostname(),
@@ -137,152 +170,140 @@ class LocalWorkerRuntime:
             "local_inference": {"status": "online" if healthy else "offline", "models": model_ids},
             "capabilities": list(self.config.capabilities),
             "current_job": self.current_job,
-            "queue_status": "polling" if self.cloud else "offline",
+            "queue_status": "ready" if self.cloud and healthy else "offline",
+        }
+
+    def _metadata(self, state: dict[str, Any], status: WorkerStatus) -> dict[str, Any]:
+        gpu = state["gpu"] or {}
+        healthy = state["local_inference"]["status"] == "online"
+        loaded = self.config.local_model_alias if healthy else None
+        return {
+            "status": status,
+            "capabilities": [WorkerCapability.LLM_INFERENCE],
+            "gpu_name": gpu.get("name"),
+            "gpu_count": 1 if gpu else None,
+            "vram_total_mb": gpu.get("vram_total_mb"),
+            "vram_used_mb": gpu.get("vram_used_mb"),
+            "vram_free_mb": max(0, gpu["vram_total_mb"] - gpu["vram_used_mb"]) if gpu else None,
+            "loaded_model": self.config.local_model_source if loaded else None,
+            "model_version": self.config.local_model_revision if loaded else None,
+            "model_alias": loaded,
         }
 
     async def run_once(self) -> str:
         if self.cloud is None:
             raise RuntimeError("Cloud client is not configured")
-        status = await self.status()
-        await self.cloud.register(status)
-        await self.cloud.heartbeat(status)
-        job = await self.cloud.poll_job(self.config.worker_id)
-        if job is None:
-            return "idle"
-        return await self.execute_job(job)
-
-    async def execute_job(self, job: dict[str, Any]) -> str:
-        job_id = job.get("id", job.get("job_id"))
-        task_type = job.get("type", job.get("task_type", job.get("kind", "")))
-        if not isinstance(job_id, (str, int)) or not str(job_id) or not isinstance(task_type, str):
-            raise ValueError("Cloud job is missing a valid id or type")
-        job_id = str(job_id)
-        task_type = task_type.strip().lower().replace("-", "_")
-        payload = job.get("payload") or {}
-        if not isinstance(payload, dict):
-            await self._fail(job_id, "INVALID_JOB", "Job payload must be an object")
-            return "failed"
-
-        self.current_job = job_id
-        started = time.perf_counter()
-        try:
-            await self._progress(job_id, 0, "running")
-            if task_type == "mock_train":
-                result, artifacts, summary = await self._mock_train(job_id, payload)
-            elif task_type == "mock_eval":
-                result, artifacts, summary = await self._mock_eval(payload)
-            elif task_type in {"local_inference", "inference"}:
-                result = await self._local_inference(payload)
-                artifacts, summary = [], "Local inference completed"
-            else:
-                await self._fail(job_id, "UNSUPPORTED_TASK", "Task type is not supported by this worker")
-                return "failed"
-
-            for artifact in artifacts:
-                await self.cloud.register_artifact({"worker_id": self.config.worker_id, "job_id": job_id, **artifact})
-            result["duration_ms"] = round((time.perf_counter() - started) * 1000)
-            await self._progress(job_id, 100, "succeeded")
-            await self.cloud.job_log(job_id, {"worker_id": self.config.worker_id, "level": "info", "summary": summary})
-            self._write_log(job_id, "succeeded", summary)
-            await self.cloud.complete_job(
-                job_id,
-                {
-                    "worker_id": self.config.worker_id,
-                    "status": "succeeded",
-                    "result": result,
-                    "logs_summary": summary,
-                    "artifacts": artifacts,
-                },
+        state = await self.status()
+        if not self.registered:
+            registration = WorkerRegisterRequest(
+                worker_id=self.config.worker_id,
+                **self._metadata(state, WorkerStatus.REGISTERING),
             )
+            response = await self.cloud.register(registration)
+            self.heartbeat_interval_seconds = min(60, max(5, response.heartbeat_interval_seconds))
+            self.registered = True
+        heartbeat_status = WorkerStatus.ONLINE if state["local_inference"]["status"] == "online" else WorkerStatus.DEGRADED
+        await self.cloud.heartbeat(
+            self.config.worker_id,
+            WorkerHeartbeatRequest(**self._metadata(state, heartbeat_status)),
+        )
+        if heartbeat_status != WorkerStatus.ONLINE:
+            return "local_inference_offline"
+        claim = await self.cloud.claim_inference_job(self.config.worker_id)
+        if claim is None:
+            return "idle"
+        return await self.execute_inference_job(claim)
+
+    async def execute_inference_job(self, claim: InferenceJobClaim) -> str:
+        job_id = str(claim.id)
+        self.current_job = job_id
+        try:
+            if claim.worker_id != self.config.worker_id:
+                return await self._fail_claim(claim, InferenceErrorCode.MODEL_MISMATCH, "Claim is assigned to another worker")
+            if claim.model_alias and claim.model_alias != self.config.local_model_alias:
+                return await self._fail_claim(claim, InferenceErrorCode.MODEL_MISMATCH, "Local model alias does not satisfy the job requirement")
+            if claim.model_version_requirement and claim.model_version_requirement != self.config.local_model_revision:
+                return await self._fail_claim(claim, InferenceErrorCode.MODEL_MISMATCH, "Local model version does not satisfy the job requirement")
+            try:
+                result_data = await self.inference.generate(
+                    claim.payload.messages,
+                    self.config.local_model_alias,
+                    claim.payload.response_schema,
+                )
+            except LocalInferenceUnavailable:
+                return await self._fail_claim(claim, InferenceErrorCode.MODEL_UNAVAILABLE, "Local inference service is unavailable")
+            except LocalInferenceInvalidResult:
+                return await self._fail_claim(claim, InferenceErrorCode.INVALID_RESULT, "Local inference output did not match the structured response contract")
+            result = InferenceJobResult(
+                structured_output=result_data["structured_output"],
+                inference_ms=result_data["latency_ms"],
+                model=self.config.local_model_source,
+                model_version=self.config.local_model_revision,
+                engine="llama_cpp",
+            )
+            request = InferenceJobCompleteRequest(
+                worker_id=self.config.worker_id,
+                claim_token=claim.claim_token,
+                result=result,
+            )
+            await self.cloud.complete_inference_job(job_id, request)
+            self._write_log(job_id, "succeeded", "Local inference completed; response content omitted")
             return "succeeded"
         except CloudWorkerError:
             raise
-        except LocalInferenceUnavailable:
-            await self._fail(job_id, "LOCAL_INFERENCE_UNAVAILABLE", "Local inference service is unavailable")
-            return "failed"
-        except ValueError:
-            await self._fail(job_id, "INVALID_JOB", "Job payload or worker capability is invalid")
-            return "failed"
         except Exception:
-            await self._fail(job_id, "TASK_EXECUTION_ERROR", "Worker task execution failed")
-            return "failed"
+            self._write_log(job_id, "failed", "Local inference job failed")
+            return await self._fail_claim(claim, InferenceErrorCode.INFERENCE_ERROR, "Local inference job failed")
         finally:
             self.current_job = None
 
-    async def _mock_train(self, job_id: str, payload: dict) -> tuple[dict, list[dict], str]:
-        if "mock_train" not in self.config.capabilities:
-            raise ValueError("mock_train capability is disabled")
-        await self._log(job_id, "Mock training started; no model weights will be changed")
-        artifact = self._write_artifact(
-            job_id,
-            "mock-training-manifest",
-            {
-                "task": "mock_train",
-                "real_training": False,
-                "base_model": "not-loaded",
-                "synthetic_steps": 3,
-                "synthetic_loss": [1.0, 0.75, 0.5],
-            },
+    async def _fail_claim(self, claim: InferenceJobClaim, code: InferenceErrorCode, message: str) -> str:
+        if self.cloud is None:
+            raise RuntimeError("Cloud client is not configured")
+        request = InferenceJobFailRequest(
+            worker_id=self.config.worker_id,
+            claim_token=claim.claim_token,
+            error_code=code,
+            error_message=message,
         )
-        return {"real_training": False, "synthetic_steps": 3}, [artifact], "Mock training completed; no weights were changed"
+        await self.cloud.fail_inference_job(str(claim.id), request)
+        self._write_log(str(claim.id), "failed", message)
+        return "failed"
 
-    async def _mock_eval(self, payload: dict) -> tuple[dict, list[dict], str]:
-        if "mock_eval" not in self.config.capabilities:
-            raise ValueError("mock_eval capability is disabled")
-        cases = payload.get("cases", [])
-        if not isinstance(cases, list):
-            raise ValueError("mock_eval cases must be a list")
+    def mock_train_local(self) -> dict[str, Any]:
+        job_id = f"mock-train-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}"
+        body = {
+            "task": "mock_train",
+            "integration": "LOCAL_ONLY",
+            "real_training": False,
+            "weights_changed": False,
+            "synthetic_steps": 3,
+            "synthetic_loss": [1.0, 0.75, 0.5],
+        }
+        artifact = self._write_artifact(job_id, "mock-training-manifest", body)
+        self._write_log(job_id, "succeeded", "Local mock training dry-run completed; no weights were changed")
+        return {**body, "artifact": artifact}
+
+    def mock_eval_local(self, cases: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        cases = cases or [
+            {"case_id": "synthetic-pass", "expected": "pass", "actual": "pass"},
+            {"case_id": "synthetic-fail", "expected": "pass", "actual": "fail"},
+        ]
         results = []
         for index, case in enumerate(cases):
-            if not isinstance(case, dict):
-                continue
-            expected = case.get("expected")
-            actual = case.get("actual")
             passed = case.get("passed")
             if not isinstance(passed, bool):
-                passed = expected == actual if expected is not None else False
-            results.append(
-                {
-                    "case_id": str(case.get("case_id", f"case-{index + 1}"))[:128],
-                    "passed": passed,
-                    "latency_ms": 1,
-                }
-            )
-        pass_count = sum(result["passed"] for result in results)
+                passed = case.get("expected") == case.get("actual")
+            results.append({"case_id": str(case.get("case_id", f"case-{index + 1}"))[:128], "passed": passed, "latency_ms": 1})
+        pass_count = sum(item["passed"] for item in results)
         fail_count = len(results) - pass_count
-        score = pass_count / len(results) if results else 0.0
-        result = {"score": score, "pass_count": pass_count, "fail_count": fail_count, "cases": results}
-        return result, [], "Mock evaluation completed"
-
-    async def _local_inference(self, payload: dict) -> dict:
-        if "inference" not in self.config.capabilities:
-            raise LocalInferenceUnavailable("inference capability is disabled")
-        messages = payload.get("messages")
-        if messages is None and isinstance(payload.get("prompt"), str):
-            messages = [{"role": "user", "content": payload["prompt"]}]
-        if not isinstance(messages, list) or not all(
-            isinstance(item, dict) and isinstance(item.get("role"), str) and isinstance(item.get("content"), str)
-            for item in messages
-        ):
-            raise ValueError("local inference requires a messages list or prompt")
-        return await self.inference.generate(messages, payload.get("model_id"))
-
-    async def _progress(self, job_id: str, progress: int, status: str) -> None:
-        await self.cloud.job_heartbeat(
-            job_id,
-            {"worker_id": self.config.worker_id, "status": status, "progress": progress},
-        )
-
-    async def _log(self, job_id: str, summary: str) -> None:
-        await self.cloud.job_log(job_id, {"worker_id": self.config.worker_id, "level": "info", "summary": summary})
-
-    async def _fail(self, job_id: str, code: str, summary: str) -> None:
-        await self.cloud.job_log(job_id, {"worker_id": self.config.worker_id, "level": "error", "summary": summary})
-        self._write_log(job_id, "failed", summary)
-        await self.cloud.fail_job(
-            job_id,
-            {"worker_id": self.config.worker_id, "error_code": code, "message": summary, "logs_summary": summary},
-        )
+        return {
+            "integration": "LOCAL_ONLY",
+            "score": pass_count / len(results) if results else 0,
+            "pass_count": pass_count,
+            "fail_count": fail_count,
+            "cases": results,
+        }
 
     def _write_artifact(self, job_id: str, label: str, body: dict) -> dict:
         safe_id = re.sub(r"[^A-Za-z0-9._-]", "_", job_id)[:80] or "job"

@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -11,20 +12,16 @@ class WorkerConfig(BaseModel):
     worker_token_file: Path | None = None
     local_inference_base_url: str = "http://127.0.0.1:18081/v1"
     local_inference_api_key_file: Path | None = None
+    local_model_alias: str = "inaba-local-qwen"
+    local_model_source: str = "Qwen/Qwen3.5-9B"
+    local_model_revision: str = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
     capabilities: list[str] = Field(default_factory=lambda: ["inference", "mock_train", "mock_eval", "gguf"])
     poll_interval_seconds: float = Field(default=5, ge=1, le=300)
+    heartbeat_interval_seconds: float = Field(default=10, ge=5, le=60)
     job_timeout_seconds: float = Field(default=120, ge=1, le=3600)
     connect_timeout_seconds: float = Field(default=5, gt=0, le=60)
     artifact_root: Path = Path("D:/inaba-local-model/artifacts")
     log_root: Path = Path("D:/inaba-local-model/logs")
-    register_path: str = "/worker/register"
-    heartbeat_path: str = "/worker/heartbeat"
-    poll_path: str = "/worker/jobs/poll"
-    job_heartbeat_path: str = "/worker/jobs/{job_id}/heartbeat"
-    job_log_path: str = "/worker/jobs/{job_id}/log"
-    job_complete_path: str = "/worker/jobs/{job_id}/complete"
-    job_fail_path: str = "/worker/jobs/{job_id}/fail"
-    artifact_register_path: str = "/worker/artifacts/register"
 
     @field_validator("local_inference_base_url")
     @classmethod
@@ -65,6 +62,26 @@ class WorkerConfig(BaseModel):
 def load_config(path: Path) -> WorkerConfig:
     config_path = path.expanduser().resolve()
     raw = json.loads(config_path.read_text(encoding="utf-8"))
+    env_values = _read_env_file(Path(".env.worker"))
+    env_values.update({key: value for key, value in os.environ.items() if key.startswith("INABA_")})
+    env_map = {
+        "INABA_WORKER_ID": "worker_id",
+        "INABA_CLOUD_BASE_URL": "cloud_base_url",
+        "INABA_SERVICE_TOKEN_FILE": "worker_token_file",
+        "INABA_LOCAL_INFERENCE_BASE_URL": "local_inference_base_url",
+        "INABA_LOCAL_LLM_BASE_URL": "local_inference_base_url",
+        "INABA_LOCAL_LLM_API_KEY_FILE": "local_inference_api_key_file",
+        "INABA_LOCAL_LLM_MODEL": "local_model_alias",
+        "INABA_LOCAL_LLM_SOURCE_MODEL": "local_model_source",
+        "INABA_LOCAL_LLM_MODEL_REVISION": "local_model_revision",
+        "INABA_INFERENCE_JOB_POLL_INTERVAL_SECONDS": "poll_interval_seconds",
+        "INABA_HEARTBEAT_INTERVAL_SECONDS": "heartbeat_interval_seconds",
+        "INABA_LOCAL_INFERENCE_TIMEOUT_SECONDS": "job_timeout_seconds",
+        "INABA_HTTP_CONNECT_TIMEOUT": "connect_timeout_seconds",
+    }
+    for env_key, field in env_map.items():
+        if env_values.get(env_key):
+            raw[field] = env_values[env_key]
     config = WorkerConfig.model_validate(raw)
     for field in ("worker_token_file", "local_inference_api_key_file", "artifact_root", "log_root"):
         value = getattr(config, field)
@@ -73,10 +90,31 @@ def load_config(path: Path) -> WorkerConfig:
     return config
 
 
-def read_token(path: Path | None) -> str:
-    if path is None or not path.is_file():
-        raise ValueError("dedicated worker token file is missing")
-    value = path.read_text(encoding="utf-8").strip()
-    if not value:
-        raise ValueError("dedicated worker token file is empty")
+def _read_env_file(path: Path) -> dict[str, str]:
+    if not path.is_file():
+        return {}
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip("\"'")
+    return values
+
+
+def read_token(path: Path | None, env_file: Path = Path(".env.worker")) -> str:
+    env_values = _read_env_file(env_file)
+    value = os.environ.get("INABA_SERVICE_TOKEN") or env_values.get("INABA_SERVICE_TOKEN")
+    if value and value != "CHANGE_ME":
+        return value
+    token_path = path
+    if token_path is None:
+        configured_path = os.environ.get("INABA_SERVICE_TOKEN_FILE") or env_values.get("INABA_SERVICE_TOKEN_FILE")
+        token_path = Path(configured_path).expanduser() if configured_path else None
+    if token_path is None or not token_path.is_file():
+        raise ValueError("WORKER_TOKEN_REQUIRED")
+    value = token_path.read_text(encoding="utf-8").strip()
+    if not value or value == "CHANGE_ME":
+        raise ValueError("WORKER_TOKEN_REQUIRED")
     return value

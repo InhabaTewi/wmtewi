@@ -1,46 +1,55 @@
 # T09-23 Windows Local Model Worker Implementation Report
 
-## Scope
-
-Implemented an isolated outbound Windows worker for local inference and synthetic mock training/evaluation tasks. It does not run real training, download model files, expose a listener, or modify production Core/Web, Nginx, NapCat, or QQ.
-
 ## Git Baseline
 
-- Branch: `cloud-sync-7d9bef9`
-- Commit: `7d9bef94f13710bcbc75e5af8e9d166f8baaccc3`
-- Working tree was clean before implementation.
-- The provided cloud production release is newer than this local branch. No newer T09-22D bundle or commit is present in local refs; resynchronization is required before validating against the deployed API.
+- Synced cloud commit: `fa7221dd1bb00728d5c4755781f43c1806285e50` (`docs(worker): add cloud API contract`).
+- Cloud bundle SHA256 matched: `23b3034ceef641967f3b8ba05d10202c1e94f8326c7c23b50326449664b24e49`.
+- Worker preservation commit: `0abfbcc`.
+- Migrated worker commit: `bae0801` before the final contract-alignment changes.
+- Final changes are committed separately after verification.
 
-## Implementation
+## Actual Cloud Worker Contract
+
+The client is aligned only to the implemented, service-token-protected API:
+
+- `POST /api/workers/register`
+- `POST /api/workers/{worker_id}/heartbeat`
+- `GET /api/workers`
+- `GET /api/workers/{worker_id}`
+- `POST /api/inference/jobs/claim`
+- `POST /api/inference/jobs/{job_id}/complete`
+- `POST /api/inference/jobs/{job_id}/fail`
+
+The client sends `Authorization: Bearer ...` in memory and uses the Cloud schemas for registry metadata, claims, completion, and failure. Empty claims use HTTP 204. Completion and failure include the claim token. Cloud URLs must use HTTPS except loopback test endpoints.
+
+The following are not implemented as Cloud Worker APIs and are not called: `mock_train`, `mock_eval`, `train_lora` dispatch, job heartbeat/lease renewal, job logs, and artifact registration. Local mock training/evaluation are CLI-only dry-runs; local mock artifact manifests stay on disk and are not uploaded. Cloud integration has NOT RUN.
+
+## Files And Commands
 
 - Worker package: `apps/local_model_worker/`
 - CLI: `scripts/windows_worker.py`
-- Secret-free example config: `configs/local_worker.config.example.json`
-- Local inference is constrained to `127.0.0.1` and uses OpenAI-compatible `/models` and `/chat/completions` routes.
-- Outbound Cloud routes and registration/heartbeat paths are configurable. Defaults follow the T09-23 proposal and must be confirmed against the deployed Cloud release.
-- `mock_train` writes only a synthetic JSON manifest; `mock_eval` returns per-case mock results. Neither trains or changes model weights.
-- Logs contain generated summaries and metadata only. Tokens are read from separate files and are not printed.
+- Runtime config example: `configs/local_worker.config.example.json`
+- Environment template: `.env.worker.example`
+- Local runtime config: `D:\inaba-local-model\worker\local_worker.config.json`
+- Status/dry-run: `python scripts/windows_worker.py --config D:\inaba-local-model\worker\local_worker.config.json --dry-run`
+- Local mock tasks: `--mock-train` and `--mock-eval`; neither contacts Cloud or changes model weights.
+- Cloud inference worker: `--once` or `--loop`; requires an approved Cloud URL and worker credential.
 
-## Readiness
+The model API URL is constrained to `http://127.0.0.1:18081/v1`; the worker opens no inbound listener. Secrets are read from `.env.worker` or a separate token file, excluded from config/report output, and redacted from summaries.
 
-- GPU: RTX 5090, 32 GiB VRAM; driver 581.29.
-- Pinned local GGUF and llama.cpp server binary were present during preflight; the model SHA256 matched the manifest.
-- Local server port 18081 was previously observed available; this implementation does not start the server.
-- Cloud integration was not run. No dedicated T09-23 worker token or verified T09-22D API contract is available in the local baseline; existing legacy worker credentials are intentionally not reused.
-- Real LoRA/QLoRA training remains out of scope and unavailable in the current environment.
+## Local Validation
 
-## Validation
+- RTX 5090, 32,607 MiB VRAM; driver 581.29.
+- Pinned `inaba-local-qwen` GGUF inference through the worker client: PASS, non-empty Chinese response in 446 ms. The temporary local server was stopped after the smoke, and port 18081 was released.
+- Cloud token requirement guard: PASS; with no dedicated token file, CLI prints `WORKER_TOKEN_REQUIRED` without making a Cloud request.
+- Worker config, redaction, fake Cloud contract, register/heartbeat, claim 204, claim-token completion/failure, outbound lifecycle, local inference success/offline, and local-only mock train/eval tests: PASS, 46 tests total including existing registry/inference API and GPU Worker regressions. Two third-party deprecation warnings remain.
+- Python compile passes for worker package and CLI.
+- No Cloud endpoints were contacted.
 
-- Worker CLI dry-run: PASS; reports RTX 5090 and local inference state, and confirms no Cloud contact.
-- Focused Worker plus existing GPU Worker regression tests: PASS, 41 passed. Coverage includes config, loopback restrictions, redaction, status, registration, heartbeat, poll, mock train/eval, inference success/unavailable, artifact checksum, Cloud endpoint paths, and missing-token guard.
-- Local GGUF smoke: PASS; pinned `inaba-local-qwen` served a non-empty response through the new worker inference client in 446 ms. The process was started on `127.0.0.1` for the smoke and then stopped; port 18081 was released.
-- Existing inference API key file and GGUF model file remained present. No local model weights were changed.
-- Cloud integration: NOT RUN; no dedicated T09-23 token or verified deployed API contract was available.
-- No production systems or Cloud endpoints were contacted.
+## Credentials And Readiness
 
-## Blocking Issues
+A legacy shared `INABA_SERVICE_TOKEN` is configured locally in the ignored `.env.worker`, but it was intentionally not used. The dedicated `D:\inaba-local-model\worker\service_token.txt` file is missing, and the approved secret-store provisioning step was not performed. Cloud integration therefore remains NOT_RUN; do not copy a real token into this report or source control.
 
-1. Import the newer T09-22D Cloud bundle and confirm worker registration, polling, heartbeat, log, completion, failure, and artifact schemas/routes.
-2. Obtain an authorized dedicated worker token through the approved local secret-file process before Cloud integration.
-3. Create the local runtime config and token files; do not reuse the existing inference/registry token.
-4. Install a separate training environment and add real datasets/eval sets before any real training readiness claim.
+Real LoRA/QLoRA training remains NOT READY: PyTorch training dependencies, training scripts, datasets, and evaluation sets are absent. `mock_train` and `mock_eval` are strictly local-only.
+
+Production Core/Web, database, Nginx, NapCat, QQ login, and QQ messaging were not touched.

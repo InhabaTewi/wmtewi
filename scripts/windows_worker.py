@@ -6,7 +6,6 @@ from pathlib import Path
 
 from apps.local_model_worker.client import (
     CloudAuthenticationError,
-    CloudUnavailableError,
     CloudWorkerError,
     WorkerCloudClient,
 )
@@ -18,13 +17,15 @@ DEFAULT_CONFIG = Path("D:/inaba-local-model/worker/local_worker.config.json")
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Outbound local model task worker")
+    parser = argparse.ArgumentParser(description="Outbound local model inference worker")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--once", action="store_true", help="poll and process at most one job")
-    modes.add_argument("--loop", action="store_true", help="poll continuously with bounded backoff")
+    modes.add_argument("--once", action="store_true", help="register, heartbeat, and claim at most one inference job")
+    modes.add_argument("--loop", action="store_true", help="poll Cloud for inference jobs with bounded backoff")
     modes.add_argument("--dry-run", action="store_true", help="inspect local status without contacting Cloud")
     modes.add_argument("--status", action="store_true", help="print local worker and inference status")
+    modes.add_argument("--mock-train", action="store_true", help="run a local-only synthetic training dry-run")
+    modes.add_argument("--mock-eval", action="store_true", help="run a local-only synthetic evaluation")
     return parser
 
 
@@ -40,58 +41,63 @@ async def _run(args: argparse.Namespace) -> int:
         return 2
 
     runtime = _runtime(config)
-    try:
-        status = await runtime.status()
-        if args.status or args.dry_run:
-            output = {"status": status, "dry_run": bool(args.dry_run), "cloud_contacted": False}
-            if args.dry_run:
-                output["mock_train"] = "available; no weights or files changed"
-                output["mock_eval"] = "available; synthetic in-memory case only"
-            print(json.dumps(redact(output), ensure_ascii=True))
+    if args.mock_train:
+        try:
+            print(json.dumps(redact(runtime.mock_train_local()), ensure_ascii=True))
             return 0
-    finally:
-        if args.status or args.dry_run:
+        finally:
+            await close_runtime(runtime)
+    if args.mock_eval:
+        try:
+            print(json.dumps(redact(runtime.mock_eval_local()), ensure_ascii=True))
+            return 0
+        finally:
             await close_runtime(runtime)
 
-    if not config.cloud_base_url:
-        print("CLOUD_WORKER_TOKEN_REQUIRED: configure a dedicated Cloud worker URL and token file")
-        await close_runtime(runtime)
-        return 2
+    if args.status or args.dry_run:
+        try:
+            status = await runtime.status()
+            output = {"status": status, "dry_run": bool(args.dry_run), "cloud_contacted": False}
+            print(json.dumps(redact(output), ensure_ascii=True))
+            return 0
+        finally:
+            await close_runtime(runtime)
+
     try:
         token = read_token(config.worker_token_file)
     except ValueError:
-        print("CLOUD_WORKER_TOKEN_REQUIRED: configure a dedicated Cloud worker token file")
+        print("WORKER_TOKEN_REQUIRED")
+        await close_runtime(runtime)
+        return 2
+    if not config.cloud_base_url:
+        print("CLOUD_BASE_URL_REQUIRED")
         await close_runtime(runtime)
         return 2
 
     runtime.cloud = WorkerCloudClient(config, token)
     try:
         if args.loop:
-            delay = config.poll_interval_seconds
+            retry_delay = 1.0
             while True:
                 try:
                     result = await runtime.run_once()
                     print(json.dumps({"poll": result, "worker_id": config.worker_id}))
-                    delay = config.poll_interval_seconds
+                    retry_delay = 1.0
+                    await asyncio.sleep(config.poll_interval_seconds)
                 except CloudAuthenticationError:
-                    print("CLOUD_AUTHENTICATION_FAILED")
+                    print("WORKER_AUTHENTICATION_FAILED")
                     return 2
                 except CloudWorkerError:
-                    print(json.dumps({"poll": "cloud_unavailable", "retry_seconds": delay}))
-                    await asyncio.sleep(delay)
-                    delay = min(delay * 2, 30)
-                    continue
-                await asyncio.sleep(config.poll_interval_seconds)
+                    print(json.dumps({"poll": "cloud_unavailable", "retry_seconds": retry_delay}))
+                    await asyncio.sleep(retry_delay)
+                    retry_delay = min(retry_delay * 2, 30.0)
         try:
             result = await runtime.run_once()
         except CloudAuthenticationError:
-            print("CLOUD_AUTHENTICATION_FAILED")
+            print("WORKER_AUTHENTICATION_FAILED")
             return 2
-        except CloudUnavailableError:
-            print("CLOUD_UNAVAILABLE")
-            return 1
         except CloudWorkerError:
-            print("CLOUD_API_PROTOCOL_ERROR")
+            print("CLOUD_WORKER_API_UNAVAILABLE")
             return 1
         print(json.dumps({"poll": result, "worker_id": config.worker_id}, ensure_ascii=True))
         return 0

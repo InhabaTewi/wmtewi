@@ -1,21 +1,17 @@
 {
-  "worker_id": "windows-5090-local-01",
+  "worker_id": "windows-rtx5090-01",
   "cloud_base_url": "",
-  "worker_token_file": "worker-token.txt",
+  "worker_token_file": "service_token.txt",
   "local_inference_base_url": "http://127.0.0.1:18081/v1",
   "local_inference_api_key_file": "local-inference-api-key.txt",
+  "local_model_alias": "inaba-local-qwen",
+  "local_model_source": "Qwen/Qwen3.5-9B",
+  "local_model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
   "capabilities": ["inference", "mock_train", "mock_eval", "gguf"],
   "poll_interval_seconds": 5,
+  "heartbeat_interval_seconds": 10,
   "job_timeout_seconds": 120,
   "connect_timeout_seconds": 5,
   "artifact_root": "../artifacts",
-  "log_root": "../logs",
-  "register_path": "/worker/register",
-  "heartbeat_path": "/worker/heartbeat",
-  "poll_path": "/worker/jobs/poll",
-  "job_heartbeat_path": "/worker/jobs/{job_id}/heartbeat",
-  "job_log_path": "/worker/jobs/{job_id}/log",
-  "job_complete_path": "/worker/jobs/{job_id}/complete",
-  "job_fail_path": "/worker/jobs/{job_id}/fail",
-  "artifact_register_path": "/worker/artifacts/register"
+  "log_root": "../logs"
 }

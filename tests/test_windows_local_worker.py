@@ -1,32 +1,38 @@
 import asyncio
 import hashlib
 import json
+from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 import httpx
 import pytest
 from pydantic import ValidationError
 
-from scripts.windows_worker import _parser, _run
 from apps.local_model_worker.client import (
     CloudAuthenticationError,
+    CloudProtocolError,
     CloudUnavailableError,
     WorkerCloudClient,
 )
 from apps.local_model_worker.config import WorkerConfig, load_config, read_token
 from apps.local_model_worker.runtime import (
     LocalInferenceClient,
+    LocalInferenceInvalidResult,
     LocalInferenceUnavailable,
     LocalWorkerRuntime,
     redact,
 )
+from packages.schemas.inference import InferenceJobClaim, InferenceJobPayload
+from packages.schemas.worker import WorkerStatus
+from scripts.windows_worker import _parser, _run
 
 
 def make_config(tmp_path: Path, **overrides) -> WorkerConfig:
     values = {
         "worker_id": "test-worker",
-        "cloud_base_url": "https://cloud.example",
-        "worker_token_file": str(tmp_path / "worker-token.txt"),
+        "cloud_base_url": "https://cloud.example/tewi",
+        "worker_token_file": str(tmp_path / "service_token.txt"),
         "artifact_root": str(tmp_path / "artifacts"),
         "log_root": str(tmp_path / "logs"),
     }
@@ -34,275 +40,372 @@ def make_config(tmp_path: Path, **overrides) -> WorkerConfig:
     return WorkerConfig.model_validate(values)
 
 
+def worker_payload() -> dict:
+    now = datetime.now(UTC).isoformat()
+    return {
+        "id": str(uuid4()),
+        "worker_id": "test-worker",
+        "status": "ONLINE",
+        "effective_status": "ONLINE",
+        "capabilities": ["llm.inference"],
+        "gpu_name": "NVIDIA GeForce RTX 5090",
+        "gpu_count": 1,
+        "vram_total_mb": 32607,
+        "vram_used_mb": 1000,
+        "vram_free_mb": 31607,
+        "loaded_model": "Qwen/Qwen3.5-9B",
+        "model_version": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+        "model_alias": "inaba-local-qwen",
+        "last_heartbeat_at": now,
+        "last_seen_at": now,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+
+def registry_response() -> dict:
+    return {"worker": worker_payload(), "heartbeat_interval_seconds": 10, "server_time": datetime.now(UTC).isoformat()}
+
+
+def claim_payload(worker_id: str = "test-worker") -> dict:
+    return {
+        "id": str(uuid4()),
+        "request_id": str(uuid4()),
+        "trace_id": str(uuid4()),
+        "worker_id": worker_id,
+        "claim_token": "c" * 40,
+        "lease_expires_at": datetime.now(UTC).isoformat(),
+        "payload": {
+            "messages": [{"role": "user", "content": "hello"}],
+            "response_schema": {"name": "AgentResponse", "schema": {"type": "object"}},
+        },
+        "model_alias": "inaba-local-qwen",
+        "model_version_requirement": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    }
+
+
+def inference_info_payload(status: str = "SUCCEEDED") -> dict:
+    now = datetime.now(UTC).isoformat()
+    return {
+        "id": str(uuid4()),
+        "request_id": str(uuid4()),
+        "trace_id": str(uuid4()),
+        "status": status,
+        "target_worker_id": "test-worker",
+        "model_alias": "inaba-local-qwen",
+        "model_version_requirement": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+        "claimed_by_worker_id": "test-worker",
+        "result": {"structured_output": {"speech": "hello"}, "inference_ms": 5, "model": "Qwen/Qwen3.5-9B", "engine": "llama_cpp"} if status == "SUCCEEDED" else None,
+        "error_code": "MODEL_UNAVAILABLE" if status == "FAILED" else None,
+        "error_message": "Local inference service is unavailable" if status == "FAILED" else None,
+        "created_at": now,
+        "queued_at": now,
+        "claimed_at": now,
+        "completed_at": now if status == "SUCCEEDED" else None,
+        "failed_at": now if status == "FAILED" else None,
+        "expires_at": now,
+        "lease_expires_at": now,
+    }
+
+
 class FakeCloud:
-    def __init__(self, job=None):
-        self.job = job
+    def __init__(self, claim=None):
+        self.claim = claim
         self.calls = []
 
-    async def register(self, body):
-        self.calls.append(("register", body))
-        return {}
+    async def register(self, request):
+        self.calls.append(("register", request))
+        return type("RegisterResponse", (), {"heartbeat_interval_seconds": 10})()
 
-    async def heartbeat(self, body):
-        self.calls.append(("heartbeat", body))
-        return {}
+    async def heartbeat(self, worker_id, request):
+        self.calls.append(("heartbeat", worker_id, request))
+        return None
 
-    async def poll_job(self, worker_id):
-        self.calls.append(("poll", worker_id))
-        return self.job
+    async def claim_inference_job(self, worker_id, *, wait_seconds=0):
+        self.calls.append(("claim", worker_id, wait_seconds))
+        return self.claim
 
-    async def job_heartbeat(self, job_id, body):
-        self.calls.append(("job_heartbeat", job_id, body))
-        return {}
+    async def complete_inference_job(self, job_id, request):
+        self.calls.append(("complete", job_id, request))
+        return None
 
-    async def job_log(self, job_id, body):
-        self.calls.append(("job_log", job_id, body))
-        return {}
-
-    async def complete_job(self, job_id, body):
-        self.calls.append(("complete", job_id, body))
-        return {}
-
-    async def fail_job(self, job_id, body):
-        self.calls.append(("fail", job_id, body))
-        return {}
-
-    async def register_artifact(self, body):
-        self.calls.append(("artifact", body))
-        return {}
+    async def fail_inference_job(self, job_id, request):
+        self.calls.append(("fail", job_id, request))
+        return None
 
     async def aclose(self):
         return None
 
 
 class FakeInference:
-    def __init__(self, available=True):
+    def __init__(self, available=True, result=None, error=None):
         self.available = available
+        self.result = result or {"structured_output": {"speech": "local reply"}, "model_id": "inaba-local-qwen", "latency_ms": 4}
+        self.error = error
 
-    async def health(self):
-        return self.available, ["inaba-local-qwen"] if self.available else []
+    async def health(self, model_alias):
+        return self.available, [model_alias] if self.available else []
 
-    async def generate(self, messages, model_id=None):
+    async def generate(self, messages, model_id=None, response_schema=None):
+        if self.error:
+            raise self.error
         if not self.available:
             raise LocalInferenceUnavailable("offline")
-        return {"response": "local reply", "model_id": model_id or "inaba-local-qwen", "latency_ms": 4, "fallback_used": False}
+        return self.result
 
     async def aclose(self):
         return None
 
 
-def test_config_loads_relative_paths_and_does_not_need_a_token_for_local_use(tmp_path: Path) -> None:
+def test_config_loads_environment_overrides_without_printing_secrets(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env.worker").write_text(
+        "INABA_CLOUD_BASE_URL=https://cloud.example/tewi\nINABA_WORKER_ID=env-worker\nINABA_SERVICE_TOKEN=hidden-value\n",
+        encoding="utf-8",
+    )
     config_path = tmp_path / "worker" / "config.json"
     config_path.parent.mkdir()
-    config_path.write_text(json.dumps({"worker_id": "test-worker", "worker_token_file": "worker-token.txt"}))
+    config_path.write_text(json.dumps({"worker_id": "json-worker"}), encoding="utf-8")
 
     config = load_config(config_path)
 
-    assert config.worker_token_file == (config_path.parent / "worker-token.txt").resolve()
-    assert config.local_inference_base_url == "http://127.0.0.1:18081/v1"
+    assert config.worker_id == "env-worker"
+    assert config.cloud_base_url == "https://cloud.example/tewi"
+    assert "hidden-value" not in repr(config)
 
 
 @pytest.mark.parametrize("url", ["http://192.168.1.4:18081/v1", "https://127.0.0.1/v1", "http://localhost/v1?key=x"])
-def test_config_rejects_non_loopback_inference_urls(url: str) -> None:
+def test_config_rejects_non_loopback_inference_urls(url: str, tmp_path: Path) -> None:
     with pytest.raises(ValidationError):
-        make_config(Path("."), local_inference_base_url=url)
+        make_config(tmp_path, local_inference_base_url=url)
 
 
-def test_cloud_url_requires_https_outside_loopback() -> None:
+def test_cloud_url_requires_https_outside_loopback(tmp_path: Path) -> None:
     with pytest.raises(ValidationError):
-        make_config(Path("."), cloud_base_url="http://cloud.example")
+        make_config(tmp_path, cloud_base_url="http://cloud.example")
 
 
-def test_token_loader_reports_only_safe_status(tmp_path: Path) -> None:
-    token_path = tmp_path / "worker-token.txt"
-    token_path.write_text("test-secret-token\n")
+def test_token_loads_from_file_or_env_without_echo(tmp_path: Path) -> None:
+    token_file = tmp_path / "service_token.txt"
+    token_file.write_text("file-secret-value\n", encoding="utf-8")
+    assert read_token(token_file, env_file=tmp_path / "missing.env") == "file-secret-value"
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text("INABA_SERVICE_TOKEN=env-secret-value\n", encoding="utf-8")
+    assert read_token(None, env_file=env_file) == "env-secret-value"
 
-    assert read_token(token_path) == "test-secret-token"
-    with pytest.raises(ValueError) as missing:
-        read_token(tmp_path / "missing")
-    assert "test-secret-token" not in str(missing.value)
+
+def test_missing_token_uses_stable_error_without_leaking(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="WORKER_TOKEN_REQUIRED") as missing:
+        read_token(tmp_path / "missing-token.txt", env_file=tmp_path / "missing.env")
+    assert "missing-token" not in str(missing.value)
 
 
 def test_redaction_masks_sensitive_fields_and_bearer_values() -> None:
     value = {"worker_id": "test", "api_key": "private", "detail": "Authorization: Bearer private-token"}
-
     result = redact(value)
-
     assert result["api_key"] == "<redacted>"
     assert "private-token" not in result["detail"]
     assert result["worker_id"] == "test"
 
 
 @pytest.mark.asyncio
-async def test_status_reports_local_inference_offline_without_failing(tmp_path: Path) -> None:
-    runtime = LocalWorkerRuntime(make_config(tmp_path), None, FakeInference(available=False), repo_root=tmp_path)
-
-    status = await runtime.status()
-
-    assert status["local_inference"] == {"status": "offline", "models": []}
-    assert status["queue_status"] == "offline"
-    assert status["current_job"] is None
-
-
-@pytest.mark.asyncio
-async def test_run_once_registers_heartbeats_polls_and_executes_job(tmp_path: Path) -> None:
-    cloud = FakeCloud({"id": "job-1", "type": "mock_eval", "payload": {"cases": [{"case_id": "a", "expected": "x", "actual": "x"}]}})
-    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(), repo_root=tmp_path)
-
-    result = await runtime.run_once()
-
-    assert result == "succeeded"
-    assert [call[0] for call in cloud.calls[:3]] == ["register", "heartbeat", "poll"]
-    completion = next(call[2] for call in cloud.calls if call[0] == "complete")
-    assert completion["result"]["pass_count"] == 1
-    assert completion["result"]["fail_count"] == 0
-    assert completion["result"]["score"] == 1.0
-
-
-@pytest.mark.asyncio
-async def test_mock_train_creates_hashed_artifact_metadata_and_no_weights(tmp_path: Path) -> None:
-    cloud = FakeCloud()
-    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(), repo_root=tmp_path)
-
-    result = await runtime.execute_job({"id": "train-1", "type": "mock_train", "payload": {}})
-
-    assert result == "succeeded"
-    artifact_call = next(call[1] for call in cloud.calls if call[0] == "artifact")
-    artifact = artifact_call["name"]
-    content = (tmp_path / "artifacts" / artifact).read_bytes()
-    assert hashlib.sha256(content).hexdigest() == artifact_call["sha256"]
-    completion = next(call[2] for call in cloud.calls if call[0] == "complete")
-    assert completion["result"]["real_training"] is False
-    assert "D:\\" not in json.dumps(artifact_call)
-
-
-@pytest.mark.asyncio
-async def test_mock_eval_reports_per_case_counts_and_score(tmp_path: Path) -> None:
-    cloud = FakeCloud()
-    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(), repo_root=tmp_path)
-
-    await runtime.execute_job(
-        {"id": "eval-1", "type": "mock_eval", "payload": {"cases": [
-            {"case_id": "pass", "expected": "yes", "actual": "yes"},
-            {"case_id": "fail", "expected": "yes", "actual": "no"},
-        ]}},
-    )
-
-    completion = next(call[2] for call in cloud.calls if call[0] == "complete")
-    assert completion["result"]["score"] == 0.5
-    assert completion["result"]["pass_count"] == 1
-    assert completion["result"]["fail_count"] == 1
-    assert [case["passed"] for case in completion["result"]["cases"]] == [True, False]
-
-
-@pytest.mark.asyncio
-async def test_local_inference_unavailable_fails_job_without_crashing(tmp_path: Path) -> None:
-    cloud = FakeCloud()
-    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(available=False), repo_root=tmp_path)
-
-    result = await runtime.execute_job({"id": "inference-1", "type": "local_inference", "payload": {"prompt": "hello"}})
-
-    failure = next(call[2] for call in cloud.calls if call[0] == "fail")
-    assert result == "failed"
-    assert failure["error_code"] == "LOCAL_INFERENCE_UNAVAILABLE"
-    assert runtime.current_job is None
-
-
-@pytest.mark.asyncio
-async def test_invalid_mock_task_is_failed_without_stopping_worker(tmp_path: Path) -> None:
-    cloud = FakeCloud()
-    config = make_config(tmp_path, capabilities=["inference", "mock_eval", "gguf"])
-    runtime = LocalWorkerRuntime(config, cloud, FakeInference(), repo_root=tmp_path)
-
-    result = await runtime.execute_job({"id": "train-disabled", "type": "mock_train", "payload": {}})
-
-    failure = next(call[2] for call in cloud.calls if call[0] == "fail")
-    assert result == "failed"
-    assert failure["error_code"] == "INVALID_JOB"
-
-
-@pytest.mark.asyncio
-async def test_local_inference_client_uses_openai_compatible_endpoints(tmp_path: Path) -> None:
-    def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/v1/models":
-            return httpx.Response(200, json={"data": [{"id": "inaba-local-qwen"}]})
-        assert request.url.path == "/v1/chat/completions"
-        assert json.loads(request.content)["chat_template_kwargs"] == {"enable_thinking": False}
-        return httpx.Response(200, json={"model": "inaba-local-qwen", "choices": [{"message": {"content": "hello"}}]})
-
-    client = LocalInferenceClient(make_config(tmp_path), transport=httpx.MockTransport(handler))
-
-    assert await client.health() == (True, ["inaba-local-qwen"])
-    result = await client.generate([{"role": "user", "content": "hi"}])
-    assert result["response"] == "hello"
-    assert result["fallback_used"] is False
-    await client.aclose()
-
-
-@pytest.mark.asyncio
-async def test_cloud_client_uses_outbound_worker_contract_and_redacts_errors(tmp_path: Path) -> None:
-    config = make_config(tmp_path, cloud_base_url="https://cloud.example/tewi")
+async def test_cloud_client_supports_only_documented_routes_and_schemas(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
     seen = []
 
     async def handler(request: httpx.Request) -> httpx.Response:
-        seen.append((request.method, request.url.path, request.headers.get("authorization")))
-        if request.url.path.endswith("/worker/jobs/poll"):
-            return httpx.Response(200, json={"job": {"id": "job-1", "type": "mock_eval", "payload": {}}})
-        return httpx.Response(200, json={"ok": True})
+        seen.append((request.method, request.url.path, request.headers.get("authorization"), json.loads(request.content) if request.content else None))
+        if request.url.path.endswith("/workers") and request.method == "GET":
+            return httpx.Response(200, json=[worker_payload()])
+        if request.url.path.endswith("/workers/test-worker") and request.method == "GET":
+            return httpx.Response(200, json=worker_payload())
+        if request.url.path.endswith("/workers/register") or request.url.path.endswith("/heartbeat"):
+            return httpx.Response(200, json=registry_response())
+        if request.url.path.endswith("/inference/jobs/claim"):
+            return httpx.Response(200, json=claim_payload())
+        return httpx.Response(200, json=inference_info_payload())
 
-    cloud = WorkerCloudClient(config, "test-worker-secret", transport=httpx.MockTransport(handler))
-    assert (await cloud.poll_job("test-worker"))["id"] == "job-1"
-    await cloud.register({"worker_id": "test-worker"})
-    await cloud.heartbeat({"worker_id": "test-worker"})
-    await cloud.job_heartbeat("job-1", {"progress": 50})
-    await cloud.job_log("job-1", {"summary": "safe"})
-    await cloud.complete_job("job-1", {"result": {}})
-    await cloud.fail_job("job-1", {"error_code": "TEST"})
-    await cloud.register_artifact({"name": "artifact.json"})
-    assert [(method, path) for method, path, _ in seen] == [
-        ("GET", "/tewi/worker/jobs/poll"),
-        ("POST", "/tewi/worker/register"),
-        ("POST", "/tewi/worker/heartbeat"),
-        ("POST", "/tewi/worker/jobs/job-1/heartbeat"),
-        ("POST", "/tewi/worker/jobs/job-1/log"),
-        ("POST", "/tewi/worker/jobs/job-1/complete"),
-        ("POST", "/tewi/worker/jobs/job-1/fail"),
-        ("POST", "/tewi/worker/artifacts/register"),
+    cloud = WorkerCloudClient(config, "test-cloud-secret", transport=httpx.MockTransport(handler))
+    from packages.schemas.inference import InferenceJobCompleteRequest, InferenceJobFailRequest, InferenceJobResult
+    from packages.schemas.worker import WorkerHeartbeatRequest, WorkerRegisterRequest
+
+    await cloud.register(WorkerRegisterRequest(worker_id="test-worker", capabilities=["llm.inference"]))
+    await cloud.heartbeat("test-worker", WorkerHeartbeatRequest(capabilities=["llm.inference"]))
+    assert len(await cloud.list_workers()) == 1
+    assert (await cloud.get_worker("test-worker")).worker_id == "test-worker"
+    assert (await cloud.claim_inference_job("test-worker", wait_seconds=2)).worker_id == "test-worker"
+    await cloud.complete_inference_job(
+        str(uuid4()),
+        InferenceJobCompleteRequest(
+            worker_id="test-worker",
+            claim_token="c" * 40,
+            result=InferenceJobResult(structured_output={"speech": "done"}),
+        ),
+    )
+    await cloud.fail_inference_job(
+        str(uuid4()),
+        InferenceJobFailRequest(
+            worker_id="test-worker",
+            claim_token="c" * 40,
+            error_code="MODEL_UNAVAILABLE",
+            error_message="model unavailable",
+        ),
+    )
+    expected = [
+        ("POST", "/tewi/api/workers/register"),
+        ("POST", "/tewi/api/workers/test-worker/heartbeat"),
+        ("GET", "/tewi/api/workers"),
+        ("GET", "/tewi/api/workers/test-worker"),
+        ("POST", "/tewi/api/inference/jobs/claim"),
     ]
-    assert all(auth == "Bearer test-worker-secret" for _, _, auth in seen)
+    assert [(method, path) for method, path, _, _ in seen[:5]] == expected
+    assert seen[5][0] == seen[6][0] == "POST"
+    assert seen[5][1].startswith("/tewi/api/inference/jobs/") and seen[5][1].endswith("/complete")
+    assert seen[6][1].startswith("/tewi/api/inference/jobs/") and seen[6][1].endswith("/fail")
+    assert all(auth == "Bearer test-cloud-secret" for _, _, auth, _ in seen)
+    assert seen[0][3]["capabilities"] == ["llm.inference"]
+    assert seen[4][3] == {"worker_id": "test-worker", "wait_seconds": 2}
+    assert not any("/log" in path or "/artifacts" in path or "/poll" in path for _, path, _, _ in seen)
     await cloud.aclose()
 
 
 @pytest.mark.asyncio
-async def test_cloud_client_maps_auth_and_temporary_failures(tmp_path: Path) -> None:
-    config = make_config(tmp_path)
-    for status, exception in ((401, CloudAuthenticationError), (503, CloudUnavailableError)):
+async def test_claim_handles_no_job_204(tmp_path: Path) -> None:
+    cloud = WorkerCloudClient(
+        make_config(tmp_path),
+        "test-token",
+        transport=httpx.MockTransport(lambda _request: httpx.Response(204)),
+    )
+    assert await cloud.claim_inference_job("test-worker") is None
+    await cloud.aclose()
+
+
+@pytest.mark.asyncio
+async def test_cloud_client_maps_auth_protocol_and_temporary_errors(tmp_path: Path) -> None:
+    for status, exception in ((401, CloudAuthenticationError), (503, CloudUnavailableError), (409, CloudProtocolError)):
         cloud = WorkerCloudClient(
-            config,
+            make_config(tmp_path),
             "not-logged-token",
             transport=httpx.MockTransport(lambda _request, code=status: httpx.Response(code)),
         )
         with pytest.raises(exception) as failure:
-            await cloud.poll_job("test-worker")
+            await cloud.list_workers()
         assert "not-logged-token" not in str(failure.value)
         await cloud.aclose()
 
 
 @pytest.mark.asyncio
-async def test_inference_transport_failure_is_reported_as_offline(tmp_path: Path) -> None:
-    client = LocalInferenceClient(
-        make_config(tmp_path),
-        transport=httpx.MockTransport(lambda _request: (_ for _ in ()).throw(httpx.ConnectError("offline"))),
-    )
+async def test_local_inference_probe_and_chat_schema_contract(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "inaba-local-qwen"}]})
+        payload = json.loads(request.content)
+        assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+        assert payload["response_format"]["json_schema"]["name"] == "AgentResponse"
+        return httpx.Response(200, json={"model": "inaba-local-qwen", "choices": [{"message": {"content": '{"speech":"hello"}'}}]})
 
-    assert await client.health() == (False, [])
-    with pytest.raises(LocalInferenceUnavailable):
-        await client.generate([{"role": "user", "content": "test"}])
+    client = LocalInferenceClient(make_config(tmp_path), transport=httpx.MockTransport(handler))
+    assert await client.health("inaba-local-qwen") == (True, ["inaba-local-qwen"])
+    result = await client.generate(
+        [{"role": "user", "content": "hi"}],
+        "inaba-local-qwen",
+        {"name": "AgentResponse", "schema": {"type": "object"}},
+    )
+    assert result["structured_output"] == {"speech": "hello"}
     await client.aclose()
 
 
 @pytest.mark.asyncio
-async def test_cli_dry_run_never_requires_or_contacts_cloud(tmp_path: Path, capsys) -> None:
+async def test_local_inference_offline_and_invalid_json(tmp_path: Path) -> None:
+    offline = LocalInferenceClient(
+        make_config(tmp_path),
+        transport=httpx.MockTransport(lambda _request: (_ for _ in ()).throw(httpx.ConnectError("offline"))),
+    )
+    assert await offline.health("inaba-local-qwen") == (False, [])
+    with pytest.raises(LocalInferenceUnavailable):
+        await offline.generate([{"role": "user", "content": "test"}])
+    await offline.aclose()
+
+    malformed = LocalInferenceClient(
+        make_config(tmp_path),
+        transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={"choices": [{"message": {"content": "not-json"}}]})),
+    )
+    with pytest.raises(LocalInferenceInvalidResult):
+        await malformed.generate([], response_schema={"name": "AgentResponse", "schema": {}})
+    await malformed.aclose()
+
+
+@pytest.mark.asyncio
+async def test_runtime_registers_heartbeats_claims_and_completes_only_inference(tmp_path: Path) -> None:
+    claim = InferenceJobClaim.model_validate(claim_payload())
+    cloud = FakeCloud(claim)
+    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(), repo_root=tmp_path)
+
+    result = await runtime.run_once()
+
+    assert result == "succeeded"
+    assert [call[0] for call in cloud.calls] == ["register", "heartbeat", "claim", "complete"]
+    assert cloud.calls[0][1].status == WorkerStatus.REGISTERING
+    assert cloud.calls[0][1].capabilities == ["llm.inference"]
+    completion = cloud.calls[-1][2]
+    assert completion.claim_token == "c" * 40
+    assert completion.result.structured_output == {"speech": "local reply"}
+    assert runtime.current_job is None
+
+
+@pytest.mark.asyncio
+async def test_runtime_offline_heartbeat_does_not_claim(tmp_path: Path) -> None:
+    cloud = FakeCloud()
+    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(available=False), repo_root=tmp_path)
+
+    result = await runtime.run_once()
+
+    assert result == "local_inference_offline"
+    assert [call[0] for call in cloud.calls] == ["register", "heartbeat"]
+    assert cloud.calls[1][2].status == WorkerStatus.DEGRADED
+
+
+@pytest.mark.asyncio
+async def test_runtime_failures_use_contract_fail_request(tmp_path: Path) -> None:
+    claim = InferenceJobClaim.model_validate(claim_payload())
+    cloud = FakeCloud()
+    runtime = LocalWorkerRuntime(
+        make_config(tmp_path),
+        cloud,
+        FakeInference(error=LocalInferenceUnavailable("offline")),
+        repo_root=tmp_path,
+    )
+
+    result = await runtime.execute_inference_job(claim)
+
+    assert result == "failed"
+    failure = next(call[2] for call in cloud.calls if call[0] == "fail")
+    assert failure.claim_token == claim.claim_token
+    assert failure.error_code == "MODEL_UNAVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_mock_train_and_eval_are_local_only(tmp_path: Path) -> None:
+    runtime = LocalWorkerRuntime(make_config(tmp_path), None, FakeInference(), repo_root=tmp_path)
+
+    trained = runtime.mock_train_local()
+    evaluated = runtime.mock_eval_local([
+        {"case_id": "pass", "expected": "yes", "actual": "yes"},
+        {"case_id": "fail", "expected": "yes", "actual": "no"},
+    ])
+
+    artifact_path = tmp_path / "artifacts" / trained["artifact"]["name"]
+    assert hashlib.sha256(artifact_path.read_bytes()).hexdigest() == trained["artifact"]["sha256"]
+    assert trained["integration"] == "LOCAL_ONLY"
+    assert trained["real_training"] is False
+    assert trained["weights_changed"] is False
+    assert evaluated["integration"] == "LOCAL_ONLY"
+    assert (evaluated["pass_count"], evaluated["fail_count"], evaluated["score"]) == (1, 1, 0.5)
+
+
+@pytest.mark.asyncio
+async def test_cli_dry_run_never_contacts_cloud(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
     config_path = tmp_path / "config.json"
     config_path.write_text(json.dumps({"worker_id": "dry-run-worker"}), encoding="utf-8")
 
@@ -311,31 +414,47 @@ async def test_cli_dry_run_never_requires_or_contacts_cloud(tmp_path: Path, caps
     output = json.loads(capsys.readouterr().out)
     assert result == 0
     assert output["cloud_contacted"] is False
-    assert "mock_train" in output
-    assert output["status"]["local_inference"]["status"] in {"online", "offline"}
+    assert output["status"]["local_inference"]["status"] == "offline"
 
 
 @pytest.mark.asyncio
-async def test_cli_once_requires_dedicated_cloud_token(tmp_path: Path, capsys) -> None:
+async def test_cli_missing_token_prints_required_code_without_leaking(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
     config_path = tmp_path / "config.json"
-    config_path.write_text(
-        json.dumps({"worker_id": "offline-worker", "worker_token_file": "missing-worker-token.txt"}),
-        encoding="utf-8",
-    )
+    config_path.write_text(json.dumps({"worker_id": "offline-worker", "worker_token_file": "missing.txt"}), encoding="utf-8")
 
     result = await _run(_parser().parse_args(["--config", str(config_path), "--once"]))
 
+    output = capsys.readouterr().out
     assert result == 2
-    assert capsys.readouterr().out.startswith("CLOUD_WORKER_TOKEN_REQUIRED:")
+    assert output.strip() == "WORKER_TOKEN_REQUIRED"
+    assert "missing" not in output
 
 
-def test_config_example_is_secret_free_and_json_valid() -> None:
-    example = Path("configs/local_worker.config.example.json")
-    data = json.loads(example.read_text(encoding="utf-8"))
+@pytest.mark.asyncio
+async def test_cli_mock_modes_are_local_only(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps({"worker_id": "mock-worker", "artifact_root": str(tmp_path / "artifacts"), "log_root": str(tmp_path / "logs")}),
+        encoding="utf-8",
+    )
+    parser = _parser()
 
-    assert data["cloud_base_url"] == ""
-    assert data["worker_token_file"]
-    contents = example.read_text(encoding="utf-8")
-    assert "CHANGE_ME" not in contents
-    assert "Bearer " not in contents
-    assert "Authorization" not in contents
+    train_result = await _run(parser.parse_args(["--config", str(config_path), "--mock-train"]))
+    train_output = json.loads(capsys.readouterr().out)
+    eval_result = await _run(parser.parse_args(["--config", str(config_path), "--mock-eval"]))
+    eval_output = json.loads(capsys.readouterr().out)
+
+    assert train_result == eval_result == 0
+    assert train_output["integration"] == eval_output["integration"] == "LOCAL_ONLY"
+    assert train_output["weights_changed"] is False
+
+
+def test_env_example_has_only_safe_template_values() -> None:
+    contents = Path(".env.worker.example").read_text(encoding="utf-8")
+    assert "INABA_CLOUD_BASE_URL=https://<cloud-host>/tewi" in contents
+    assert "INABA_SERVICE_TOKEN_FILE=D:\\inaba-local-model\\worker\\service_token.txt" in contents
+    assert "INABA_LOCAL_INFERENCE_BASE_URL=http://127.0.0.1:18081/v1" in contents
+    assert "CHANGE_ME" in contents
+    assert "Authorization: Bearer " not in contents
