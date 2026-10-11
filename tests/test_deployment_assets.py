@@ -1,6 +1,7 @@
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 
@@ -64,6 +65,19 @@ def test_deploy_script_runs_migration_before_core_start() -> None:
     assert 'if [[ -z "${INABA_CORE_IMAGE:-}" ]]; then' in script
     assert 'echo "Using prebuilt Core image: $INABA_CORE_IMAGE"' in script
     assert 'PORT="${INABA_CORE_PORT:-$PORT}"' in script
+
+
+def test_t09_22d_preflight_only_checks_staged_metadata_and_runtime_revision() -> None:
+    script = (PROJECT_ROOT / "scripts" / "t09_22d_preflight.sh").read_text()
+
+    for argument in ("--current-web-root", "--staged-web-root", "--target-commit", "--core-container"):
+        assert argument in script
+    assert "TARGET_BUILD_INFO=PASS" in script
+    assert 'info.get("app_base") != "/tewi/"' in script
+    assert 'info.get("api_base") != "/tewi"' in script
+    assert "alembic current" in script
+    for forbidden in ("alembic upgrade", "ln -s", "nginx", "podman run"):
+        assert forbidden not in script
 
 
 def test_core_only_update_never_targets_postgres_lifecycle_and_guards_its_identity() -> None:
