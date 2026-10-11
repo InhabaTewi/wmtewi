@@ -15,6 +15,7 @@ from packages.channels import QQChannelService, QQOutboundSender, onebot_to_chan
 from packages.chat.service import ChatService
 from packages.inference_jobs.service import InferenceJobLeaseError, InferenceJobNotFoundError, InferenceJobService
 from packages.knowledge.service import KnowledgeNotFoundError, KnowledgeService
+from packages.local_model.service import LocalModelNotFoundError, LocalModelService, LocalModelValidationError
 from packages.memory.service import MemoryNotFoundError, MemoryService
 from packages.memory.workspace import MemoryWorkspaceFilters, MemoryWorkspaceService
 from packages.memory.workspace_edit import MemoryWorkspaceConflictError, MemoryWorkspaceEditError, MemoryWorkspaceEditService, MemoryWorkspaceNotFoundError
@@ -72,6 +73,23 @@ from packages.schemas.inference import (
     InferenceJobInfo,
 )
 from packages.schemas.knowledge import KnowledgeDocumentCreate, KnowledgeDocumentRead, KnowledgeSearchResponse
+from packages.schemas.local_model import (
+    DatasetCreate,
+    DatasetDetailRead,
+    DatasetRead,
+    DatasetValidationRead,
+    EvalRunCreate,
+    EvalRunRead,
+    LocalModelOverviewRead,
+    ModelVersionCreate,
+    ModelVersionRead,
+    PlaygroundChatCreate,
+    PlaygroundChatRead,
+    TrainingJobCreate,
+    TrainingJobRead,
+    WorkerRead,
+    WorkerToggle,
+)
 from packages.schemas.memory import (
     MemoryAtom,
     MemoryCandidateCreate,
@@ -1292,6 +1310,196 @@ def patch_provider_config(profile_id: str, provider_id: str, request: ProviderCo
 @app.get("/admin/dialogue-lab/runtime-config/resolve")
 def resolve_runtime_config(card_id: str | None = None, scope: str | None = None, session_id: str | None = None, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> dict:
     del current_user, scope, session_id; return SharedConfigService(session).resolve(card_id)
+
+
+def _local_model_error(error: Exception) -> HTTPException:
+    return HTTPException(status_code=404 if isinstance(error, LocalModelNotFoundError) else 422, detail=str(error))
+
+
+@app.get("/admin/local-model/overview", response_model=LocalModelOverviewRead)
+def local_model_overview(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> LocalModelOverviewRead:
+    del current_user
+    return LocalModelService(session).overview()
+
+
+@app.get("/admin/local-model/workers", response_model=list[WorkerRead])
+def local_model_workers(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[WorkerRead]:
+    del current_user
+    return LocalModelService(session).workers()
+
+
+@app.post("/admin/local-model/workers/{worker_id}/enable", response_model=WorkerRead)
+def enable_local_model_worker(worker_id: UUID, request: WorkerToggle, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> WorkerRead:
+    if not request.confirm:
+        raise HTTPException(status_code=422, detail="explicit confirm is required")
+    try:
+        result = LocalModelService(session).set_worker_enabled(worker_id, True, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/workers/{worker_id}/disable", response_model=WorkerRead)
+def disable_local_model_worker(worker_id: UUID, request: WorkerToggle, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> WorkerRead:
+    if not request.confirm:
+        raise HTTPException(status_code=422, detail="explicit confirm is required")
+    try:
+        result = LocalModelService(session).set_worker_enabled(worker_id, False, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.get("/admin/local-model/datasets", response_model=list[DatasetRead])
+def list_local_model_datasets(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[DatasetRead]:
+    del current_user
+    return LocalModelService(session).datasets()
+
+
+@app.post("/admin/local-model/datasets", response_model=DatasetRead, status_code=201)
+def create_local_model_dataset(request: DatasetCreate, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetRead:
+    try:
+        result = LocalModelService(session).create_dataset(request, current_user)
+    except LocalModelValidationError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/datasets/{dataset_id}/validate", response_model=DatasetValidationRead)
+def validate_local_model_dataset(dataset_id: str, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetValidationRead:
+    del current_user
+    try:
+        return LocalModelService(session).dataset(dataset_id).validation
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+
+
+@app.post("/admin/local-model/datasets/{dataset_id}/export", response_model=DatasetRead)
+def export_local_model_dataset(dataset_id: str, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetRead:
+    try:
+        result = LocalModelService(session).dataset(dataset_id)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    LocalModelService(session)._audit(current_user, "local_model.dataset.export", dataset_id)
+    session.commit()
+    return result
+
+
+@app.get("/admin/local-model/datasets/{dataset_id}/preview", response_model=DatasetDetailRead)
+def preview_local_model_dataset(dataset_id: str, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetDetailRead:
+    del current_user
+    try:
+        return LocalModelService(session).dataset(dataset_id)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+
+
+@app.get("/admin/local-model/datasets/{dataset_id}", response_model=DatasetDetailRead)
+def get_local_model_dataset(dataset_id: str, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> DatasetDetailRead:
+    return preview_local_model_dataset(dataset_id, current_user, session)
+
+
+@app.get("/admin/local-model/training-jobs", response_model=list[TrainingJobRead])
+def list_local_model_training_jobs(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[TrainingJobRead]:
+    del current_user
+    return LocalModelService(session).training_jobs()
+
+
+@app.post("/admin/local-model/training-jobs", response_model=TrainingJobRead, status_code=201)
+def create_local_model_training_job(request: TrainingJobCreate, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> TrainingJobRead:
+    try:
+        result = LocalModelService(session).create_training_job(request, current_user)
+    except (LocalModelNotFoundError, LocalModelValidationError) as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.get("/admin/local-model/training-jobs/{job_id}", response_model=TrainingJobRead)
+def get_local_model_training_job(job_id: UUID, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> TrainingJobRead:
+    del current_user
+    try:
+        return LocalModelService(session).training_job(job_id)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+
+
+@app.post("/admin/local-model/training-jobs/{job_id}/cancel", response_model=TrainingJobRead)
+def cancel_local_model_training_job(job_id: UUID, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> TrainingJobRead:
+    try:
+        result = LocalModelService(session).cancel_training_job(job_id, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/training-jobs/{job_id}/advance-mock", response_model=TrainingJobRead)
+def advance_mock_local_model_training_job(job_id: UUID, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> TrainingJobRead:
+    try:
+        result = LocalModelService(session).advance_mock_training(job_id, current_user)
+    except (LocalModelNotFoundError, LocalModelValidationError) as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.get("/admin/local-model/eval-runs", response_model=list[EvalRunRead])
+def list_local_model_eval_runs(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[EvalRunRead]:
+    del current_user
+    return LocalModelService(session).eval_runs()
+
+
+@app.post("/admin/local-model/eval-runs", response_model=EvalRunRead, status_code=201)
+def create_local_model_eval_run(request: EvalRunCreate, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> EvalRunRead:
+    try:
+        result = LocalModelService(session).create_eval_run(request, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.get("/admin/local-model/model-versions", response_model=list[ModelVersionRead])
+def list_local_model_versions(current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> list[ModelVersionRead]:
+    del current_user
+    return LocalModelService(session).model_versions()
+
+
+@app.post("/admin/local-model/model-versions", response_model=ModelVersionRead, status_code=201)
+def create_local_model_version(request: ModelVersionCreate, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> ModelVersionRead:
+    result = LocalModelService(session).create_model_version(request, current_user)
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/model-versions/{model_id}/mark-candidate", response_model=ModelVersionRead)
+def mark_local_model_candidate(model_id: UUID, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> ModelVersionRead:
+    try:
+        result = LocalModelService(session).mark_candidate(model_id, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/model-versions/{model_id}/archive", response_model=ModelVersionRead)
+def archive_local_model_version(model_id: UUID, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> ModelVersionRead:
+    try:
+        result = LocalModelService(session).archive_model(model_id, current_user)
+    except LocalModelNotFoundError as error:
+        raise _local_model_error(error) from error
+    session.commit()
+    return result
+
+
+@app.post("/admin/local-model/playground/chat", response_model=PlaygroundChatRead)
+def local_model_playground_chat(request: PlaygroundChatCreate, current_user: User = Depends(dependencies.require_current_admin_user), session: Session = Depends(get_session)) -> PlaygroundChatRead:
+    del current_user
+    return LocalModelService(session).playground(request)
 
 
 @app.get("/admin/workers", response_model=list[AdminWorkerRead])
