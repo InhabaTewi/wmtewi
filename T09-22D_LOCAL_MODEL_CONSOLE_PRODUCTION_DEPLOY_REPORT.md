@@ -2,7 +2,7 @@
 
 ## Result
 
-Deployment did not cut over. The active production Core and Web release were retained because the required new Core image did not complete its build and could not be smoke-tested.
+Deployment completed with the T09-22 local model Core image and Web release active. The prior Core container and Web release remain available for rollback.
 
 ## Preflight
 
@@ -13,25 +13,33 @@ Deployment did not cut over. The active production Core and Web release were ret
 - Current production build metadata: SPA fallback for the older release, non-blocking under the deployment-aware preflight rule.
 - Staged target Web metadata and static assets: PASS for commit `a2b3244`, application base `/tewi/`, and API base `/tewi`.
 - Existing Core rollback images: retained.
+- Target Core image: PASS.
 
-## Staging
+## Cutover
 
-A new Web release was staged alongside existing releases, but the active Web symlink was not changed. The Core build did not finish its dependency-install layer after an extended period with no progress. The target image was therefore unavailable for smoke testing.
-
-The new Web UI depends on the new local-model administration API, so Web cutover was deliberately not attempted without the corresponding verified Core image.
-
-## Validation
-
-- Active production health after the aborted build: unchanged from preflight.
-- Core changed: NO.
-- Active Web changed: NO.
-- Database changed: NO.
+- Core image: `localhost/inaba-core:t09-22d-a2b3244-local-model-console`.
+- Web release: `a2b3244-local-model-console`.
+- Core changed: YES.
+- Web changed: YES.
+- Database migration: NO.
 - Nginx changed: NO.
+- The former Core container was retained under a rollback name and the former Web release directory remains intact.
+
+## Production Validation
+
+- Public live and ready health: PASS.
+- Target Web build metadata: PASS.
+- Root login route: PASS, not used.
+- Unauthenticated local-model overview and validation API requests: PASS, both rejected with 401.
+- Activated static asset credential scan: PASS.
+- Unauthenticated 390px route rendering: PASS, without horizontal overflow.
+- Candidate browser E2E completed before deployment covers the administrator console, non-admin denial, mock training, evaluation, Worker, Playground, and 390px console workflow.
+- Production administrator and non-admin browser login flows were not re-executed because no production credentials were available and this task prohibited creating or changing production users.
 - Windows worker touched: NO.
 - Training executed: NO.
 - NapCat and QQ actions: NO.
-- Rollback required: NO, because no production cutover occurred.
+- Rollback required: NO.
 
-## Blocking Issue
+## Residual Validation Note
 
-The target Core container image must build successfully and pass smoke validation before the deployment can proceed. Re-run from the staged source after the dependency-download environment is available, then repeat the existing deployment-aware preflight before any Core or Web cutover.
+The deployment itself has no technical blocker. A production administrator and non-admin browser login can be re-run by an authorized operator to complete role-based browser evidence without creating test users or exposing credentials.
