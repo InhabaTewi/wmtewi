@@ -1,0 +1,13 @@
+ARG CORE_BASE_IMAGE=localhost/inaba-core:t09-21c-qq-card-routing
+FROM ${CORE_BASE_IMAGE}
+
+USER root
+WORKDIR /app
+
+COPY --chown=inaba:inaba alembic.ini ./
+COPY --chown=inaba:inaba apps ./apps
+COPY --chown=inaba:inaba packages ./packages
+COPY --chown=inaba:inaba migrations ./migrations
+COPY --chown=inaba:inaba configs ./configs
+
+USER inaba
