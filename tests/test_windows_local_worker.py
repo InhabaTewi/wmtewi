@@ -174,6 +174,26 @@ def test_config_loads_environment_overrides_without_printing_secrets(tmp_path: P
     assert "hidden-value" not in repr(config)
 
 
+def test_explicit_env_worker_config_supports_utf8_bom_and_token_file(tmp_path: Path) -> None:
+    token_file = tmp_path / "service_token.txt"
+    token_file.write_text("a-secret-token\n", encoding="utf-8")
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text(
+        "INABA_CLOUD_BASE_URL=http://127.0.0.1:18151/tewi\n"
+        f"INABA_SERVICE_TOKEN_FILE={token_file}\n"
+        "INABA_WORKER_ID=windows-test-worker\n"
+        "INABA_LOCAL_INFERENCE_BASE_URL=http://127.0.0.1:18081/v1\n",
+        encoding="utf-8-sig",
+    )
+
+    config = load_config(env_file)
+
+    assert config.cloud_base_url == "http://127.0.0.1:18151/tewi"
+    assert config.worker_id == "windows-test-worker"
+    assert config.worker_token_file == token_file
+    assert read_token(config.worker_token_file, env_file=env_file) == "a-secret-token"
+
+
 @pytest.mark.parametrize("url", ["http://192.168.1.4:18081/v1", "https://127.0.0.1/v1", "http://localhost/v1?key=x"])
 def test_config_rejects_non_loopback_inference_urls(url: str, tmp_path: Path) -> None:
     with pytest.raises(ValidationError):
@@ -354,13 +374,13 @@ async def test_runtime_registers_heartbeats_claims_and_completes_only_inference(
 
 
 @pytest.mark.asyncio
-async def test_runtime_offline_heartbeat_does_not_claim(tmp_path: Path) -> None:
+async def test_runtime_offline_heartbeat_skips_ineligible_claim(tmp_path: Path) -> None:
     cloud = FakeCloud()
     runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(available=False), repo_root=tmp_path)
 
     result = await runtime.run_once()
 
-    assert result == "local_inference_offline"
+    assert result == "LOCAL_INFERENCE_UNAVAILABLE"
     assert [call[0] for call in cloud.calls] == ["register", "heartbeat"]
     assert cloud.calls[1][2].status == WorkerStatus.DEGRADED
 

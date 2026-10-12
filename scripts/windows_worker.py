@@ -24,6 +24,7 @@ def _parser() -> argparse.ArgumentParser:
     modes.add_argument("--loop", action="store_true", help="poll Cloud for inference jobs with bounded backoff")
     modes.add_argument("--dry-run", action="store_true", help="inspect local status without contacting Cloud")
     modes.add_argument("--status", action="store_true", help="print local worker and inference status")
+    modes.add_argument("--get-worker", action="store_true", help="fetch this worker's Cloud registry record")
     modes.add_argument("--mock-train", action="store_true", help="run a local-only synthetic training dry-run")
     modes.add_argument("--mock-eval", action="store_true", help="run a local-only synthetic evaluation")
     return parser
@@ -63,8 +64,9 @@ async def _run(args: argparse.Namespace) -> int:
         finally:
             await close_runtime(runtime)
 
+    env_file = args.config if args.config.suffix.lower() != ".json" else Path(".env.worker")
     try:
-        token = read_token(config.worker_token_file)
+        token = read_token(config.worker_token_file, env_file=env_file)
     except ValueError:
         print("WORKER_TOKEN_REQUIRED")
         await close_runtime(runtime)
@@ -76,6 +78,17 @@ async def _run(args: argparse.Namespace) -> int:
 
     runtime.cloud = WorkerCloudClient(config, token)
     try:
+        if args.get_worker:
+            try:
+                worker = await runtime.cloud.get_worker(config.worker_id)
+            except CloudAuthenticationError:
+                print("WORKER_AUTHENTICATION_FAILED")
+                return 2
+            except CloudWorkerError:
+                print("CLOUD_WORKER_API_UNAVAILABLE")
+                return 1
+            print(json.dumps(redact(worker.model_dump(mode="json")), ensure_ascii=True))
+            return 0
         if args.loop:
             retry_delay = 1.0
             while True:

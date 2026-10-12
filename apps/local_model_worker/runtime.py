@@ -208,10 +208,10 @@ class LocalWorkerRuntime:
             WorkerHeartbeatRequest(**self._metadata(state, heartbeat_status)),
         )
         if heartbeat_status != WorkerStatus.ONLINE:
-            return "local_inference_offline"
+            return "LOCAL_INFERENCE_UNAVAILABLE"
         claim = await self.cloud.claim_inference_job(self.config.worker_id)
         if claim is None:
-            return "idle"
+            return "NO_JOB_AVAILABLE"
         return await self.execute_inference_job(claim)
 
     async def execute_inference_job(self, claim: InferenceJobClaim) -> str:

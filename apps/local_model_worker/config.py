@@ -61,8 +61,13 @@ class WorkerConfig(BaseModel):
 
 def load_config(path: Path) -> WorkerConfig:
     config_path = path.expanduser().resolve()
-    raw = json.loads(config_path.read_text(encoding="utf-8"))
-    env_values = _read_env_file(Path(".env.worker"))
+    if config_path.suffix.lower() == ".json":
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+        env_path = Path(".env.worker")
+    else:
+        raw = {}
+        env_path = config_path
+    env_values = _read_env_file(env_path)
     env_values.update({key: value for key, value in os.environ.items() if key.startswith("INABA_")})
     env_map = {
         "INABA_WORKER_ID": "worker_id",
@@ -98,7 +103,7 @@ def _read_env_file(path: Path) -> dict[str, str]:
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
-        key, value = line.split("=", 1)
+        key, value = line.lstrip("\ufeff").split("=", 1)
         values[key.strip()] = value.strip().strip("\"'")
     return values
 
