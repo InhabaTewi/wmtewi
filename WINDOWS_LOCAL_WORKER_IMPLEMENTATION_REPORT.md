@@ -48,19 +48,23 @@ The model API URL is constrained to `http://127.0.0.1:18081/v1`; the worker open
 - Token file import: YES. Token contents were not printed or added to this report.
 - Token file ACL: inherited permissions disabled; current Windows user granted read access.
 - Cloud temporary export removal: YES (`TOKEN_TEMP_REMOVED` confirmed).
-- Secure SSH loopback tunnel: Core health returned HTTP 200; unauthenticated Worker API GET returned HTTP 401.
-- Register/heartbeat canary: FAIL / NOT CONFIRMED. The first attempt used the public ingress and returned a Web HTML fallback. The correctly addressed tunnel attempt returned a generic Worker API error; no successful registration response was received.
-- Worker GET canary: FAIL. Authenticated GET via the correct Core tunnel returned HTTP 401.
-- Inference claim: NOT_RUN. Authentication failed before a claim; local inference server was offline, so no job was eligible in any case.
+- R2 token reimport: PASS; only file existence and length were checked, never the contents.
+- Secure SSH loopback tunnel: Core health returned HTTP 200; unauthenticated Worker API GET returned JSON HTTP 401.
+- Register canary: FAIL; Cloud rejected the imported token with HTTP 401 before returning a registration response.
+- Heartbeat canary: FAIL / NOT ATTEMPTED; registration authentication failed first.
+- Worker GET canary: FAIL; authenticated read-only GET using only the imported token file returned HTTP 401. No inherited token environment override was present.
+- 401 resolved: NO. The token-file-only request is rejected by the active Cloud Core.
+- Inference claim: NOT_RUN. Authentication failed before any claim; local inference was offline and no model service was started.
 - Local inference: LOCAL_SERVER_OFFLINE during this canary. A prior local GGUF smoke passed in 446 ms.
-- Cloud integration: FAIL; do not retry until the Cloud operator verifies the exported token matches the active `SERVICE_TOKEN` and authorizes a new canary.
+- Cloud temporary token export: removed and absence confirmed after reimport.
+- Cloud integration: FAIL; stop here until the Cloud operator verifies that the recreated export matches the active `SERVICE_TOKEN` and authorizes another canary.
 - SSH tunnel was closed after the failed canary. No Cloud production configuration, deployment, or data was changed.
 
 ## Credentials And Readiness
 
-The exported token is present only at `D:\inaba-local-model\worker\service_token.txt`, outside the Git repository, with inherited ACLs removed. It was not printed or committed. The worker env config points to that file. Cloud returned HTTP 401 for the token, so the token/active Cloud credential alignment needs operator verification before another canary. Do not copy a real token into this report or source control.
+The R2 export was reimported to `D:\inaba-local-model\worker\service_token.txt`, outside the Git repository, with inherited ACLs removed. Its contents were not printed or committed. The worker env config points to that file. Cloud returned HTTP 401 for a file-only authenticated GET; verify the recreated export matches the active Cloud credential before another canary. Do not copy a real token or its hash into this report or source control.
 
-Canary outcome summary: token imported YES; token printed NO; Cloud temporary file removed YES; register FAIL/NOT CONFIRMED; heartbeat FAIL/NOT CONFIRMED; worker GET FAIL (401); claim NOT_RUN; Cloud integration FAIL; production touched NO; Nginx touched NO; NapCat/QQ touched NO.
+Canary outcome summary (R2): token reimported PASS; token printed NO; Cloud temporary file removed PASS; register FAIL (401); heartbeat FAIL/NOT ATTEMPTED; worker GET FAIL (401); 401 resolved NO; claim NOT_RUN; local inference LOCAL_SERVER_OFFLINE; Cloud integration FAIL; production touched NO; Nginx touched NO; NapCat/QQ touched NO.
 
 Real LoRA/QLoRA training remains NOT READY: PyTorch training dependencies, training scripts, datasets, and evaluation sets are absent. `mock_train` and `mock_eval` are strictly local-only.
 
