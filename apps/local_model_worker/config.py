@@ -73,8 +73,6 @@ def load_config(path: Path) -> WorkerConfig:
         "INABA_WORKER_ID": "worker_id",
         "INABA_CLOUD_BASE_URL": "cloud_base_url",
         "INABA_SERVICE_TOKEN_FILE": "worker_token_file",
-        "INABA_LOCAL_INFERENCE_BASE_URL": "local_inference_base_url",
-        "INABA_LOCAL_LLM_BASE_URL": "local_inference_base_url",
         "INABA_LOCAL_LLM_API_KEY_FILE": "local_inference_api_key_file",
         "INABA_LOCAL_LLM_MODEL": "local_model_alias",
         "INABA_LOCAL_LLM_SOURCE_MODEL": "local_model_source",
@@ -87,6 +85,10 @@ def load_config(path: Path) -> WorkerConfig:
     for env_key, field in env_map.items():
         if env_values.get(env_key):
             raw[field] = env_values[env_key]
+    # Local inference URL: the modern name wins; the legacy alias is a fallback.
+    local_inference_url = env_values.get("INABA_LOCAL_INFERENCE_BASE_URL") or env_values.get("INABA_LOCAL_LLM_BASE_URL")
+    if local_inference_url:
+        raw["local_inference_base_url"] = local_inference_url
     config = WorkerConfig.model_validate(raw)
     for field in ("worker_token_file", "local_inference_api_key_file", "artifact_root", "log_root"):
         value = getattr(config, field)
@@ -108,18 +110,43 @@ def _read_env_file(path: Path) -> dict[str, str]:
     return values
 
 
+def _read_token_file(path: Path) -> str:
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        raw = raw[3:]
+    return raw.decode("utf-8", errors="replace").lstrip("\ufeff").strip()
+
+
+def _resolve_token_path(path: Path | None, env_values: dict[str, str]) -> Path | None:
+    if path is not None:
+        return path
+    configured_path = os.environ.get("INABA_SERVICE_TOKEN_FILE") or env_values.get("INABA_SERVICE_TOKEN_FILE")
+    return Path(configured_path).expanduser() if configured_path else None
+
+
 def read_token(path: Path | None, env_file: Path = Path(".env.worker")) -> str:
     env_values = _read_env_file(env_file)
+    token_path = _resolve_token_path(path, env_values)
+    if token_path is not None:
+        if not token_path.is_file():
+            raise ValueError("WORKER_TOKEN_FILE_NOT_FOUND")
+        value = _read_token_file(token_path)
+        if value and value != "CHANGE_ME":
+            return value
     value = os.environ.get("INABA_SERVICE_TOKEN") or env_values.get("INABA_SERVICE_TOKEN")
     if value and value != "CHANGE_ME":
         return value
-    token_path = path
-    if token_path is None:
-        configured_path = os.environ.get("INABA_SERVICE_TOKEN_FILE") or env_values.get("INABA_SERVICE_TOKEN_FILE")
-        token_path = Path(configured_path).expanduser() if configured_path else None
-    if token_path is None or not token_path.is_file():
-        raise ValueError("WORKER_TOKEN_REQUIRED")
-    value = token_path.read_text(encoding="utf-8").strip()
-    if not value or value == "CHANGE_ME":
-        raise ValueError("WORKER_TOKEN_REQUIRED")
-    return value
+    raise ValueError("WORKER_TOKEN_REQUIRED")
+
+
+def token_source(path: Path | None, env_file: Path = Path(".env.worker")) -> str:
+    env_values = _read_env_file(env_file)
+    token_path = _resolve_token_path(path, env_values)
+    if token_path is not None and token_path.is_file():
+        value = _read_token_file(token_path)
+        if value and value != "CHANGE_ME":
+            return "file"
+    value = os.environ.get("INABA_SERVICE_TOKEN") or env_values.get("INABA_SERVICE_TOKEN")
+    if value and value != "CHANGE_ME":
+        return "env"
+    return "none"

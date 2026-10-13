@@ -14,6 +14,8 @@ from apps.local_model_worker.client import (
     CloudProtocolError,
     CloudUnavailableError,
     WorkerCloudClient,
+    build_api_url,
+    preview_api_urls,
 )
 from apps.local_model_worker.config import WorkerConfig, load_config, read_token
 from apps.local_model_worker.runtime import (
@@ -214,10 +216,61 @@ def test_token_loads_from_file_or_env_without_echo(tmp_path: Path) -> None:
     assert read_token(None, env_file=env_file) == "env-secret-value"
 
 
-def test_missing_token_uses_stable_error_without_leaking(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="WORKER_TOKEN_REQUIRED") as missing:
+def test_missing_token_file_reports_stable_error_without_leaking(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="WORKER_TOKEN_FILE_NOT_FOUND") as missing:
         read_token(tmp_path / "missing-token.txt", env_file=tmp_path / "missing.env")
     assert "missing-token" not in str(missing.value)
+
+
+def test_absent_token_uses_required_error_without_leaking(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.delenv("INABA_SERVICE_TOKEN", raising=False)
+    monkeypatch.delenv("INABA_SERVICE_TOKEN_FILE", raising=False)
+    with pytest.raises(ValueError, match="WORKER_TOKEN_REQUIRED"):
+        read_token(None, env_file=tmp_path / "missing.env")
+
+
+def test_read_token_prefers_file_over_env_and_strips_bom(tmp_path: Path, monkeypatch) -> None:
+    token_file = tmp_path / "service_token.txt"
+    token_file.write_bytes(b"\xef\xbb\xbffile-secret-value\n")
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text(
+        f"INABA_SERVICE_TOKEN_FILE={token_file}\nINABA_SERVICE_TOKEN=env-secret-value\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("INABA_SERVICE_TOKEN", raising=False)
+    monkeypatch.delenv("INABA_SERVICE_TOKEN_FILE", raising=False)
+    assert read_token(None, env_file=env_file) == "file-secret-value"
+
+
+def test_local_inference_url_prefers_new_name(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text(
+        "INABA_WORKER_ID=url-worker\n"
+        "INABA_LOCAL_INFERENCE_BASE_URL=http://127.0.0.1:18081/v1\n"
+        "INABA_LOCAL_LLM_BASE_URL=http://127.0.0.1:19999/v1\n",
+        encoding="utf-8",
+    )
+    assert load_config(env_file).local_inference_base_url == "http://127.0.0.1:18081/v1"
+
+
+def test_local_inference_url_falls_back_to_legacy_name(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text(
+        "INABA_WORKER_ID=url-worker\n"
+        "INABA_LOCAL_LLM_BASE_URL=http://127.0.0.1:18081/v1\n",
+        encoding="utf-8",
+    )
+    assert load_config(env_file).local_inference_base_url == "http://127.0.0.1:18081/v1"
+
+
+def test_build_and_preview_api_urls_join_without_duplicate_prefix() -> None:
+    assert build_api_url("https://wmtewi.space/tewi/", "/workers") == "https://wmtewi.space/tewi/api/workers"
+    urls = preview_api_urls("https://wmtewi.space/tewi", "windows-rtx5090-01")
+    assert urls["GET workers"] == "https://wmtewi.space/tewi/api/workers"
+    assert urls["POST register"] == "https://wmtewi.space/tewi/api/workers/register"
+    assert urls["POST heartbeat"] == "https://wmtewi.space/tewi/api/workers/windows-rtx5090-01/heartbeat"
+    assert urls["POST claim"] == "https://wmtewi.space/tewi/api/inference/jobs/claim"
+    assert preview_api_urls("", "windows-rtx5090-01") == {}
 
 
 def test_redaction_masks_sensitive_fields_and_bearer_values() -> None:
@@ -447,8 +500,38 @@ async def test_cli_missing_token_prints_required_code_without_leaking(tmp_path: 
 
     output = capsys.readouterr().out
     assert result == 2
-    assert output.strip() == "WORKER_TOKEN_REQUIRED"
+    assert output.strip() == "WORKER_TOKEN_FILE_NOT_FOUND"
     assert "missing" not in output
+
+
+@pytest.mark.asyncio
+async def test_cli_dry_run_reports_token_source_and_routes(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+    token_file = tmp_path / "service_token.txt"
+    token_file.write_text("cloud-secret\n", encoding="utf-8")
+    config_path = tmp_path / "config.json"
+    config_path.write_text(
+        json.dumps(
+            {
+                "worker_id": "dry-run-worker",
+                "cloud_base_url": "https://wmtewi.space/tewi",
+                "worker_token_file": str(token_file),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = await _run(_parser().parse_args(["--config", str(config_path), "--dry-run"]))
+
+    output = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert output["cloud_contacted"] is False
+    assert output["token_source"] == "file"
+    assert output["authorization_header_present"] is True
+    assert output["routes"]["GET workers"] == "https://wmtewi.space/tewi/api/workers"
+    assert output["routes"]["POST register"] == "https://wmtewi.space/tewi/api/workers/register"
+    assert output["routes"]["POST heartbeat"] == "https://wmtewi.space/tewi/api/workers/dry-run-worker/heartbeat"
+    assert output["routes"]["POST claim"] == "https://wmtewi.space/tewi/api/inference/jobs/claim"
 
 
 @pytest.mark.asyncio

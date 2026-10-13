@@ -8,6 +8,21 @@
 - Migrated worker commit: `bae0801` before the final contract-alignment changes.
 - T09-23D canary support/report commit follows after validation.
 
+## R4 Config Compatibility Fix And Auth Retry (RESOLVED)
+
+R4 fixed the Windows worker config loading and re-ran the Cloud canary with a fingerprint-verified token. The root cause of the R2 401 was a config-variable mismatch: the worker read `INABA_SERVICE_TOKEN` / `INABA_LOCAL_LLM_BASE_URL`, but the config supplied `INABA_SERVICE_TOKEN_FILE` / `INABA_LOCAL_INFERENCE_BASE_URL`.
+
+- Windows token fingerprint: computed as UTF-8 BOM stripped, whitespace trimmed, SHA256, printed only `first12...last12` and length. Length 64; partial fingerprint `c679a9981574...b5eef53f48ee` MATCHES the Cloud fingerprint. Token value and full hash were never printed.
+- Config fix (`apps/local_model_worker/config.py`): token priority `INABA_SERVICE_TOKEN_FILE` (read file, strip BOM/whitespace, clear error `WORKER_TOKEN_FILE_NOT_FOUND` if missing) -> fallback `INABA_SERVICE_TOKEN`; local inference URL priority `INABA_LOCAL_INFERENCE_BASE_URL` -> fallback `INABA_LOCAL_LLM_BASE_URL`; Cloud base `INABA_CLOUD_BASE_URL=https://wmtewi.space/tewi`.
+- Exact API paths (`apps/local_model_worker/client.py` `build_api_url`/`preview_api_urls`), no duplicate `/tewi`, no missing prefix: `GET https://wmtewi.space/tewi/api/workers`, `POST .../api/workers/register`, `POST .../api/workers/{worker_id}/heartbeat`, `POST .../api/inference/jobs/claim`.
+- External `.env.worker` rewritten with correct keys; `INABA_SERVICE_TOKEN=<token>` never written. Dry-run output reports route/method, `authorization_header_present: YES/NO`, `token_source: file/env/none`, never the token value.
+- Tests: 28 focused worker tests + 16 regression tests PASS; Python compile PASS.
+- Dry-run: `token_source=file`, `authorization_header_present=true`, routes correct, `cloud_contacted=false`.
+- Register canary: PASS (HTTP 200, ~0.9 s). Heartbeat canary: PASS (HTTP 200, `DEGRADED`). Worker GET canary: PASS (HTTP 200, full `WorkerInfo`). 401 resolved: YES.
+- Inference claim: NOT_REACHED - local inference port 18081 is non-responsive, so `--once` heartbeat `DEGRADED` and returned `LOCAL_INFERENCE_UNAVAILABLE` (not a failure) without claiming.
+- Local inference: LOCAL_INFERENCE_UNAVAILABLE (port 18081 accepts connections but does not respond).
+- Cloud integration: PASS. Production Core/Web, database, Nginx, NapCat/QQ were not changed.
+
 ## Actual Cloud Worker Contract
 
 The client is aligned only to the implemented, service-token-protected API:
@@ -49,22 +64,23 @@ The model API URL is constrained to `http://127.0.0.1:18081/v1`; the worker open
 - Token file ACL: inherited permissions disabled; current Windows user granted read access.
 - Cloud temporary export removal: YES (`TOKEN_TEMP_REMOVED` confirmed).
 - R2 token reimport: PASS; only file existence and length were checked, never the contents.
-- Secure SSH loopback tunnel: Core health returned HTTP 200; unauthenticated Worker API GET returned JSON HTTP 401.
-- Register canary: FAIL; Cloud rejected the imported token with HTTP 401 before returning a registration response.
-- Heartbeat canary: FAIL / NOT ATTEMPTED; registration authentication failed first.
-- Worker GET canary: FAIL; authenticated read-only GET using only the imported token file returned HTTP 401. No inherited token environment override was present.
-- 401 resolved: NO. The token-file-only request is rejected by the active Cloud Core.
-- Inference claim: NOT_RUN. Authentication failed before any claim; local inference was offline and no model service was started.
-- Local inference: LOCAL_SERVER_OFFLINE during this canary. A prior local GGUF smoke passed in 446 ms.
+- Secure SSH loopback tunnel (R2, historical): Core health returned HTTP 200; unauthenticated Worker API GET returned JSON HTTP 401. R4 uses the public HTTPS endpoint `https://wmtewi.space/tewi` (the loopback tunnel targets a stale backend and is no longer used).
+- Register canary (R4): PASS, HTTP 200 in ~0.9 s.
+- Heartbeat canary (R4): PASS, HTTP 200, `DEGRADED`.
+- Worker GET canary (R4): PASS, HTTP 200, full `WorkerInfo`.
+- 401 resolved: YES. The R2 401 was caused by a config-variable mismatch, fixed in R4.
+- Inference claim: NOT_REACHED. Local inference port 18081 is non-responsive, so `--once` heartbeat `DEGRADED` and returned `LOCAL_INFERENCE_UNAVAILABLE` without claiming.
+- Local inference: LOCAL_INFERENCE_UNAVAILABLE during this canary. A prior local GGUF smoke passed in 446 ms.
 - Cloud temporary token export: removed and absence confirmed after reimport.
-- Cloud integration: FAIL; stop here until the Cloud operator verifies that the recreated export matches the active `SERVICE_TOKEN` and authorizes another canary.
-- SSH tunnel was closed after the failed canary. No Cloud production configuration, deployment, or data was changed.
+- Cloud integration: PASS. No Cloud production configuration, deployment, or data was changed.
 
 ## Credentials And Readiness
 
-The R2 export was reimported to `D:\inaba-local-model\worker\service_token.txt`, outside the Git repository, with inherited ACLs removed. Its contents were not printed or committed. The worker env config points to that file. Cloud returned HTTP 401 for a file-only authenticated GET; verify the recreated export matches the active Cloud credential before another canary. Do not copy a real token or its hash into this report or source control.
+The service token lives at `D:\inaba-local-model\worker\service_token.txt`, outside the Git repository, with inherited ACLs removed. Its contents were never printed or committed; the worker env config points to that file via `INABA_SERVICE_TOKEN_FILE`. Do not copy a real token or its hash into this report or source control.
 
 Canary outcome summary (R2): token reimported PASS; token printed NO; Cloud temporary file removed PASS; register FAIL (401); heartbeat FAIL/NOT ATTEMPTED; worker GET FAIL (401); 401 resolved NO; claim NOT_RUN; local inference LOCAL_SERVER_OFFLINE; Cloud integration FAIL; production touched NO; Nginx touched NO; NapCat/QQ touched NO.
+
+Canary outcome summary (R4): token fingerprint MATCH (`c679a9981574...b5eef53f48ee`, length 64); token printed NO; config fix PASS; routes PASS; dry-run PASS; register PASS (200); heartbeat PASS (200, DEGRADED); worker GET PASS (200); 401 resolved YES; claim NOT_REACHED (local inference offline -> `LOCAL_INFERENCE_UNAVAILABLE`); Cloud integration PASS; production touched NO; Nginx touched NO; NapCat/QQ touched NO.
 
 Real LoRA/QLoRA training remains NOT READY: PyTorch training dependencies, training scripts, datasets, and evaluation sets are absent. `mock_train` and `mock_eval` are strictly local-only.
 

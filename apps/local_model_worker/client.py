@@ -20,6 +20,21 @@ from packages.schemas.worker import (
 )
 
 
+def build_api_url(base_url: str, path: str) -> str:
+    return f"{base_url.rstrip('/')}/api/{path.lstrip('/')}"
+
+
+def preview_api_urls(base_url: str, worker_id: str) -> dict[str, str]:
+    if not base_url:
+        return {}
+    return {
+        "GET workers": build_api_url(base_url, "workers"),
+        "POST register": build_api_url(base_url, "workers/register"),
+        "POST heartbeat": build_api_url(base_url, f"workers/{quote(worker_id, safe='._-')}/heartbeat"),
+        "POST claim": build_api_url(base_url, "inference/jobs/claim"),
+    }
+
+
 class CloudWorkerError(RuntimeError):
     pass
 
@@ -57,7 +72,7 @@ class WorkerCloudClient:
         self._owns_client = client is None
 
     def _url(self, path: str) -> str:
-        return f"{self.base_url}/api/{path.lstrip('/')}"
+        return build_api_url(self.base_url, path)
 
     async def register(self, request: WorkerRegisterRequest) -> WorkerRegisterResponse:
         response = await self._request("POST", "workers/register", request)

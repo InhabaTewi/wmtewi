@@ -8,8 +8,9 @@ from apps.local_model_worker.client import (
     CloudAuthenticationError,
     CloudWorkerError,
     WorkerCloudClient,
+    preview_api_urls,
 )
-from apps.local_model_worker.config import WorkerConfig, load_config, read_token
+from apps.local_model_worker.config import WorkerConfig, load_config, read_token, token_source
 from apps.local_model_worker.runtime import LocalInferenceClient, LocalWorkerRuntime, close_runtime, redact
 
 
@@ -58,8 +59,13 @@ async def _run(args: argparse.Namespace) -> int:
     if args.status or args.dry_run:
         try:
             status = await runtime.status()
-            output = {"status": status, "dry_run": bool(args.dry_run), "cloud_contacted": False}
-            print(json.dumps(redact(output), ensure_ascii=True))
+            env_file = args.config if args.config.suffix.lower() != ".json" else Path(".env.worker")
+            source = token_source(config.worker_token_file, env_file=env_file)
+            output = redact({"status": status, "dry_run": bool(args.dry_run), "cloud_contacted": False})
+            output["token_source"] = source
+            output["authorization_header_present"] = source in {"file", "env"}
+            output["routes"] = preview_api_urls(config.cloud_base_url, config.worker_id)
+            print(json.dumps(output, ensure_ascii=True))
             return 0
         finally:
             await close_runtime(runtime)
@@ -67,8 +73,8 @@ async def _run(args: argparse.Namespace) -> int:
     env_file = args.config if args.config.suffix.lower() != ".json" else Path(".env.worker")
     try:
         token = read_token(config.worker_token_file, env_file=env_file)
-    except ValueError:
-        print("WORKER_TOKEN_REQUIRED")
+    except ValueError as exc:
+        print(str(exc))
         await close_runtime(runtime)
         return 2
     if not config.cloud_base_url:
