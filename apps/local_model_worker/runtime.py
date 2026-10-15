@@ -58,6 +58,7 @@ class LocalInferenceClient:
         client: httpx.AsyncClient | None = None,
     ) -> None:
         self.base_url = config.local_inference_base_url.rstrip("/")
+        self.max_tokens = config.max_tokens
         headers = {}
         if config.local_inference_api_key_file and config.local_inference_api_key_file.is_file():
             api_key = config.local_inference_api_key_file.read_text(encoding="utf-8").strip()
@@ -67,6 +68,7 @@ class LocalInferenceClient:
             timeout=httpx.Timeout(config.job_timeout_seconds, connect=config.connect_timeout_seconds),
             transport=transport,
             headers=headers,
+            trust_env=False,
         )
         self._owns_client = client is None
 
@@ -104,7 +106,7 @@ class LocalInferenceClient:
             "model": model_id or "inaba-local-qwen",
             "messages": messages,
             "chat_template_kwargs": {"enable_thinking": False},
-            "max_tokens": 512,
+            "max_tokens": self.max_tokens,
         }
         if response_schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": response_schema}

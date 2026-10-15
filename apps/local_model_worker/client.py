@@ -68,6 +68,7 @@ class WorkerCloudClient:
             timeout=httpx.Timeout(config.job_timeout_seconds, connect=config.connect_timeout_seconds),
             transport=transport,
             headers={"Authorization": f"Bearer {token}"},
+            trust_env=False,
         )
         self._owns_client = client is None
 

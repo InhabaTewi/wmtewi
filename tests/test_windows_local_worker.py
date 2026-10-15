@@ -263,6 +263,17 @@ def test_local_inference_url_falls_back_to_legacy_name(tmp_path: Path) -> None:
     assert load_config(env_file).local_inference_base_url == "http://127.0.0.1:18081/v1"
 
 
+def test_max_tokens_configurable_via_env(tmp_path: Path) -> None:
+    env_file = tmp_path / ".env.worker"
+    env_file.write_text(
+        "INABA_WORKER_ID=token-worker\n"
+        "INABA_LOCAL_INFERENCE_MAX_TOKENS=1024\n",
+        encoding="utf-8",
+    )
+    assert load_config(env_file).max_tokens == 1024
+    assert make_config(tmp_path).max_tokens == 512
+
+
 def test_build_and_preview_api_urls_join_without_duplicate_prefix() -> None:
     assert build_api_url("https://wmtewi.space/tewi/", "/workers") == "https://wmtewi.space/tewi/api/workers"
     urls = preview_api_urls("https://wmtewi.space/tewi", "windows-rtx5090-01")
@@ -368,6 +379,30 @@ async def test_cloud_client_maps_auth_protocol_and_temporary_errors(tmp_path: Pa
 
 
 @pytest.mark.asyncio
+async def test_cloud_client_does_not_inherit_system_proxy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        httpx._utils,
+        "get_environment_proxies",
+        lambda: {"http://": "http://127.0.0.1:9", "https://": "http://127.0.0.1:9", "all://": "http://127.0.0.1:9"},
+    )
+    cloud = WorkerCloudClient(make_config(tmp_path), "test-token")
+    assert cloud._client._mounts == {}
+    await cloud.aclose()
+
+
+@pytest.mark.asyncio
+async def test_local_inference_client_does_not_inherit_system_proxy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        httpx._utils,
+        "get_environment_proxies",
+        lambda: {"http://": "http://127.0.0.1:9", "https://": "http://127.0.0.1:9", "all://": "http://127.0.0.1:9"},
+    )
+    client = LocalInferenceClient(make_config(tmp_path))
+    assert client._client._mounts == {}
+    await client.aclose()
+
+
+@pytest.mark.asyncio
 async def test_local_inference_probe_and_chat_schema_contract(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/models":
@@ -385,6 +420,20 @@ async def test_local_inference_probe_and_chat_schema_contract(tmp_path: Path) ->
         {"name": "AgentResponse", "schema": {"type": "object"}},
     )
     assert result["structured_output"] == {"speech": "hello"}
+    await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_generate_forwards_configured_max_tokens(tmp_path: Path) -> None:
+    captured = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["payload"] = json.loads(request.content)
+        return httpx.Response(200, json={"model": "inaba-local-qwen", "choices": [{"message": {"content": "ok"}}]})
+
+    client = LocalInferenceClient(make_config(tmp_path, max_tokens=1024), transport=httpx.MockTransport(handler))
+    await client.generate([{"role": "user", "content": "hi"}], "inaba-local-qwen")
+    assert captured["payload"]["max_tokens"] == 1024
     await client.aclose()
 
 
@@ -455,6 +504,73 @@ async def test_runtime_failures_use_contract_fail_request(tmp_path: Path) -> Non
     failure = next(call[2] for call in cloud.calls if call[0] == "fail")
     assert failure.claim_token == claim.claim_token
     assert failure.error_code == "MODEL_UNAVAILABLE"
+
+
+@pytest.mark.asyncio
+async def test_runtime_executes_eval_shaped_claim_without_model_requirements(tmp_path: Path) -> None:
+    # An eval case is an inference job whose payload carries messages plus a named
+    # response_schema and, optionally, model_alias / model_version_requirement.
+    # The worker must parse these fields (the optional model requirements are
+    # absent here) and return a structured completion.
+    claim = InferenceJobClaim.model_validate({
+        "id": str(uuid4()),
+        "request_id": str(uuid4()),
+        "trace_id": str(uuid4()),
+        "worker_id": "test-worker",
+        "claim_token": "c" * 40,
+        "lease_expires_at": datetime.now(UTC).isoformat(),
+        "payload": {
+            "messages": [{"role": "user", "content": "1+1?"}],
+            "response_schema": {"name": "EvalVerdict", "schema": {"type": "object", "properties": {"correct": {"type": "boolean"}}}},
+        },
+    })
+    captured = {}
+
+    class RecordingInference(FakeInference):
+        async def generate(self, messages, model_id=None, response_schema=None):
+            captured["messages"] = messages
+            captured["response_schema"] = response_schema
+            return {"structured_output": {"correct": True}, "model_id": model_id, "latency_ms": 6}
+
+    cloud = FakeCloud(claim)
+    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, RecordingInference(), repo_root=tmp_path)
+
+    result = await runtime.execute_inference_job(claim)
+
+    assert result == "succeeded"
+    assert captured["messages"] == [{"role": "user", "content": "1+1?"}]
+    assert captured["response_schema"]["name"] == "EvalVerdict"
+    completion = next(call[2] for call in cloud.calls if call[0] == "complete")
+    assert completion.result.structured_output == {"correct": True}
+    assert completion.result.model == "Qwen/Qwen3.5-9B"
+
+
+@pytest.mark.asyncio
+async def test_runtime_rejects_mismatched_model_version_requirement(tmp_path: Path) -> None:
+    claim = InferenceJobClaim.model_validate({**claim_payload(), "model_version_requirement": "different-revision"})
+    cloud = FakeCloud()
+    runtime = LocalWorkerRuntime(make_config(tmp_path), cloud, FakeInference(), repo_root=tmp_path)
+
+    result = await runtime.execute_inference_job(claim)
+
+    assert result == "failed"
+    failure = next(call[2] for call in cloud.calls if call[0] == "fail")
+    assert failure.error_code == "MODEL_MISMATCH"
+
+
+@pytest.mark.asyncio
+async def test_http_clients_apply_configured_timeouts(tmp_path: Path) -> None:
+    config = make_config(tmp_path, job_timeout_seconds=200, connect_timeout_seconds=7)
+    cloud = WorkerCloudClient(config, "test-token")
+    local = LocalInferenceClient(config)
+    try:
+        for client in (cloud, local):
+            timeout = client._client._timeout
+            assert timeout.connect == 7.0
+            assert timeout.read == 200.0
+    finally:
+        await cloud.aclose()
+        await local.aclose()
 
 
 @pytest.mark.asyncio

@@ -20,6 +20,7 @@ class WorkerConfig(BaseModel):
     heartbeat_interval_seconds: float = Field(default=10, ge=5, le=60)
     job_timeout_seconds: float = Field(default=120, ge=1, le=3600)
     connect_timeout_seconds: float = Field(default=5, gt=0, le=60)
+    max_tokens: int = Field(default=512, ge=1, le=32768)
     artifact_root: Path = Path("D:/inaba-local-model/artifacts")
     log_root: Path = Path("D:/inaba-local-model/logs")
 
@@ -81,6 +82,7 @@ def load_config(path: Path) -> WorkerConfig:
         "INABA_HEARTBEAT_INTERVAL_SECONDS": "heartbeat_interval_seconds",
         "INABA_LOCAL_INFERENCE_TIMEOUT_SECONDS": "job_timeout_seconds",
         "INABA_HTTP_CONNECT_TIMEOUT": "connect_timeout_seconds",
+        "INABA_LOCAL_INFERENCE_MAX_TOKENS": "max_tokens",
     }
     for env_key, field in env_map.items():
         if env_values.get(env_key):
