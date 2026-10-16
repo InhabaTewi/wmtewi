@@ -4,6 +4,11 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from apps.local_model_worker.config import WorkerConfig
+from packages.schemas.eval_batch import (
+    EvalBatchActivateRequest,
+    EvalBatchActivationRead,
+    EvalBatchRead,
+)
 from packages.schemas.inference import (
     InferenceJobClaim,
     InferenceJobClaimRequest,
@@ -96,12 +101,28 @@ class WorkerCloudClient:
         response = await self._request("GET", f"workers/{quote(worker_id, safe='._-')}")
         return self._validate(response, WorkerInfo)
 
-    async def claim_inference_job(self, worker_id: str, *, wait_seconds: float = 0) -> InferenceJobClaim | None:
-        request = InferenceJobClaimRequest(worker_id=worker_id, wait_seconds=wait_seconds)
-        response = await self._request("POST", "inference/jobs/claim", request, allow_empty=True)
+    async def claim_inference_job(
+        self, worker_id: str, *, wait_seconds: float = 0, batch_id: str | None = None
+    ) -> InferenceJobClaim | None:
+        request = InferenceJobClaimRequest(worker_id=worker_id, wait_seconds=wait_seconds, batch_id=batch_id)
+        response = await self._request("POST", "inference/jobs/claim", request, allow_empty=True, exclude_none=True)
         if response.status_code == 204:
             return None
         return self._validate(response, InferenceJobClaim)
+
+    async def list_eval_batches(self, worker_id: str) -> list[EvalBatchRead]:
+        response = await self._request("GET", "eval/batches", params={"worker_id": worker_id})
+        try:
+            payload = response.json()
+            return [EvalBatchRead.model_validate(item) for item in payload]
+        except (TypeError, ValueError, ValidationError) as exc:
+            raise CloudProtocolError("Cloud returned an invalid Eval Batch response") from exc
+
+    async def activate_eval_batch(self, batch_id: str, worker_id: str) -> EvalBatchActivationRead:
+        request = EvalBatchActivateRequest(worker_id=worker_id)
+        path = f"eval/batches/{quote(batch_id, safe='')}/activate"
+        response = await self._request("POST", path, request)
+        return self._validate(response, EvalBatchActivationRead)
 
     async def complete_inference_job(self, job_id: str, request: InferenceJobCompleteRequest) -> InferenceJobInfo:
         path = f"inference/jobs/{quote(job_id, safe='')}/complete"
@@ -120,12 +141,15 @@ class WorkerCloudClient:
         payload: BaseModel | None = None,
         *,
         allow_empty: bool = False,
+        exclude_none: bool = False,
+        params: dict | None = None,
     ) -> httpx.Response:
         try:
             response = await self._client.request(
                 method,
                 self._url(path),
-                json=payload.model_dump(mode="json") if payload is not None else None,
+                params=params,
+                json=payload.model_dump(mode="json", exclude_none=exclude_none) if payload is not None else None,
             )
         except httpx.TimeoutException as exc:
             raise CloudUnavailableError("Cloud request timed out") from exc

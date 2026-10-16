@@ -620,6 +620,86 @@ async def test_cli_missing_token_prints_required_code_without_leaking(tmp_path: 
     assert "missing" not in output
 
 
+def eval_batch_payload() -> dict:
+    now = datetime.now(UTC).isoformat()
+    return {
+        "batch_id": "batch-98506e484ad3",
+        "eval_run_id": "263f4a26-4f09-4c91-8826-26306fede432",
+        "eval_name": "windows-scoped-claim",
+        "target_worker_id": "test-worker",
+        "model_id": "Qwen/Qwen3.5-9B",
+        "model_version_id": "29fa0499-8d4b-43b8-810f-6b55bb05d922",
+        "dataset_id": "dataset-cde824d6db57",
+        "case_ids": ["c09"],
+        "eval_type": "fixed_qa",
+        "eval_mode": "raw_model",
+        "execution_parameters": {"max_tokens": 512, "max_retries": 0, "queue_ttl_seconds": 1800, "execution_timeout_seconds": 150},
+        "authorization_status": "authorized",
+        "status": "prepared",
+        "max_jobs": 1,
+        "created_at": now,
+        "updated_at": now,
+    }
+
+
+def eval_activation_payload() -> dict:
+    return {
+        "batch_id": "batch-98506e484ad3",
+        "eval_run_id": "263f4a26-4f09-4c91-8826-26306fede432",
+        "status": "activated",
+        "jobs": [
+            {
+                "job_id": str(uuid4()),
+                "case_id": "c09",
+                "status": "queued",
+                "expires_at": datetime.now(UTC).isoformat(),
+                "queue_ttl_seconds": 1800,
+                "execution_timeout_seconds": 150,
+            }
+        ],
+    }
+
+
+@pytest.mark.asyncio
+async def test_scoped_claim_includes_batch_id_and_omits_none(tmp_path: Path) -> None:
+    seen_bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_bodies.append(json.loads(request.content) if request.content else None)
+        return httpx.Response(200, json=claim_payload())
+
+    cloud = WorkerCloudClient(make_config(tmp_path), "test-token", transport=httpx.MockTransport(handler))
+    await cloud.claim_inference_job("test-worker", batch_id="batch-98506e484ad3")
+    await cloud.claim_inference_job("test-worker")
+    await cloud.aclose()
+
+    assert seen_bodies[0] == {"worker_id": "test-worker", "wait_seconds": 0, "batch_id": "batch-98506e484ad3"}
+    assert seen_bodies[1] == {"worker_id": "test-worker", "wait_seconds": 0}
+    assert "batch_id" not in seen_bodies[1]
+
+
+@pytest.mark.asyncio
+async def test_list_eval_batches_and_activate_parse(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/eval/batches") and request.method == "GET":
+            return httpx.Response(200, json=[eval_batch_payload()])
+        if request.url.path.endswith("/activate"):
+            return httpx.Response(200, json=eval_activation_payload())
+        return httpx.Response(404)
+
+    cloud = WorkerCloudClient(make_config(tmp_path), "test-token", transport=httpx.MockTransport(handler))
+    batches = await cloud.list_eval_batches("test-worker")
+    assert len(batches) == 1
+    assert batches[0].batch_id == "batch-98506e484ad3"
+    assert batches[0].eval_mode.value == "raw_model"
+
+    activation = await cloud.activate_eval_batch("batch-98506e484ad3", "test-worker")
+    assert activation.status == "activated"
+    assert activation.jobs[0].case_id == "c09"
+    assert activation.jobs[0].execution_timeout_seconds == 150
+    await cloud.aclose()
+
+
 @pytest.mark.asyncio
 async def test_cli_dry_run_reports_token_source_and_routes(tmp_path: Path, monkeypatch, capsys) -> None:
     monkeypatch.chdir(tmp_path)

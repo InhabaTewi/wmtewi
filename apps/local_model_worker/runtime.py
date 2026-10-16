@@ -118,7 +118,8 @@ class LocalInferenceClient:
             raise LocalInferenceUnavailable(f"local inference returned HTTP {response.status_code}")
         try:
             body = response.json()
-            content = body["choices"][0]["message"]["content"]
+            choice = body["choices"][0]
+            content = choice["message"]["content"]
         except (IndexError, KeyError, TypeError, ValueError) as exc:
             raise LocalInferenceInvalidResult("local inference returned an invalid completion") from exc
         if not isinstance(content, str):
@@ -127,6 +128,14 @@ class LocalInferenceClient:
             "model_id": body.get("model") or model_id or "unknown",
             "latency_ms": round((time.perf_counter() - started) * 1000),
         }
+        finish_reason = choice.get("finish_reason")
+        if finish_reason is not None:
+            result["finish_reason"] = finish_reason
+        usage = body.get("usage") or {}
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            value = usage.get(key)
+            if isinstance(value, int):
+                result[key] = value
         if response_schema is None:
             result["response"] = content
         else:
@@ -137,6 +146,7 @@ class LocalInferenceClient:
             if not isinstance(structured_output, dict):
                 raise LocalInferenceInvalidResult("local inference JSON output must be an object")
             result["structured_output"] = structured_output
+            result["response"] = content
         return result
 
     async def aclose(self) -> None:

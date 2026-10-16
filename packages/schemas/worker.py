@@ -69,6 +69,7 @@ class WorkerRegisterResponse(BaseModel):
     worker: WorkerInfo
     heartbeat_interval_seconds: int
     server_time: datetime
+    worker_token: str | None = None
 
 
 class WorkerHeartbeatResponse(WorkerRegisterResponse):

@@ -85,3 +85,32 @@ Canary outcome summary (R4): token fingerprint MATCH (`c679a9981574...b5eef53f48
 Real LoRA/QLoRA training remains NOT READY: PyTorch training dependencies, training scripts, datasets, and evaluation sets are absent. `mock_train` and `mock_eval` are strictly local-only.
 
 Production Core/Web, database, Nginx, NapCat, QQ login, and QQ messaging were not touched.
+
+## T09-23E-2A Windows Worker Heartbeat Restore (2026-10-15)
+
+Restored the Windows worker heartbeat and confirmed the local model service is ready. No job was claimed, no training ran, and NapCat/QQ were untouched.
+
+- Token config: PASS. `D:\inaba-local-model\worker\service_token.txt` and `D:\inaba-local-model\worker\.env.worker` both exist; the token file is present and non-empty (length 65, contents never read/printed). Worker env resolves `INABA_CLOUD_BASE_URL=https://wmtewi.space/tewi`, `INABA_WORKER_ID=windows-rtx5090-01`, `INABA_LOCAL_INFERENCE_BASE_URL=http://127.0.0.1:18081/v1`. Token source resolved as `file`.
+- Local inference service: PASS. `llama-server.exe` (PID 34184) bound to `127.0.0.1:18081` only (loopback, no public exposure). `GET /v1/models` (authenticated) returned `inaba-local-qwen`; `GET /health` returned HTTP 200 `{"status":"ok"}`.
+- Tiny local inference: PASS. `POST /v1/chat/completions` for the prompt "请用一句话回复：本地 worker 心跳恢复测试。" returned HTTP 200, non-empty Chinese content, 490 ms.
+- Register: PASS (HTTP 200, ~server_time 2026-10-14T16:26:11Z). Heartbeat interval returned by Cloud: 15 s.
+- Heartbeat: PASS (HTTP 200, `effective_status=ONLINE`, `last_heartbeat_at=2026-10-14T16:26:12.367179Z`).
+- Worker GET: PASS (HTTP 200, full `WorkerInfo`; `worker_id=windows-rtx5090-01`, `effective_status=ONLINE`, `capabilities=[llm.inference]`, `loaded_model=Qwen/Qwen3.5-9B`, `model_alias=inaba-local-qwen`, GPU `NVIDIA GeForce RTX 5090`).
+- Short heartbeat-only loop: PASS. 5 heartbeats at ~15 s intervals, all `ONLINE` (`last_heartbeat_at` 2026-10-14T16:26:36Z → 16:27:44Z); `claim=NONE` on every iteration; exit code 0.
+- 401: not reproduced (register/heartbeat/GET all authenticated successfully).
+- Worker online readiness: PASS (Cloud sees the worker `ONLINE` with a fresh heartbeat).
+- Claim: NOT_RUN (no `--once`/`--loop`/claim call was made).
+- Training: NO.
+- NapCat/QQ: NO (not started/stopped; no QQ login or outbound message).
+- Local inference service left running for the next Cloud `local_inference` canary job.
+
+Note: port 18081 was initially held by a stale VS Code `--experimental-network-inspection` utility process; it was terminated and the port confirmed free before `llama-server` was started.
+
+### Persistent heartbeat (worker left ONLINE)
+
+After the short loop ended, the worker's `effective_status` decayed back to `OFFLINE` (Cloud marks a worker offline once heartbeats stop past the 15 s interval). To genuinely restore the heartbeat, a persistent heartbeat-only worker was added and left running.
+
+- New script: `scripts/windows_worker_heartbeat.py` — registers once, then heartbeats every interval (Cloud returns 15 s), and **never claims** a job (`claim=NONE`). It runs indefinitely and re-registers best-effort on transient Cloud 5xx.
+- Config discovery: two `.env.worker` files exist. `D:\AIGC\wmtewi\.env.worker` carries `INABA_WORKER_ID=home-5090-01` plus an inline `INABA_SERVICE_TOKEN`; the worker-scoped `D:\inaba-local-model\worker\.env.worker` carries `INABA_WORKER_ID=windows-rtx5090-01` and `INABA_SERVICE_TOKEN_FILE`. Because `load_config` resolves `.env.worker` relative to the current directory, the script must run with CWD `D:\inaba-local-model\worker` (as the existing `windows_worker.py` CLI already expects) so the JSON config (`local_inference_api_key_file`, `worker_token_file`) and the correct worker identity are combined. Running from the repo root previously produced `worker_id=home-5090-01` and a Cloud register HTTP 503; corrected by running from the worker directory.
+- Final state: register PASS, heartbeat PASS `ONLINE`, worker GET PASS (`effective_status=ONLINE`, `last_heartbeat_at=2026-10-14T16:35:00.635904Z`, `model_alias=inaba-local-qwen`, `loaded_model=Qwen/Qwen3.5-9B`). Heartbeat-only process left running.
+- Ready for Cloud `local_inference` canary job creation: YES.

@@ -29,6 +29,16 @@ class InferenceErrorCode(str, Enum):
 class InferenceJobPayload(BaseModel):
     messages: list[dict[str, str]] = Field(min_length=1)
     response_schema: dict[str, Any]
+    job_type: str = Field(default="local_inference", max_length=32)
+    max_tokens: int | None = Field(default=None, ge=1, le=16384)
+    evaluation_mode: str | None = Field(default=None, max_length=32)
+    requested_model: str | None = Field(default=None, max_length=256)
+    character_card_id: str | None = Field(default=None, max_length=128)
+    eval_run_id: str | None = Field(default=None, max_length=64)
+    eval_case_id: str | None = Field(default=None, max_length=64)
+    model_version_id: str | None = Field(default=None, max_length=64)
+    execution_timeout_seconds: int | None = Field(default=None, ge=1, le=600)
+    queue_ttl_seconds: int | None = Field(default=None, ge=1, le=3600)
 
 
 class InferenceJobResult(BaseModel):
@@ -41,11 +51,13 @@ class InferenceJobResult(BaseModel):
     model: str | None = Field(default=None, max_length=256)
     model_version: str | None = Field(default=None, max_length=256)
     engine: str | None = Field(default=None, max_length=64)
+    fallback_used: bool = Field(default=False)
 
 
 class InferenceJobClaimRequest(BaseModel):
     worker_id: WorkerIdentifier
     wait_seconds: float = Field(default=0, ge=0, le=15)
+    batch_id: str | None = Field(default=None, max_length=64)
 
 
 class InferenceJobClaim(BaseModel):
@@ -58,6 +70,7 @@ class InferenceJobClaim(BaseModel):
     payload: InferenceJobPayload
     model_alias: str | None = None
     model_version_requirement: str | None = None
+    batch_id: str | None = None
 
 
 class InferenceJobCompleteRequest(BaseModel):
