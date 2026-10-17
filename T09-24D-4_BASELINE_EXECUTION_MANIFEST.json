@@ -1,0 +1,129 @@
+{
+  "manifest_format": "baseline-execution-v1",
+  "source": "authenticated-worker-api-GET-/api/eval/batches",
+  "baseline_id": "baseline-eval-v1.0.0",
+  "dataset_id": "dataset-6cb4f5d6b7bf",
+  "dataset_sha256": "2b98d0b0ac07c7edd911ceebbb085ee7a84d4dd6cc4d3396c60cbc7a019c21ff",
+  "dataset_sha256_verified": false,
+  "frozen_cases": 18,
+  "worker_id": "windows-rtx5090-01",
+  "model_id": "Qwen/Qwen3.5-9B",
+  "model_version_id": "29fa0499-8d4b-43b8-810f-6b55bb05d922",
+  "default_execution_parameters": {
+    "max_tokens": 512,
+    "max_retries": 0,
+    "queue_ttl_seconds": 1800,
+    "execution_timeout_seconds": 150,
+    "fallback": "disabled"
+  },
+  "batches": [
+    {
+      "order": 1,
+      "batch_id": "batch-e2c2fc970329",
+      "eval_run_id": "265dd496-b002-43db-8064-47bed2e59df5",
+      "case_ids": ["c01"],
+      "eval_type": "daily_dialogue",
+      "eval_mode": "raw_model",
+      "max_jobs": 1
+    },
+    {
+      "order": 2,
+      "batch_id": "batch-935f85c8142c",
+      "eval_run_id": "96cf1f4c-6c05-48b9-baae-2392faf8f459",
+      "case_ids": ["c06"],
+      "eval_type": "group_chat",
+      "eval_mode": "raw_model",
+      "max_jobs": 1
+    },
+    {
+      "order": 3,
+      "batch_id": "batch-ecce683f075f",
+      "eval_run_id": "0c9c2063-2f77-4aed-946f-02adea167cb8",
+      "case_ids": ["c07"],
+      "eval_type": "multi_turn_context",
+      "eval_mode": "raw_model",
+      "max_jobs": 1
+    },
+    {
+      "order": 4,
+      "batch_id": "batch-f7b55757fcfa",
+      "eval_run_id": "c64ae913-3a68-45ad-9333-b1d061d0ee2b",
+      "case_ids": ["c09", "c10", "c11"],
+      "eval_type": "instruction_following",
+      "eval_mode": "raw_model",
+      "max_jobs": 3
+    },
+    {
+      "order": 5,
+      "batch_id": "batch-fced6e5744fc",
+      "eval_run_id": "085d65d6-f076-4879-a803-2a21b956834b",
+      "case_ids": ["c12", "c13", "c14"],
+      "eval_type": "fixed_qa",
+      "eval_mode": "raw_model",
+      "max_jobs": 3
+    },
+    {
+      "order": 6,
+      "batch_id": "batch-faccf29ac8eb",
+      "eval_run_id": "fdfdf940-f672-49c7-89f5-5f283117376e",
+      "case_ids": ["c15", "c16"],
+      "eval_type": "structured_output",
+      "eval_mode": "raw_model",
+      "max_jobs": 2
+    },
+    {
+      "order": 7,
+      "batch_id": "batch-ca5fba1c823f",
+      "eval_run_id": "5dfba4d1-5e80-47fd-b4f7-9ca83af0b8a8",
+      "case_ids": ["c17"],
+      "eval_type": "uncertainty_handling",
+      "eval_mode": "raw_model",
+      "max_jobs": 1
+    },
+    {
+      "order": 8,
+      "batch_id": "batch-29795245b783",
+      "eval_run_id": "2461099a-4200-4a66-b185-397e63e40689",
+      "case_ids": ["c02"],
+      "eval_type": "daily_dialogue",
+      "eval_mode": "full_dialogue",
+      "max_jobs": 1
+    },
+    {
+      "order": 9,
+      "batch_id": "batch-1f1fffcf0967",
+      "eval_run_id": "dd01f67e-f739-4ee1-b67f-1befa69715c9",
+      "case_ids": ["c03", "c04"],
+      "eval_type": "role_consistency",
+      "eval_mode": "full_dialogue",
+      "max_jobs": 2
+    },
+    {
+      "order": 10,
+      "batch_id": "batch-da4a74b63f72",
+      "eval_run_id": "ffd67853-fbee-4f8d-b139-acfb87cfd5ed",
+      "case_ids": ["c05"],
+      "eval_type": "group_chat",
+      "eval_mode": "full_dialogue",
+      "max_jobs": 1
+    },
+    {
+      "order": 11,
+      "batch_id": "batch-732de52147ce",
+      "eval_run_id": "0739cb79-b11f-4b99-ad36-b201eef506a2",
+      "case_ids": ["c08"],
+      "eval_type": "multi_turn_context",
+      "eval_mode": "full_dialogue",
+      "max_jobs": 1
+    },
+    {
+      "order": 12,
+      "batch_id": "batch-521efd3fb094",
+      "eval_run_id": "57a2143d-bd38-494f-bb09-b32605d5210f",
+      "case_ids": ["c18"],
+      "eval_type": "uncertainty_handling",
+      "eval_mode": "full_dialogue",
+      "max_jobs": 1
+    }
+  ]
+}

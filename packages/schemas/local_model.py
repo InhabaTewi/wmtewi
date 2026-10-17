@@ -7,7 +7,20 @@ from pydantic import BaseModel, Field
 DatasetType = Literal["chat_sft", "style_chat", "fixed_qa", "memory_recall", "eval_cases", "preference_pair", "raw_archive"]
 TrainingMethod = Literal["lora", "qlora", "full_finetune"]
 TrainingStatus = Literal["draft", "queued", "dispatched", "running", "succeeded", "failed", "cancelled"]
-EvalType = Literal["role_consistency", "qq_private_chat", "qq_group_chat", "fixed_qa", "memory_recall", "safety_boundary", "structured_output"]
+EvalType = Literal[
+    "role_consistency",
+    "daily_dialogue",
+    "group_chat",
+    "multi_turn_context",
+    "instruction_following",
+    "uncertainty_handling",
+    "qq_private_chat",
+    "qq_group_chat",
+    "fixed_qa",
+    "memory_recall",
+    "safety_boundary",
+    "structured_output",
+]
 
 
 class DatasetCreate(BaseModel):

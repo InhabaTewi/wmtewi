@@ -20,6 +20,7 @@ claim.
 
 import argparse
 import asyncio
+import hashlib
 import json
 import sys
 import time
@@ -54,6 +55,7 @@ DEFAULT_BATCH_ID = "batch-98506e484ad3"
 DEFAULT_CASE_ID = "c09"
 KNOWN_EVAL_RUN_ID = "263f4a26-4f09-4c91-8826-26306fede432"
 KNOWN_MODEL_ID = "Qwen/Qwen3.5-9B"
+KNOWN_CARD_ID = "card-7a2aa71e024b"
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -61,6 +63,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--batch-id", default=DEFAULT_BATCH_ID)
     parser.add_argument("--case-id", default=DEFAULT_CASE_ID)
+    parser.add_argument("--mode", choices=["raw_model", "full_dialogue"], default="raw_model", help="Evaluation mode to validate (raw_model or full_dialogue).")
     return parser
 
 
@@ -70,6 +73,10 @@ def _emit(stage: str, payload: dict) -> None:
 
 class ScopedEvalAbort(RuntimeError):
     """Raised when a critical identity/parameter mismatch requires a safe stop."""
+
+
+class FullDialogueContextMissing(ScopedEvalAbort):
+    """Raised when a full_dialogue job lacks the character context it requires."""
 
 
 async def _fail_claim(cloud: WorkerCloudClient, config, claim: InferenceJobClaim, code: InferenceErrorCode, message: str) -> None:
@@ -163,8 +170,8 @@ async def run(args: argparse.Namespace) -> int:
                 problems.append("batch not authorized")
             if args.case_id not in batch.case_ids:
                 problems.append("case_id not in batch")
-            if batch.eval_mode.value != "raw_model":
-                problems.append("eval_mode not raw_model")
+            if batch.eval_mode.value != args.mode:
+                problems.append(f"eval_mode not {args.mode}")
             if batch.model_id != KNOWN_MODEL_ID:
                 problems.append("model_id mismatch")
             params = batch.execution_parameters or {}
@@ -225,6 +232,8 @@ async def run(args: argparse.Namespace) -> int:
         if claim is None:
             _emit("claim", {"status": "NO_JOB_AVAILABLE", "batch_id": args.batch_id})
             return 1
+        system_messages = [m for m in claim.payload.messages if m.get("role") == "system" and (m.get("content") or "").strip()]
+        user_messages = [m for m in claim.payload.messages if m.get("role") == "user"]
         _emit("claim", {
             "status": "CLAIMED",
             "job_id": str(claim.id),
@@ -241,13 +250,30 @@ async def run(args: argparse.Namespace) -> int:
             "max_tokens": claim.payload.max_tokens,
             "execution_timeout_seconds": claim.payload.execution_timeout_seconds,
             "queue_ttl_seconds": claim.payload.queue_ttl_seconds,
+            "character_card_id": claim.payload.character_card_id,
+            "message_count": len(claim.payload.messages),
+            "system_context_present": bool(system_messages),
+            "system_context_chars": sum(len(m.get("content") or "") for m in system_messages),
+            "system_context_sha256": hashlib.sha256("\n".join(m.get("content") or "" for m in system_messages).encode("utf-8")).hexdigest()[:16] if system_messages else None,
+            "user_message": user_messages[-1].get("content") if user_messages else None,
         })
 
         # 5. Validate claimed job identity before any inference.
         expected_eval_run_id = batch.eval_run_id if batch is not None else KNOWN_EVAL_RUN_ID
         expected_model_id = batch.model_id if batch is not None else KNOWN_MODEL_ID
+        expected_character_card_id = None
+        if args.mode == "full_dialogue":
+            expected_character_card_id = (batch.execution_parameters or {}).get("character_card_id") if batch is not None else KNOWN_CARD_ID
         try:
-            _validate_claim(claim, config, args.batch_id, expected_eval_run_id, expected_model_id, args.case_id)
+            _validate_claim(
+                claim, config, args.batch_id, expected_eval_run_id, expected_model_id, args.case_id,
+                args.mode, expected_character_card_id,
+            )
+        except FullDialogueContextMissing as exc:
+            await _fail_claim(cloud_worker, config, claim, InferenceErrorCode.INVALID_RESULT, str(exc))
+            _emit("claim_validate", {"status": "FULL_DIALOGUE_CONTEXT_MISSING", "detail": str(exc)})
+            _emit("final", {"result": "BLOCKED_FULL_DIALOGUE_CONTEXT_MISSING", "job_id": str(claim.id), "batch_id": args.batch_id})
+            return 3
         except ScopedEvalAbort as exc:
             await _fail_claim(cloud_worker, config, claim, InferenceErrorCode.MODEL_MISMATCH, str(exc))
             _emit("claim_validate", {"status": "MISMATCH", "detail": str(exc)})
@@ -321,7 +347,16 @@ async def run(args: argparse.Namespace) -> int:
         await cloud.aclose()
 
 
-def _validate_claim(claim: InferenceJobClaim, config, batch_id: str, eval_run_id: str, model_id: str, case_id: str) -> None:
+def _validate_claim(
+    claim: InferenceJobClaim,
+    config,
+    batch_id: str,
+    eval_run_id: str,
+    model_id: str,
+    case_id: str,
+    mode: str = "raw_model",
+    expected_character_card_id: str | None = None,
+) -> None:
     if claim.worker_id != config.worker_id:
         raise ScopedEvalAbort("claim worker_id mismatch")
     if claim.batch_id and claim.batch_id != batch_id:
@@ -332,8 +367,17 @@ def _validate_claim(claim: InferenceJobClaim, config, batch_id: str, eval_run_id
         raise ScopedEvalAbort("claim eval_run_id mismatch")
     if claim.payload.eval_case_id != case_id:
         raise ScopedEvalAbort("claim eval_case_id mismatch")
-    if claim.payload.evaluation_mode != "raw_model":
-        raise ScopedEvalAbort("claim evaluation_mode mismatch")
+    if claim.payload.evaluation_mode != mode:
+        raise ScopedEvalAbort(f"claim evaluation_mode mismatch (expected {mode}, got {claim.payload.evaluation_mode})")
+    if mode == "full_dialogue":
+        if not claim.payload.character_card_id:
+            raise FullDialogueContextMissing("full_dialogue claim missing character_card_id")
+        if expected_character_card_id and claim.payload.character_card_id != expected_character_card_id:
+            raise ScopedEvalAbort(
+                f"claim character_card_id mismatch (expected {expected_character_card_id}, got {claim.payload.character_card_id})"
+            )
+        if not any(m.get("role") == "system" and (m.get("content") or "").strip() for m in claim.payload.messages):
+            raise FullDialogueContextMissing("full_dialogue claim missing system character context")
     if claim.payload.requested_model and claim.payload.requested_model != model_id:
         raise ScopedEvalAbort("claim requested_model mismatch")
     if claim.model_alias and claim.model_alias != config.local_model_alias:

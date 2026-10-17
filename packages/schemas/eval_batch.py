@@ -10,6 +10,11 @@ from packages.schemas.worker import WorkerIdentifier
 
 class EvalType(str, Enum):
     ROLE_CONSISTENCY = "role_consistency"
+    DAILY_DIALOGUE = "daily_dialogue"
+    GROUP_CHAT = "group_chat"
+    MULTI_TURN_CONTEXT = "multi_turn_context"
+    INSTRUCTION_FOLLOWING = "instruction_following"
+    UNCERTAINTY_HANDLING = "uncertainty_handling"
     QQ_PRIVATE_CHAT = "qq_private_chat"
     QQ_GROUP_CHAT = "qq_group_chat"
     FIXED_QA = "fixed_qa"

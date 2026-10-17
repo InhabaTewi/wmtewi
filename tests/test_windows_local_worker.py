@@ -28,6 +28,11 @@ from apps.local_model_worker.runtime import (
 from packages.schemas.inference import InferenceJobClaim, InferenceJobPayload
 from packages.schemas.worker import WorkerStatus
 from scripts.windows_worker import _parser, _run
+from scripts.windows_scoped_eval import (
+    FullDialogueContextMissing,
+    ScopedEvalAbort,
+    _validate_claim,
+)
 
 
 def make_config(tmp_path: Path, **overrides) -> WorkerConfig:
@@ -84,6 +89,27 @@ def claim_payload(worker_id: str = "test-worker") -> dict:
         "model_alias": "inaba-local-qwen",
         "model_version_requirement": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
     }
+
+
+def full_dialogue_claim_payload(worker_id: str = "test-worker") -> dict:
+    base = claim_payload(worker_id)
+    base["payload"].update(
+        {
+            "messages": [
+                {"role": "system", "content": "你是因幡未梦，一位温柔可靠的角色。"},
+                {"role": "user", "content": "请问你是谁？"},
+            ],
+            "evaluation_mode": "full_dialogue",
+            "character_card_id": "card-7a2aa71e024b",
+            "eval_run_id": "545d7231-6772-46ce-be67-4c6163ca200c",
+            "eval_case_id": "c03",
+            "requested_model": "Qwen/Qwen3.5-9B",
+            "max_tokens": 512,
+            "execution_timeout_seconds": 150,
+            "queue_ttl_seconds": 1800,
+        }
+    )
+    return base
 
 
 def inference_info_payload(status: str = "SUCCEEDED") -> dict:
@@ -757,3 +783,74 @@ def test_env_example_has_only_safe_template_values() -> None:
     assert "INABA_LOCAL_INFERENCE_BASE_URL=http://127.0.0.1:18081/v1" in contents
     assert "CHANGE_ME" in contents
     assert "Authorization: Bearer " not in contents
+
+
+FULL_DIALOGUE_EVAL_RUN_ID = "545d7231-6772-46ce-be67-4c6163ca200c"
+FULL_DIALOGUE_CARD_ID = "card-7a2aa71e024b"
+
+
+def test_validate_claim_raw_model_ok(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    payload = claim_payload()
+    payload["payload"].update(
+        {
+            "evaluation_mode": "raw_model",
+            "eval_run_id": "263f4a26-4f09-4c91-8826-26306fede432",
+            "eval_case_id": "c09",
+        }
+    )
+    claim = InferenceJobClaim.model_validate(payload)
+    _validate_claim(claim, config, "batch-x", "263f4a26-4f09-4c91-8826-26306fede432", "Qwen/Qwen3.5-9B", "c09", "raw_model")
+
+
+def test_validate_claim_full_dialogue_ok(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    claim = InferenceJobClaim.model_validate(full_dialogue_claim_payload())
+    _validate_claim(
+        claim, config, "batch-a333ea3f9244", FULL_DIALOGUE_EVAL_RUN_ID, "Qwen/Qwen3.5-9B", "c03",
+        "full_dialogue", FULL_DIALOGUE_CARD_ID,
+    )
+
+
+def test_validate_claim_full_dialogue_bare_question_blocked(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    payload = full_dialogue_claim_payload()
+    payload["payload"]["messages"] = [{"role": "user", "content": "请问你是谁？"}]
+    claim = InferenceJobClaim.model_validate(payload)
+    with pytest.raises(FullDialogueContextMissing):
+        _validate_claim(
+            claim, config, "batch-a333ea3f9244", FULL_DIALOGUE_EVAL_RUN_ID, "Qwen/Qwen3.5-9B", "c03",
+            "full_dialogue", FULL_DIALOGUE_CARD_ID,
+        )
+
+
+def test_validate_claim_full_dialogue_missing_card_blocked(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    payload = full_dialogue_claim_payload()
+    payload["payload"]["character_card_id"] = None
+    claim = InferenceJobClaim.model_validate(payload)
+    with pytest.raises(FullDialogueContextMissing):
+        _validate_claim(
+            claim, config, "batch-a333ea3f9244", FULL_DIALOGUE_EVAL_RUN_ID, "Qwen/Qwen3.5-9B", "c03",
+            "full_dialogue", FULL_DIALOGUE_CARD_ID,
+        )
+
+
+def test_validate_claim_full_dialogue_wrong_card_aborts(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    claim = InferenceJobClaim.model_validate(full_dialogue_claim_payload())
+    with pytest.raises(ScopedEvalAbort):
+        _validate_claim(
+            claim, config, "batch-a333ea3f9244", FULL_DIALOGUE_EVAL_RUN_ID, "Qwen/Qwen3.5-9B", "c03",
+            "full_dialogue", "card-000000000000",
+        )
+
+
+def test_validate_claim_full_dialogue_wrong_mode_aborts(tmp_path: Path) -> None:
+    config = make_config(tmp_path)
+    claim = InferenceJobClaim.model_validate(full_dialogue_claim_payload())
+    with pytest.raises(ScopedEvalAbort):
+        _validate_claim(
+            claim, config, "batch-a333ea3f9244", FULL_DIALOGUE_EVAL_RUN_ID, "Qwen/Qwen3.5-9B", "c03",
+            "raw_model",
+        )
