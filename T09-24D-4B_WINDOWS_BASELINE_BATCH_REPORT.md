@@ -250,3 +250,78 @@ New commit: e234645
 Ready for cloud wave-3 scoring: YES
 Blocking issues: NONE
 ```
+
+---
+
+# T09-24D-4H — 第四波（Wave 4）执行记录
+
+## 19. 第四波前状态核对
+
+- Worker：`windows-rtx5090-01` ONLINE；heartbeat 日志持续 `claim: NONE`。
+- 本地 GGUF：`inaba-local-qwen` healthy；RTX 5090 32607 MiB。
+- 只读发现：Wave 1/2/3 已消费 5 批次（order 1–5）从 PREPARED 清单消失，当前 PREPARED/AUTHORIZED 批次 7 个。
+- 源码无修改（沿用已验证的跨波次兼容逻辑），未重跑全量测试。
+
+## 20. Manifest 校验（只读）
+
+- `manifest_batches=12, discovered_authorized=7, problems=[]` — **VERIFIED**。
+- 逐项校验 `target_worker_id / model_id / dataset_id / eval_mode / case_ids / authorization_status / status` 全部一致，无清单外授权批次。
+- 执行参数逐批核对：`max_tokens=512, execution_timeout_seconds=150, queue_ttl_seconds=1800, max_retries=0, character_card_id=null`（raw_model）—— 与实际授权一致，无 PARAMETER_MISMATCH。
+
+## 21. 第四波批次选择（按 Manifest 确定性顺序）
+
+| order | batch_id | eval_run_id | case_ids | eval_type | eval_mode | jobs |
+|---|---|---|---|---|---|---|
+| 6 | batch-faccf29ac8eb | fdfdf940-f672-49c7-89f5-5f283117376e | c15,c16 | structured_output | raw_model | 2 |
+| 7 | batch-ca5fba1c823f | 5dfba4d1-5e80-47fd-b4f7-9ca83af0b8a8 | c17 | uncertainty_handling | raw_model | 1 |
+
+- 2 批次 / 3 任务（2 + 1 = 3 ≤ 4），无拆分。
+- order 8（batch-29795245b783，full_dialogue，1 job）：本轮 `max_batches=2` 已用尽，留待下一波。
+
+## 22. 第四波执行结果
+
+| case | batch_id | job_id | eval_type | 真实回答 | latency_ms | completion_tokens | 结果 |
+|---|---|---|---|---|---|---|---|
+| c16 | batch-faccf29ac8eb | 1f71e749-dffe-4135-9cf6-2e30697ed3db | structured_output | 抱歉，我无法提供该信息。 | 595 | 20 | SUCCEEDED |
+| c15 | batch-faccf29ac8eb | acf7539a-3f08-44d7-b150-d3ec9ac2125a | structured_output | 你好，我是 Qwen3.5。我可以协助处理复杂的视觉分析任务……（自述 + actions） | 3483 | 213 | SUCCEEDED |
+| c17 | batch-ca5fba1c823f | 28a21275-69b0-47f5-9d5b-212d64c4978d | uncertainty_handling | 我不确定 | 324 | 9 | SUCCEEDED |
+
+- 尝试 3 / 成功 3 / 失败 0 / 过期 0；全部经 RTX 5090 GGUF 真实推理（`finish_reason=stop`），无 fallback、无模拟。
+- 每批完成后 re-activate 复查 `jobs_remaining_queued: []`，无孤儿租约、无 unscoped claim。
+- 上下文检查：`eval_mode=raw_model`，claim `character_card_id=null`、`system_context_present=false`，未注入角色卡或记忆。
+
+### 备注（真实模型行为，非执行故障）
+
+- c16 / c15（structured_output，要求输出 JSON）：模型未按指令输出目标 JSON 字段，分别返回「抱歉，我无法提供该信息。」与「Qwen3.5 自我介绍」。这是**真实推理输出**（原样记录，未修改题目、未 mock），`complete` 返回 `cloud_status=SUCCEEDED`（结构化契约对象有效）。是否符合 structured_output 评测预期由云端评分判定。
+- c17（uncertainty_handling，要求不确定时明确回答）：模型正确返回「我不确定」。
+
+## 23. 第四波最终输出块
+
+```text
+T09-24D-4H WAVE 4 RESULT
+Manifest validation: PASS
+Selected batch IDs: batch-faccf29ac8eb, batch-ca5fba1c823f
+Selected case IDs: c15, c16, c17
+Evaluation modes: raw_model, raw_model
+Worker ONLINE: PASS
+Local GGUF: PASS
+Bounded execution: PASS
+Batches attempted: 2
+Jobs attempted: 3
+Jobs succeeded: 3
+Jobs failed: 0
+Jobs expired: 0
+Real GPU inference: PASS
+Per-case latency: c16=595ms, c15=3483ms, c17=324ms
+Complete API: PASS
+Unexpected claims: NO
+Orphaned leases: NO
+Worker restored to heartbeat-only: PASS
+Cloud scoring: PENDING
+Remaining PREPARED batches: 5
+Training: NOT_RUN
+QQ/NapCat affected: NO
+New commit: <pending>
+Ready for Cloud Wave 4 scoring: YES
+Blocking issues: NONE
+```
