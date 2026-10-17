@@ -301,7 +301,7 @@ async def run_one_job(cloud_worker: WorkerCloudClient, config, inference: LocalI
     }
 
 
-async def run_batch(cloud_worker: WorkerCloudClient, config, inference: LocalInferenceClient, batch: EvalBatchRead, remaining_jobs: int) -> dict:
+async def run_batch(cloud: WorkerCloudClient, cloud_worker: WorkerCloudClient, config, inference: LocalInferenceClient, batch: EvalBatchRead, remaining_jobs: int) -> dict:
     """Activate one batch and run all of its actionable jobs (bounded)."""
     _emit("batch", {"status": "START", "batch_id": batch.batch_id, "eval_type": batch.eval_type.value, "eval_mode": batch.eval_mode.value, "case_ids": batch.case_ids, "max_jobs": batch.max_jobs})
 
@@ -438,7 +438,7 @@ async def run(args: argparse.Namespace) -> int:
                 _emit("batch", {"status": "DEFER_WHOLE_BATCH", "batch_id": batch.batch_id, "max_jobs": batch.max_jobs, "remaining_jobs": remaining_jobs})
                 break
 
-            batch_result = await run_batch(cloud_worker, config, inference, batch, remaining_jobs)
+            batch_result = await run_batch(cloud, cloud_worker, config, inference, batch, remaining_jobs)
             attempted_batches.append(batch.batch_id)
             for r in batch_result["results"]:
                 st = r.get("status")
