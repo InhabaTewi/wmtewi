@@ -101,3 +101,83 @@ Blocking issues: NONE
 
 - 数据集 SHA256 无法由 worker 侧直接核验：`GET /admin/local-model/datasets/{id}` 对 worker 服务令牌返回 401（admin-only）。清单中 `dataset_sha256_verified` 保持 `false`，待云端评分阶段核验。
 - 首波仅覆盖 raw_model 用例；full_dialogue 用例（order 8–12）留待后续波次，届时将由 `_validate_claim` 强制校验角色卡 `character_card_id` 与 system 上下文存在性。
+
+---
+
+# T09-24D-4D — 第二波（Wave 2）执行记录
+
+## 9. 第二波前状态核对
+
+- Worker：`windows-rtx5090-01` ONLINE；heartbeat 日志 `claim: NONE`（后台心跳 worker 持续运行，未被本执行器接管）。
+- 本地 GGUF：`inaba-local-qwen` healthy（`['inaba-local-qwen']`）。
+- GPU：NVIDIA GeForce RTX 5090，32607 MiB，驱动 581.29。
+- 只读发现：wave-1 两个批次（c01/c06）已从 PREPARED 清单消失（已执行 + 云端评分归集完成），当前 PREPARED/AUTHORIZED 批次 10 个。
+- 执行器版本：`windows_batch_eval.py`（复用已验证版本），执行前做了一处**最小修复**（见 §10）。
+
+## 10. 执行器最小修复（跨波次断点恢复）
+
+- 修复前，`verify_manifest_vs_discovery` 与运行循环对「已消费批次」（wave-1 完成后从 PREPARED 清单消失）会误判为 `not in live discovery` 并触发 `KeyError`/阻断。
+- 修复后：清单中「不在 live discovery」的批次视为**已消费**，跳过不报错；运行循环用 `discovered.get(...)` 安全跳过 `None`。
+- 校验仍保留白名单保护：任何「不在清单中的已授权批次」仍会触发阻断。
+- 修复后 `import` 通过，`tests/test_windows_local_worker.py` 43 passed。
+
+## 11. 第二波批次选择（按 Manifest 顺序）
+
+| order | batch_id | eval_run_id | case_ids | eval_type | eval_mode | jobs |
+|---|---|---|---|---|---|---|
+| 3 | batch-ecce683f075f | 0c9c2063-2f77-4aed-946f-02adea167cb8 | c07 | multi_turn_context | raw_model | 1 |
+| 4 | batch-f7b55757fcfa | c64ae913-3a68-45ad-9333-b1d061d0ee2b | c09,c10,c11 | instruction_following | raw_model | 3 |
+
+- 合计 **2 批次 / 4 任务**，未超本轮上限（2 批次 / 4 任务）。
+- 排除项：wave-1 批次（c01/c06）、旧 c09/c03 测试批次（非 baseline Manifest）、终态旧批次、非 baseline 批次均不在本轮选择内。
+- dry-run（只读，未 activate/claim）确认白名单与任务上限后执行。
+
+## 12. 第二波执行结果
+
+| case | batch_id | job_id | eval_type | latency_ms | 结果 |
+|---|---|---|---|---|---|
+| c07 | batch-ecce683f075f | eab6d5d7-cfb0-4d7e-b939-ce6d68a341a2 | multi_turn_context | 676 | SUCCEEDED |
+| c09 | batch-f7b55757fcfa | a128f81a-4af5-4196-bd9e-15409d38875b | instruction_following | 1454 | SUCCEEDED |
+| c11 | batch-f7b55757fcfa | d95c1ee3-0183-44c7-a532-cdc7e41f664f | instruction_following | 1836 | SUCCEEDED |
+| c10 | batch-f7b55757fcfa | f779d13c-c7f2-499d-ac81-4efdfb520859 | instruction_following | 1084 | SUCCEEDED |
+
+- 尝试 4 / 成功 4 / 失败 0 / 过期 0。
+- 全部经 RTX 5090 GGUF 真实推理，`cloud_status=SUCCEEDED`，无 fallback、无模拟。
+- 每批完成后 re-activate 复查 `jobs_remaining_queued: []`，无孤儿租约、无 unscoped claim。
+
+### 每条案例真实回答（structured_output）
+
+- **c07**（多轮上下文，问「用户最喜欢什么颜色？」）：`{"speech": "用户说他最喜欢的颜色是蓝色。", "emotion": "neutral"}`
+- **c09**（只用一个词回答：地球的天然卫星）：`{"speech": "月球", "actions": [], "memory_candidates": [{"type": "state_change", "content": "用户询问地球天然卫星的名称。", "scope": "session"}]}`
+- **c11**（按第一步/第二步/第三步说明如何泡茶）：`{"speech": "第一步，准备合适的茶具（如盖碗或茶杯）并注入热水进行温杯，以提升器皿温度并清洁卫生；第二步，取适量茶叶投入杯中，再次注入刚烧开的沸水，并根据茶叶种类调整注水方式（如高冲或低斟）以激发茶香；第三步，静置浸泡约 3 至 5 分钟（具体时间依个人口味而定），待茶汤颜色呈现金黄或红亮时，即可滤去茶渣或摇匀后享用。"}`
+- **c10**（20 字内说明光合作用）：`{"speech": "植物利用光能将二氧化碳和水转化为有机物。"}`
+
+## 13. 第二波最终输出块
+
+```text
+T09-24D-4D WAVE 2 RESULT
+Manifest validation: PASS
+Selected batch IDs: batch-ecce683f075f, batch-f7b55757fcfa
+Selected case IDs: c07, c09, c10, c11
+Worker ONLINE: PASS
+Local GGUF: PASS
+Bounded execution: PASS
+Batches attempted: 2
+Jobs attempted: 4
+Jobs succeeded: 4
+Jobs failed: 0
+Jobs expired: 0
+Real GPU inference: PASS
+Per-case latency: c07=676ms, c09=1454ms, c11=1836ms, c10=1084ms
+Complete API: PASS
+Unexpected claims: NO
+Orphaned leases: NO
+Worker restored to heartbeat-only: PASS
+Cloud scoring: PENDING
+Remaining prepared batches: 8
+Training: NOT_RUN
+QQ/NapCat affected: NO
+New commit: <pending>
+Ready for cloud wave-2 scoring: YES
+Blocking issues: NONE
+```

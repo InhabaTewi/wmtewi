@@ -163,7 +163,9 @@ def verify_manifest_vs_discovery(manifest: dict, discovered: dict[str, EvalBatch
     for entry in manifest["batches"]:
         batch = discovered.get(entry["batch_id"])
         if batch is None:
-            problems.append(f"{entry['batch_id']}: not in live discovery")
+            # A manifest batch absent from live discovery has already been
+            # consumed (executed + scored) and dropped out of the PREPARED
+            # listing. This is expected across waves, not a verification failure.
             continue
         if batch.target_worker_id != config.worker_id:
             problems.append(f"{entry['batch_id']}: target_worker_id mismatch")
@@ -395,7 +397,17 @@ async def run(args: argparse.Namespace) -> int:
         if args.dry_run:
             plan = []
             for e in entries:
-                batch = discovered[e["batch_id"]]
+                batch = discovered.get(e["batch_id"])
+                if batch is None:
+                    plan.append({
+                        "batch_id": e["batch_id"],
+                        "case_ids": e["case_ids"],
+                        "eval_type": e["eval_type"],
+                        "eval_mode": e["eval_mode"],
+                        "max_jobs": e["max_jobs"],
+                        "already_completed": True,
+                    })
+                    continue
                 plan.append({
                     "batch_id": batch.batch_id,
                     "case_ids": batch.case_ids,
@@ -427,9 +439,9 @@ async def run(args: argparse.Namespace) -> int:
             if remaining_batches <= 0 or remaining_jobs <= 0:
                 _emit("wave", {"status": "LIMITS_REACHED"})
                 break
-            batch = discovered[e["batch_id"]]
-            if batch.batch_id in completed_batches:
-                _emit("batch", {"status": "SKIP_ALREADY_COMPLETED", "batch_id": batch.batch_id})
+            batch = discovered.get(e["batch_id"])
+            if batch is None or batch.batch_id in completed_batches:
+                _emit("batch", {"status": "SKIP_ALREADY_COMPLETED", "batch_id": e["batch_id"]})
                 continue
             if batch.status == "running" or batch.status == "completed":
                 _emit("batch", {"status": "SKIP_STATUS", "batch_id": batch.batch_id, "cloud_status": batch.status})
