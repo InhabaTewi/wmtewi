@@ -413,7 +413,7 @@ Remaining PREPARED batches: 3
 Training: NOT_RUN
 QQ/NapCat affected: NO
 Vision/Agent/ComputerUse: NOT_STARTED
-New commit: <wave-5 commit>
+New commit: 208f452
 Ready for Cloud Wave 5 scoring: YES
 Blocking issues: NONE
 ```
