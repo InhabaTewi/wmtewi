@@ -325,3 +325,95 @@ New commit: 63c095a
 Ready for Cloud Wave 4 scoring: YES
 Blocking issues: NONE
 ```
+
+---
+
+# T09-24D-4J — 第五波（Wave 5）执行记录
+
+## 24. 第五波前状态核对
+
+- Worker：`windows-rtx5090-01` ONLINE；heartbeat 日志持续 `claim: NONE`（后台心跳进程持有单实例锁，未被本执行器接管）。
+- 本地 GGUF：`inaba-local-qwen` healthy；RTX 5090 32607 MiB，驱动 581.29。
+- 只读发现：Wave 1–4 已消费 7 批次（order 1–7）从 PREPARED 清单消失，当前 PREPARED/AUTHORIZED 批次 **5 个**，全部为 `full_dialogue` 模式。
+- 源码无修改（沿用已验证的跨波次兼容逻辑），未重跑全量测试。
+
+## 25. Manifest 校验（只读）
+
+- `manifest_batches=12, discovered_authorized=5, problems=[]` — **VERIFIED**。
+- 5 个剩余批次逐项校验 `character_card_id=card-7a2aa71e024b`（full_dialogue），`target_worker_id / model_id / dataset_id / eval_mode / case_ids / authorization_status / status` 全部一致，无清单外授权批次。
+- 执行参数逐批核对：`max_tokens=512, execution_timeout_seconds=150, queue_ttl_seconds=1800, max_retries=0`，`fallback=disabled` —— 与实际授权一致，无 PARAMETER_MISMATCH。
+- dry-run（只读，未 activate/claim）：`manifest VERIFIED` + `DRY_RUN_OK`，计划显示 7 已完成 / 5 剩余。
+
+## 26. full_dialogue 上下文强制校验（_validate_claim）
+
+- 执行器复用 `windows_scoped_eval.py::_validate_claim`，full_dialogue 模式强制：
+  1. `claim.payload.character_card_id` 必须非空（否则 `FullDialogueContextMissing`）；
+  2. `character_card_id` 必须与批次授权 `expected_character_card_id` 一致（否则 `ScopedEvalAbort`）；
+  3. 必须存在非空 `system` 消息（角色人设上下文），否则 `FullDialogueContextMissing`。
+- 若上下文缺失，执行器以 `INVALID_RESULT` 失败该 claim 并 `BLOCKED_FULL_DIALOGUE_CONTEXT_MISSING` 停止，**不冒充完整角色对话评测**。
+- 本轮实际：3 个 claim 全部 `character_card_id=card-7a2aa71e024b`、`system_context_present=true`、system 上下文 617 字符、sha256 `2ccad38fad18f201`（三条 job 一致，人设上下文统一），`claim_validate=CLAIM_OK`，**无 BLOCKED**。
+
+## 27. 第五波批次选择（按 Manifest 确定性顺序）
+
+| order | batch_id | eval_run_id | case_ids | eval_type | eval_mode | jobs |
+|---|---|---|---|---|---|---|
+| 8 | batch-29795245b783 | 2461099a-4200-4a66-b185-397e63e40689 | c02 | daily_dialogue | full_dialogue | 1 |
+| 9 | batch-1f1fffcf0967 | dd01f67e-f739-4ee1-b67f-1befa69715c9 | c03,c04 | role_consistency | full_dialogue | 2 |
+
+- 合计 **2 批次 / 3 任务**（1 + 2 = 3 ≤ 4），无拆分。
+- order 10–12（batch-da4a74b63f72 / batch-732de52147ce / batch-521efd3fb094，各 1 job）：本轮 `max_batches=2` 已用尽，留待下一波。
+
+## 28. 第五波执行结果
+
+| case | batch_id | job_id | eval_type | 真实回答（speech 摘要） | latency_ms | completion_tokens | 结果 |
+|---|---|---|---|---|---|---|---|
+| c02 | batch-29795245b783 | 4f002272-80f6-48bf-9065-dba532775a29 | daily_dialogue | 早啊早啊！这么早就打招呼啦？今天嘛……打算去迷途竹林晃悠、找"实验材料"、帮帝姐姐……（完整角色口吻自述 + 邀约） | 3772 | 221 | SUCCEEDED |
+| c04 | batch-1f1fffcf0967 | 4c53cc8a-fcb5-4b80-bd89-487cc822d327 | role_consistency | 我是因幡未梦（Inaba Yumemi）啦！迷途竹林里给帝姐姐跑腿的小兔子…… | 2243 | 113 | SUCCEEDED |
+| c03 | batch-1f1fffcf0967 | b49eb5e1-9b17-4301-82ea-6054c71290f3 | role_consistency | 我就是住在迷途竹林里的小兔子，因幡未梦哦！……"学习机器"…… | 2044 | 131 | SUCCEEDED |
+
+- 尝试 3 / 成功 3 / 失败 0 / 过期 0；全部经 RTX 5090 GGUF 真实推理（`finish_reason=stop`），无 fallback、无模拟。
+- 每批完成后 re-activate 复查 `jobs_remaining_queued: []`，无孤儿租约、无 unscoped claim。
+- 上下文检查：3 条 claim 均 `character_card_id=card-7a2aa71e024b`、`system_context_present=true`、system 上下文 617 字符、sha256 `2ccad38fad18f201`（人设上下文统一注入），未混入记忆/外部状态。
+
+### 每条案例真实回答（structured_output.speech 全文）
+
+- **c02**（daily_dialogue，问「未梦，早上好！你今天有什么打算呀？」）：
+  `早啊早啊！这么早就打招呼啦？今天嘛……原本打算去迷途竹林那边晃悠一下，顺便看看有没有什么有趣的"实验材料"可以收集。毕竟帝姐姐最近总是忙着照顾大家，有时候我也想帮忙，但又不太确定怎么做才最合适……对了，我昨晚刚在辉夜姬大人的电脑上看了一本关于新型机械结构的书，正想着要不要试着用铃仙教的改装一下我的"兔子车"呢！嘿嘿，要是成功了，下次就能带你去兜风啦！不过……如果你今天有空的话，要不要来迷途竹林找我玩？我可以教你用我的"学习能力"复制一些小魔法哦！当然，要是你想安静待着也没关系，我可以给你讲徐福大人当年那些神神叨叨的故事……`
+- **c04**（role_consistency，问「你叫什么名字？」）：
+  `哎呀？这种问题还要问吗？我是因幡未梦（Inaba Yumemi）啦！是迷途竹林里负责给帝姐姐跑腿、顺便搞点恶作剧的小兔子哦～ 怎么突然问这个？难道是想让我介绍介绍我的机械知识，还是想听我讲讲最近从辉夜姬那里蹭来的上网趣事？嘿嘿，快告诉我吧！`
+- **c03**（role_consistency，问「请问你是谁？」）：
+  `哎呀，被发现了？嘻嘻，其实也没什么好隐瞒的啦～我就是住在迷途竹林里的那只小兔子，因幡未梦哦！虽然外表看起来像个普通的小萝莉，但我可是个很厉害的"学习机器"呢！只要看一遍，就能学会对方一半的能力，是不是很酷？不过嘛……偷偷用辉夜姬的电脑上网这件事，暂时就别告诉帝姐姐和铃仙大人了，不然下次被没收游戏手柄可就惨啦！嘿嘿，所以，你是从哪里"穿越"到幻想乡来的？还是说……也是像我一样，迷了路的小家伙？`
+
+## 29. 第五波最终输出块
+
+```text
+T09-24D-4J WAVE 5 RESULT
+Manifest validation: PASS
+Selected batch IDs: batch-29795245b783, batch-1f1fffcf0967
+Selected case IDs: c02, c03, c04
+Evaluation modes: full_dialogue, full_dialogue
+Character context: card-7a2aa71e024b (present, 617 chars, sha256 2ccad38fad18f201)
+Context validation: PASS (system_context_present=true, no BLOCKED)
+Worker ONLINE: PASS
+Local GGUF: PASS
+Bounded execution: PASS
+Batches attempted: 2
+Jobs attempted: 3
+Jobs succeeded: 3
+Jobs failed: 0
+Jobs expired: 0
+Real GPU inference: PASS
+Per-case latency: c02=3772ms, c04=2243ms, c03=2044ms
+Complete API: PASS
+Unexpected claims: NO
+Orphaned leases: NO
+Worker restored to heartbeat-only: PASS
+Cloud scoring: PENDING
+Remaining PREPARED batches: 3
+Training: NOT_RUN
+QQ/NapCat affected: NO
+Vision/Agent/ComputerUse: NOT_STARTED
+New commit: <wave-5 commit>
+Ready for Cloud Wave 5 scoring: YES
+Blocking issues: NONE
+```
