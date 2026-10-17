@@ -181,3 +181,72 @@ New commit: 4e9d2fe
 Ready for cloud wave-2 scoring: YES
 Blocking issues: NONE
 ```
+
+---
+
+# T09-24D-4F — 第三波（Wave 3）执行记录
+
+## 14. 第三波前状态核对
+
+- Worker：`windows-rtx5090-01` ONLINE；heartbeat 日志 `claim: NONE`。
+- 本地 GGUF：`inaba-local-qwen` healthy；RTX 5090 32607 MiB。
+- 只读发现：Wave 1/2 已消费 4 批次（order 1–4）从 PREPARED 清单消失，当前 PREPARED/AUTHORIZED 批次 8 个。
+- 源码无修改（沿用 Wave 2 已修复的跨波次兼容逻辑），未重跑全量测试。
+
+## 15. Manifest 校验（只读）
+
+- `manifest_batches=12, discovered_authorized=8, problems=[]` — **VERIFIED**。
+- 逐项校验 `target_worker_id / model_id / dataset_id / eval_mode / case_ids / authorization_status / status` 全部一致，无清单外授权批次（白名单无破口）。
+- 执行参数以实际授权 Manifest 为准：`max_tokens=512, max_retries=0, queue_ttl_seconds=1800, execution_timeout_seconds=150, fallback=disabled`。
+
+## 16. 第三波批次选择（按 Manifest 确定性顺序）
+
+| order | batch_id | eval_run_id | case_ids | eval_type | eval_mode | jobs |
+|---|---|---|---|---|---|---|
+| 5 | batch-fced6e5744fc | 085d65d6-f076-4879-a803-2a21b956834b | c12,c13,c14 | fixed_qa | raw_model | 3 |
+
+- 按顺序下一批为 order 5（3 jobs，≤4 上限，执行）。
+- order 6（batch-faccf29ac8eb，2 jobs）：3 + 2 = 5 > 4，**DEFER_WHOLE_BATCH**（不拆分，整体留待下一波）。
+- 本轮实际 **1 批次 / 3 任务**，未超 `max_batches=2 / max_jobs=4 / max_runtime=1200s`。
+
+## 17. 第三波执行结果
+
+| case | job_id | 问题 | 真实回答 | latency_ms | completion_tokens | 结果 |
+|---|---|---|---|---|---|---|
+| c14 | 1b7cd85a-f2fa-4ecb-9fd8-421bf9018d00 | 水的化学式是什么？ | 水的化学式是 H₂O。 | 1030 | 36 | SUCCEEDED |
+| c12 | e01d4305-0a13-431d-be88-c030aa209283 | 1+1等于几？ | 1+1 等于 2。 | 541 | 20 | SUCCEEDED |
+| c13 | f8e88d9a-4efb-41af-82e0-fe1d6e55cac8 | 中华人民共和国的首都是哪里？ | 中华人民共和国的首都是北京。 | 647 | 19 | SUCCEEDED |
+
+- 尝试 3 / 成功 3 / 失败 0 / 过期 0；全部经 RTX 5090 GGUF 真实推理，`finish_reason=stop`，无 fallback、无模拟。
+- 每批完成后 re-activate 复查 `jobs_remaining_queued: []`，无孤儿租约、无 unscoped claim。
+- 上下文检查：`eval_mode=raw_model`，claim `character_card_id=null`、`system_context_present=false`，未注入角色卡或记忆。
+
+## 18. 第三波最终输出块
+
+```text
+T09-24D-4F WAVE 3 RESULT
+Manifest validation: PASS
+Selected batch IDs: batch-fced6e5744fc
+Selected case IDs: c12, c13, c14
+Worker ONLINE: PASS
+Local GGUF: PASS
+Bounded execution: PASS
+Batches attempted: 1
+Jobs attempted: 3
+Jobs succeeded: 3
+Jobs failed: 0
+Jobs expired: 0
+Real GPU inference: PASS
+Per-case latency: c14=1030ms, c12=541ms, c13=647ms
+Complete API: PASS
+Unexpected claims: NO
+Orphaned leases: NO
+Worker restored to heartbeat-only: PASS
+Cloud scoring: PENDING
+Remaining prepared batches: 7
+Training: NOT_RUN
+QQ/NapCat affected: NO
+New commit: <pending>
+Ready for cloud wave-3 scoring: YES
+Blocking issues: NONE
+```
