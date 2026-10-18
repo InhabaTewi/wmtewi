@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 import socket
 import subprocess
@@ -12,6 +13,12 @@ import httpx
 
 from apps.local_model_worker.client import CloudWorkerError, WorkerCloudClient
 from apps.local_model_worker.config import WorkerConfig
+from apps.local_model_worker.worker_capabilities import (
+    DEFAULT_CAPABILITY_STATE_PATH,
+    capabilities_to_enums,
+    resolve_capabilities,
+)
+from apps.gpu_worker.worker_token import WorkerTokenStore
 from packages.schemas.inference import (
     InferenceErrorCode,
     InferenceJobClaim,
@@ -20,7 +27,6 @@ from packages.schemas.inference import (
     InferenceJobResult,
 )
 from packages.schemas.worker import (
-    WorkerCapability,
     WorkerHeartbeatRequest,
     WorkerRegisterRequest,
     WorkerStatus,
@@ -162,14 +168,30 @@ class LocalWorkerRuntime:
         inference: LocalInferenceClient,
         *,
         repo_root: Path | None = None,
+        capabilities_path: Path | None = None,
+        token_store: WorkerTokenStore | None = None,
     ) -> None:
         self.config = config
         self.cloud = cloud
         self.inference = inference
         self.repo_root = repo_root or Path(__file__).resolve().parents[2]
+        self.capabilities_path = capabilities_path or DEFAULT_CAPABILITY_STATE_PATH
+        self.token_store = token_store or WorkerTokenStore()
         self.current_job: str | None = None
         self.registered = False
         self.heartbeat_interval_seconds = config.heartbeat_interval_seconds
+        self.logger = logging.getLogger(__name__)
+        self._last_capabilities: list[str] | None = None
+
+    def persist_worker_token(self, token: str | None) -> None:
+        """Persist the freshly rotated per-worker token (sole registrant only).
+
+        The heartbeat worker is the sole registrant, so it is the only process
+        allowed to write the per-worker token. The training executor reads this
+        file and must never register/rotate the token itself.
+        """
+        if token:
+            self.token_store.write(token)
 
     async def status(self) -> dict[str, Any]:
         healthy, model_ids = await self.inference.health(self.config.local_model_alias)
@@ -185,13 +207,27 @@ class LocalWorkerRuntime:
             "queue_status": "ready" if self.cloud and healthy else "offline",
         }
 
+    def _resolve_capabilities(self) -> list[str]:
+        """Read the shared capability state fresh before each heartbeat.
+
+        Uses the non-strict resolver so a corrupt or invalid state file can
+        never take the heartbeat offline or drop the resident inference
+        capability. Any capability change (open/close of the training window)
+        is logged without echoing credentials.
+        """
+        capabilities = resolve_capabilities(self.capabilities_path, strict=False)
+        if capabilities != self._last_capabilities:
+            self.logger.info("Worker capabilities changed: %s -> %s", self._last_capabilities, capabilities)
+            self._last_capabilities = capabilities
+        return capabilities
+
     def _metadata(self, state: dict[str, Any], status: WorkerStatus) -> dict[str, Any]:
         gpu = state["gpu"] or {}
         healthy = state["local_inference"]["status"] == "online"
         loaded = self.config.local_model_alias if healthy else None
         return {
             "status": status,
-            "capabilities": [WorkerCapability.LLM_INFERENCE],
+            "capabilities": capabilities_to_enums(self._resolve_capabilities()),
             "gpu_name": gpu.get("name"),
             "gpu_count": 1 if gpu else None,
             "vram_total_mb": gpu.get("vram_total_mb"),

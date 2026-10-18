@@ -1,9 +1,12 @@
+from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from apps.gpu_worker.worker_capabilities import DEFAULT_STATE_PATH
+from apps.gpu_worker.worker_token import DEFAULT_TOKEN_PATH
 from packages.schemas.worker import WorkerIdentifier
 
 
@@ -30,6 +33,8 @@ class WorkerSettings(BaseSettings):
         pattern=r"^[0-9a-f]{40}$",
     )
     inference_job_poll_interval_seconds: float = Field(default=1.0, gt=0, le=15)
+    capability_state_path: Path = Field(default=DEFAULT_STATE_PATH)
+    worker_token_path: Path = Field(default=DEFAULT_TOKEN_PATH)
 
     @field_validator("cloud_base_url")
     @classmethod

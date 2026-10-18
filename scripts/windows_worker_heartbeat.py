@@ -95,6 +95,9 @@ async def _heartbeat_loop(config, runtime) -> None:
         try:
             response = await runtime.cloud.register(registration)
             runtime.heartbeat_interval_seconds = min(60, max(5, response.heartbeat_interval_seconds))
+            # Sole registrant: persist the freshly rotated per-worker token so
+            # the training executor can read it without ever registering itself.
+            runtime.persist_worker_token(getattr(response, "worker_token", None))
             print(
                 json.dumps(
                     {

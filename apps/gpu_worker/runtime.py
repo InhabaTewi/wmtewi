@@ -13,6 +13,8 @@ from apps.gpu_worker.config import WorkerSettings
 from apps.gpu_worker.gpu_probe import GpuProbe, GpuProbeError
 from apps.gpu_worker.local_model_client import LocalModelClient, LocalModelError
 from apps.gpu_worker.state import WorkerState
+from apps.gpu_worker.worker_capabilities import WorkerCapabilityStore
+from apps.gpu_worker.worker_token import WorkerTokenStore
 from packages.schemas.chat import AgentResponse
 from packages.schemas.inference import (
     InferenceErrorCode,
@@ -22,9 +24,9 @@ from packages.schemas.inference import (
     InferenceJobResult,
 )
 from packages.schemas.worker import (
-    WorkerCapability,
     WorkerHeartbeatRequest,
     WorkerRegisterRequest,
+    WorkerRegisterResponse,
     WorkerStatus,
 )
 
@@ -43,6 +45,8 @@ class WorkerRuntime:
         sleeper: Sleep = asyncio.sleep,
         jitter: Callable[[], float] = random.random,
         logger: logging.Logger | None = None,
+        capability_store: WorkerCapabilityStore | None = None,
+        token_store: WorkerTokenStore | None = None,
     ) -> None:
         self.settings = settings
         self.client = client
@@ -51,6 +55,8 @@ class WorkerRuntime:
         self.sleeper = sleeper
         self.jitter = jitter
         self.logger = logger or logging.getLogger(__name__)
+        self.capability_store = capability_store or WorkerCapabilityStore(settings.capability_state_path)
+        self.token_store = token_store or WorkerTokenStore(settings.worker_token_path)
         self.heartbeat_interval_seconds = settings.heartbeat_interval_seconds
         self._last_gpu_error: str | None = None
 
@@ -60,6 +66,7 @@ class WorkerRuntime:
     async def run_once(self) -> None:
         state = await self._probe_state()
         response = await self.client.register(self._register_request(state))
+        self._persist_worker_token(response)
         self.heartbeat_interval_seconds = self._clamp_interval(response.heartbeat_interval_seconds)
         await self.client.heartbeat(self.settings.worker_id, self._heartbeat_request(state))
 
@@ -74,6 +81,7 @@ class WorkerRuntime:
                     state = await self._probe_state()
                     if not registered:
                         response = await self.client.register(self._register_request(state))
+                        self._persist_worker_token(response)
                         self.heartbeat_interval_seconds = self._clamp_interval(response.heartbeat_interval_seconds)
                         self.logger.info("Worker registration succeeded")
                         registered = True
@@ -138,7 +146,7 @@ class WorkerRuntime:
 
     def _metadata(self, state: WorkerState) -> dict:
         metadata = {
-            "capabilities": [WorkerCapability.LLM_INFERENCE],
+            "capabilities": self.capability_store.current_capabilities(),
             "loaded_model": self.settings.local_llm_source_model if state.local_model_healthy else None,
             "model_version": self.settings.local_llm_model_revision if state.local_model_healthy else None,
             "model_alias": self.settings.local_llm_model_alias if state.local_model_healthy else None,
@@ -152,6 +160,17 @@ class WorkerRuntime:
                 vram_free_mb=state.gpu.vram_free_mb,
             )
         return metadata
+
+    def _persist_worker_token(self, response: WorkerRegisterResponse) -> None:
+        """Persist the freshly rotated per-worker token (sole registrant only).
+
+        The registry rotates the per-worker token on every registration, so only
+        the heartbeat worker may register; persisting here lets the training
+        executor read the current token without ever rotating it itself.
+        """
+        token = getattr(response, "worker_token", None)
+        if token:
+            self.token_store.write(token)
 
     @staticmethod
     def _clamp_interval(server_interval: int) -> int:
