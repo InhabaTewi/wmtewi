@@ -242,6 +242,39 @@
   overflow-wrap: anywhere;
 }
 
+.desktop-agent-correction {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #d9e2db;
+  border-radius: 8px;
+  background: #f7faf7;
+}
+
+.desktop-agent-correction textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 9px;
+  border: 1px solid #aebfb2;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.desktop-agent-correction label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-correction input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
 .desktop-agent-screenshot {
   display: block;
   width: 100%;

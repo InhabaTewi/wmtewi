@@ -92,6 +92,10 @@ class PlannedAction(BaseModel):
     expected_window_bounds: WindowBounds | None = None
     expected_window_dpi: int | None = Field(default=None, gt=0)
     expected_element_id: str | None = None
+    expected_result: str = Field(default="", max_length=500)
+    requires_confirmation: bool = False
+    completion_check: str = Field(default="", max_length=300)
+    failure_strategy: Literal["reobserve_and_replan", "stop_safely"] = "stop_safely"
     scroll_delta: int = Field(default=0, ge=-10, le=10)
     wait_seconds: float = Field(default=0, ge=0, le=10)
     rationale: str = Field(default="", max_length=300)
@@ -130,11 +134,45 @@ class PlannedAction(BaseModel):
         return self
 
 
+class QwenPlannedAction(PlannedAction):
+    action: Literal[
+        ActionType.CLICK,
+        ActionType.DOUBLE_CLICK,
+        ActionType.MOVE,
+        ActionType.SCROLL,
+        ActionType.TYPE_TEXT,
+        ActionType.SELECT_OPTION,
+    ]
+    automation_id: str = Field(min_length=1, max_length=256)
+    text: str | None = Field(...)
+    coordinates: None = None
+    expected_result: str = Field(min_length=1, max_length=500)
+    requires_confirmation: bool
+    completion_check: str = Field(min_length=1, max_length=300)
+    failure_strategy: Literal["reobserve_and_replan", "stop_safely"]
+
+
+class QwenDesktopPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["continue", "complete", "blocked"]
+    summary: str = Field(min_length=1, max_length=500)
+    steps: list[QwenPlannedAction] = Field(max_length=20)
+
+    @model_validator(mode="after")
+    def validate_status_steps(self) -> "QwenDesktopPlan":
+        if self.status == "continue" and not self.steps:
+            raise ValueError("continuing_plan_requires_steps")
+        if self.status != "continue" and self.steps:
+            raise ValueError("terminal_plan_cannot_have_steps")
+        return self
+
+
 class DesktopPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     summary: str = Field(min_length=1, max_length=500)
-    steps: list[PlannedAction] = Field(min_length=1, max_length=20)
+    steps: list[PlannedAction] = Field(max_length=20)
 
 
 class TaskCreateRequest(BaseModel):
@@ -146,6 +184,13 @@ class TaskCreateRequest(BaseModel):
     authorize_control: bool = False
     max_steps: int = Field(default=8, ge=1, le=20)
     timeout_seconds: int = Field(default=60, ge=5, le=180)
+
+
+class TaskCorrectionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    goal: str = Field(min_length=1, max_length=2000)
+    reauthorize_control: bool = False
 
 
 class TaskApprovalRequest(BaseModel):
@@ -165,6 +210,7 @@ class ActionTrace(BaseModel):
     status: Literal["started", "succeeded", "failed", "uncertain", "denied"]
     target_window: int
     target_element_hash: str | None = None
+    target_automation_id: str | None = None
     value_sha256: str | None = None
     pre_state_fingerprint: str
     post_state_fingerprint: str | None = None
@@ -187,6 +233,7 @@ class TaskSnapshot(BaseModel):
     plan_summary: str
     plan: list[PlannedAction]
     current_step: int
+    completed_steps: int
     max_steps: int
     remaining_seconds: int
     control_authorized: bool

@@ -28,6 +28,10 @@ type PlannedAction = {
   key_combo: string | null
   expected_element_id: string | null
   rationale: string
+  expected_result: string
+  requires_confirmation: boolean
+  completion_check: string
+  failure_strategy: 'reobserve_and_replan' | 'stop_safely'
 }
 
 type ActionTrace = {
@@ -49,6 +53,7 @@ type TaskSnapshot = {
   plan_summary: string
   plan: PlannedAction[]
   current_step: number
+  completed_steps: number
   max_steps: number
   remaining_seconds: number
   control_authorized: boolean
@@ -70,6 +75,22 @@ type AgentHealth = {
 
 const TASK_STORAGE_KEY = 'wmtewi.desktop-agent.task-id'
 const ACTION_HEADER = { 'X-WMTEWI-Desktop-Action': 'user-initiated' }
+
+function statusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    planned: '已规划',
+    running: '正在执行',
+    guidance_ready: '观察建议已就绪',
+    awaiting_approval: '等待人工确认',
+    paused: '已暂停',
+    taken_over: '用户已接管',
+    completed: '已完成',
+    failed: '失败',
+    uncertain: '结果不确定',
+    stopped: '已停止',
+  }
+  return labels[status] ?? status
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers)
@@ -103,6 +124,8 @@ export function DesktopAgentView() {
   const [mode, setMode] = useState<DesktopMode>('observe')
   const [goal, setGoal] = useState('')
   const [authorizeControl, setAuthorizeControl] = useState(false)
+  const [correctionGoal, setCorrectionGoal] = useState('')
+  const [authorizeCorrection, setAuthorizeCorrection] = useState(false)
   const [task, setTask] = useState<TaskSnapshot | null>(null)
   const [observation, setObservation] = useState<TaskSnapshot['observation']>(null)
   const [loading, setLoading] = useState(false)
@@ -220,6 +243,10 @@ export function DesktopAgentView() {
       )
       setTask(next)
       setObservation(next.observation)
+      if (command === 'correct-goal') {
+        setCorrectionGoal('')
+        setAuthorizeCorrection(false)
+      }
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : '桌面操作未完成')
     }
@@ -337,10 +364,10 @@ export function DesktopAgentView() {
                 <h3>任务进度</h3>
                 <p>{task.plan_summary}</p>
               </div>
-              <span className={`desktop-agent-status status-${task.status}`}>{task.status}</span>
+              <span className={`desktop-agent-status status-${task.status}`}>{statusLabel(task.status)}</span>
             </div>
             <p className="desktop-agent-meta">
-              {task.current_step}/{task.max_steps} 步 · 剩余 {task.remaining_seconds}s · {task.mode}
+              已完成 {task.completed_steps}/{task.max_steps} 步 · 剩余 {task.remaining_seconds}s · {task.mode}
             </p>
             <ol className="desktop-agent-plan">
               {task.plan.map((step, index) => (
@@ -348,6 +375,9 @@ export function DesktopAgentView() {
                   <strong>{index + 1}. {step.action}</strong>
                   <span>{step.element_name || step.automation_id || '无控件目标'}{step.text ? ` · ${step.text}` : ''}</span>
                   {step.rationale && <small>{step.rationale}</small>}
+                  {step.expected_result && <small>预期：{step.expected_result}</small>}
+                  {step.completion_check && <small>完成检查：{step.completion_check}</small>}
+                  {step.requires_confirmation && <small>此动作需要单独人工确认</small>}
                 </li>
               ))}
             </ol>
@@ -363,6 +393,38 @@ export function DesktopAgentView() {
               </div>
             )}
             {task.last_error && <p className="desktop-agent-error" role="status">停止原因：{task.last_error}</p>}
+            {!terminal && (
+              <div className="desktop-agent-correction">
+                <strong>修正任务目标</strong>
+                <textarea
+                  value={correctionGoal}
+                  onChange={(event) => setCorrectionGoal(event.target.value)}
+                  maxLength={2000}
+                  placeholder="输入修正后的目标；旧计划会先停止并重新观察"
+                />
+                {task.mode !== 'observe' && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={authorizeCorrection}
+                      onChange={(event) => setAuthorizeCorrection(event.target.checked)}
+                    />
+                    我授权按修正后的目标继续操作所选窗口。
+                  </label>
+                )}
+                <button
+                  type="button"
+                  className="desktop-secondary-button"
+                  disabled={!correctionGoal.trim() || (task.mode !== 'observe' && !authorizeCorrection)}
+                  onClick={() => void taskCommand('correct-goal', {
+                    goal: correctionGoal.trim(),
+                    reauthorize_control: task.mode === 'observe' ? false : authorizeCorrection,
+                  })}
+                >
+                  停止旧计划并重新规划
+                </button>
+              </div>
+            )}
             <div className="desktop-agent-actions">
               <button type="button" className="desktop-secondary-button" disabled={Boolean(terminal)} onClick={() => void taskCommand('pause')}>暂停</button>
               <button type="button" className="desktop-secondary-button" disabled={task.status !== 'paused'} onClick={() => void taskCommand('resume', { reauthorize_control: false })}>继续</button>

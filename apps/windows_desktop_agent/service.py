@@ -1,5 +1,5 @@
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 import hashlib
 import json
@@ -17,11 +17,17 @@ from apps.windows_desktop_agent.models import (
     PlannedAction,
     ScreenObservation,
     TaskApprovalRequest,
+    TaskCorrectionRequest,
     TaskCreateRequest,
     TaskSnapshot,
     WindowInfo,
 )
-from apps.windows_desktop_agent.planner import PlannerResult, PlannerUnavailable
+from apps.windows_desktop_agent.planner import (
+    PlannerActionSummary,
+    PlannerContext,
+    PlannerResult,
+    PlannerUnavailable,
+)
 from apps.windows_desktop_agent.policy import (
     ActionPolicyError,
     classify_action,
@@ -48,6 +54,7 @@ class TaskPlanner(Protocol):
         observation: ScreenObservation,
         *,
         feedback: str | None = None,
+        context: PlannerContext | None = None,
     ) -> PlannerResult: ...
 
     async def aclose(self) -> None: ...
@@ -82,6 +89,7 @@ class _TaskRecord:
     control_authorized: bool
     status: str = "planned"
     current_step: int = 0
+    steps_used: int = 0
     pending_action_id: str | None = None
     pending_action: PlannedAction | None = None
     approval_event: asyncio.Event = field(default_factory=asyncio.Event)
@@ -96,6 +104,8 @@ class _TaskRecord:
     logs: list[ActionTrace] = field(default_factory=list)
     runner: asyncio.Task[None] | None = None
     last_error: str | None = None
+    recovery_history: list[str] = field(default_factory=list)
+    user_correction: str | None = None
     updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
@@ -123,13 +133,27 @@ class DesktopAgentService:
             raise DesktopAgentError("explicit_control_authorization_required")
         observation = await self._desktop_call(self.desktop.observe, request.window_handle)
         identity = await self._desktop_call(self.desktop.identity, request.window_handle)
-        plan_result = await self.planner.plan(request.goal, observation)
+        task_id = str(uuid4())
+        deadline = self.clock() + request.timeout_seconds
+        plan_result = await self._plan_with_guarded_retry(
+            request.goal,
+            observation,
+            context=PlannerContext(
+                task_id=task_id,
+                mode=request.mode.value,
+                authorized_window_handle=identity.handle,
+                authorized_process_id=identity.process_id,
+                authorized_title_sha256=identity.title_sha256,
+                remaining_steps=request.max_steps,
+            ),
+        )
+        if self.clock() >= deadline:
+            raise DesktopAgentError("task_timeout")
         if len(plan_result.plan.steps) > request.max_steps:
             raise DesktopAgentError("plan_exceeds_step_budget")
         if request.mode != DesktopMode.OBSERVE:
             await self._desktop_call(self.desktop.focus, identity)
             observation = await self._desktop_call(self.desktop.observe, request.window_handle)
-        task_id = str(uuid4())
         record = _TaskRecord(
             task_id=task_id,
             mode=request.mode,
@@ -142,11 +166,17 @@ class DesktopAgentService:
             model_id=plan_result.trace.model_id,
             model_trace_id=plan_result.trace.trace_id,
             max_steps=request.max_steps,
-            deadline=self.clock() + request.timeout_seconds,
+            deadline=deadline,
             control_authorized=request.authorize_control,
         )
         self.tasks[task_id] = record
-        record.status = "guidance_ready" if request.mode == DesktopMode.OBSERVE else "running"
+        if plan_result.status == "complete":
+            record.status = "completed"
+        elif plan_result.status == "blocked":
+            record.status = "failed"
+            record.last_error = "model_blocked"
+        else:
+            record.status = "guidance_ready" if request.mode == DesktopMode.OBSERVE else "running"
         try:
             self.trace_store.append(
                 task_id,
@@ -168,7 +198,7 @@ class DesktopAgentService:
             record.status = "failed"
             record.last_error = "audit_store_unavailable"
             raise DesktopAgentError("audit_store_unavailable") from exc
-        if record.mode != DesktopMode.OBSERVE:
+        if record.mode != DesktopMode.OBSERVE and plan_result.status == "continue":
             record.resume_event.set()
             record.runner = asyncio.create_task(self._run(record))
         return self._snapshot(record)
@@ -224,20 +254,48 @@ class DesktopAgentService:
         record = self._get_record(task_id)
         if record.stop_requested or record.emergency_stop:
             raise DesktopAgentError("task_stopped")
+        if self.clock() >= record.deadline:
+            self._finish(record, "failed", "task_timeout")
+            return self._snapshot(record)
         if record.takeover_requested:
             if not reauthorize_control:
                 raise DesktopAgentError("takeover_requires_reauthorization")
+            record.control_authorized = True
             if record.runner is not None and not record.runner.done():
                 await record.runner
             observation = await self._desktop_call(self.desktop.observe, record.identity.handle)
-            plan_result = await self.planner.plan(record.goal, observation)
-            if len(plan_result.plan.steps) > record.max_steps:
+            if record.steps_used >= record.max_steps:
+                raise DesktopAgentError("step_budget_exhausted")
+            plan_result = await self._plan_with_guarded_retry(
+                record.goal,
+                observation,
+                context=self._planner_context(record),
+                record=record,
+            )
+            if self.clock() >= record.deadline:
+                self._finish(record, "failed", "task_timeout")
+                return self._snapshot(record)
+            if len(plan_result.plan.steps) > record.max_steps - record.steps_used:
                 raise DesktopAgentError("plan_exceeds_step_budget")
+            if plan_result.status == "complete":
+                record.status = "completed"
+                record.plan = []
+                record.current_step = 0
+                record.updated_at = datetime.now(UTC)
+                return self._snapshot(record)
+            if plan_result.status == "blocked":
+                record.status = "failed"
+                record.last_error = "model_blocked"
+                record.plan = []
+                record.current_step = 0
+                record.updated_at = datetime.now(UTC)
+                return self._snapshot(record)
             record.observation = observation
             record.plan = plan_result.plan.steps
             record.plan_summary = plan_result.plan.summary
             record.model_id = plan_result.trace.model_id
             record.model_trace_id = plan_result.trace.trace_id
+            record.current_step = 0
             record.current_step = 0
             record.pending_action_id = None
             record.pending_action = None
@@ -249,11 +307,112 @@ class DesktopAgentService:
             await self._desktop_call(self.desktop.focus, record.identity)
             record.runner = asyncio.create_task(self._run(record))
         else:
+            if record.mode != DesktopMode.OBSERVE and not record.control_authorized:
+                if not reauthorize_control:
+                    raise DesktopAgentError("explicit_control_authorization_required")
+                record.control_authorized = True
             record.paused = False
             record.status = "awaiting_approval" if record.pending_action_id else "running"
             record.resume_event.set()
             record.approval_event.set()
+            if (
+                record.mode != DesktopMode.OBSERVE
+                and record.status == "running"
+                and (record.runner is None or record.runner.done())
+            ):
+                record.runner = asyncio.create_task(self._run(record))
         record.updated_at = datetime.now(UTC)
+        return self._snapshot(record)
+
+    async def correct_goal(
+        self,
+        task_id: str,
+        request: TaskCorrectionRequest,
+    ) -> TaskSnapshot:
+        record = self._get_record(task_id)
+        if record.status in {"completed", "failed", "stopped", "uncertain"}:
+            raise DesktopAgentError("task_not_running")
+        if self.clock() >= record.deadline:
+            self._finish(record, "failed", "task_timeout")
+            return self._snapshot(record)
+        if record.mode != DesktopMode.OBSERVE and not request.reauthorize_control:
+            raise DesktopAgentError("explicit_control_authorization_required")
+
+        old_goal_sha256 = record.goal_sha256
+        record.paused = True
+        record.takeover_requested = True
+        record.status = "taken_over"
+        record.approval_event.set()
+        record.resume_event.set()
+        if record.runner is not None and not record.runner.done():
+            await record.runner
+        record.runner = None
+
+        record.takeover_requested = False
+        record.paused = True
+        record.goal = request.goal
+        record.goal_sha256 = hashlib.sha256(request.goal.encode("utf-8")).hexdigest()
+        record.user_correction = request.goal
+        record.control_authorized = (
+            request.reauthorize_control if record.mode != DesktopMode.OBSERVE else False
+        )
+        record.pending_action_id = None
+        record.pending_action = None
+        record.approval_decision = None
+        record.replan_available = True
+        observation = await self._desktop_call(self.desktop.observe, record.identity.handle)
+        self._require_same_window(record, observation)
+        record.observation = observation
+        if record.steps_used >= record.max_steps:
+            self._finish(record, "failed", "step_budget_exhausted")
+            return self._snapshot(record)
+
+        plan_result = await self._plan_with_guarded_retry(
+            record.goal,
+            observation,
+            context=self._planner_context(record),
+            record=record,
+        )
+        if self.clock() >= record.deadline:
+            self._finish(record, "failed", "task_timeout")
+            return self._snapshot(record)
+        if len(plan_result.plan.steps) > record.max_steps - record.steps_used:
+            raise DesktopAgentError("replan_exceeds_step_budget")
+        record.plan = plan_result.plan.steps
+        record.plan_summary = plan_result.plan.summary
+        record.model_id = plan_result.trace.model_id
+        record.model_trace_id = plan_result.trace.trace_id
+        record.current_step = 0
+        if plan_result.status == "complete":
+            record.paused = False
+            record.status = "completed"
+        elif plan_result.status == "blocked":
+            record.paused = False
+            record.status = "failed"
+            record.last_error = "model_blocked"
+        else:
+            record.status = (
+                "guidance_ready" if record.mode == DesktopMode.OBSERVE else "paused"
+            )
+        record.updated_at = datetime.now(UTC)
+        try:
+            self.trace_store.append(
+                task_id,
+                {
+                    "event": "plan_cancelled_by_user_correction",
+                    "task_id": task_id,
+                    "old_goal_sha256": old_goal_sha256,
+                    "new_goal_sha256": record.goal_sha256,
+                    "completed_steps": record.steps_used,
+                    "created_at": datetime.now(UTC).isoformat(),
+                },
+            )
+        except OSError as exc:
+            record.status = "uncertain"
+            record.last_error = "audit_store_unavailable"
+            record.stop_requested = True
+            raise DesktopAgentError("audit_store_unavailable") from exc
+        self._append_plan_trace(record, plan_result, event="user_corrected_plan")
         return self._snapshot(record)
 
     def take_over(self, task_id: str) -> TaskSnapshot:
@@ -300,7 +459,7 @@ class DesktopAgentService:
             if self.clock() >= record.deadline:
                 self._finish(record, "failed", "task_timeout")
                 return
-            if record.current_step >= record.max_steps:
+            if record.steps_used >= record.max_steps:
                 self._finish(record, "failed", "step_budget_exhausted")
                 return
             action = actions[index]
@@ -374,10 +533,68 @@ class DesktopAgentService:
                 self._append_trace(record, final_trace)
                 record.observation = after
                 record.current_step += 1
+                record.steps_used += 1
                 record.updated_at = datetime.now(UTC)
                 if not verified:
                     self._finish(record, "uncertain", "action_result_not_verified")
                     return
+                if record.takeover_requested:
+                    record.status = "taken_over"
+                    return
+                try:
+                    plan_result = await self._plan_with_guarded_retry(
+                        record.goal,
+                        after,
+                        context=self._planner_context(record),
+                        record=record,
+                    )
+                except PlannerUnavailable as exc:
+                    try:
+                        self.trace_store.append(
+                            record.task_id,
+                            {
+                                "event": "model_evaluation_failed",
+                                "task_id": record.task_id,
+                                "model_id": record.model_id,
+                                "model_trace_id": record.model_trace_id,
+                                "error_code": exc.code,
+                                "completed_steps": record.steps_used,
+                                "created_at": datetime.now(UTC).isoformat(),
+                            },
+                        )
+                    except OSError:
+                        self._finish(record, "uncertain", "audit_store_unavailable")
+                        return
+                    self._finish(record, "failed", exc.code)
+                    return
+                if self.clock() >= record.deadline:
+                    self._finish(record, "failed", "task_timeout")
+                    return
+                if plan_result.status == "complete":
+                    record.plan = []
+                    record.current_step = 0
+                    self._append_plan_trace(record, plan_result, event="model_evaluation")
+                    self._finish(record, "completed", None)
+                    return
+                if plan_result.status == "blocked":
+                    record.plan = []
+                    record.current_step = 0
+                    record.model_trace_id = plan_result.trace.trace_id
+                    self._append_plan_trace(record, plan_result, event="model_blocked")
+                    self._finish(record, "failed", "model_blocked")
+                    return
+                if len(plan_result.plan.steps) > record.max_steps - record.steps_used:
+                    self._finish(record, "failed", "replan_exceeds_step_budget")
+                    return
+                record.plan = plan_result.plan.steps
+                record.plan_summary = plan_result.plan.summary
+                record.model_id = plan_result.trace.model_id
+                record.model_trace_id = plan_result.trace.trace_id
+                record.current_step = 0
+                self._append_plan_trace(record, plan_result, event="model_replanned")
+                actions = list(record.plan)
+                index = 0
+                continue
             except ActionPolicyError as exc:
                 denied_trace = self._action_trace(
                     record,
@@ -403,25 +620,65 @@ class DesktopAgentService:
                 if exc.uncertain:
                     self._finish(record, "uncertain", exc.code)
                     return
+                if record.takeover_requested:
+                    record.status = "taken_over"
+                    return
+                if exc.code == "foreground_window_changed":
+                    record.paused = True
+                    record.resume_event.clear()
+                    record.last_error = exc.code
                 if (
                     record.replan_available
+                    and action.failure_strategy == "reobserve_and_replan"
                     and exc.code
-                    in {"target_element_not_found", "target_element_ambiguous", "stale_coordinates"}
+                    in {
+                        "target_element_not_found",
+                        "target_element_ambiguous",
+                        "stale_coordinates",
+                        "foreground_window_changed",
+                        "target_window_focus_failed",
+                    }
                 ):
                     record.replan_available = False
                     try:
                         fresh = await self._desktop_call(self.desktop.observe, record.identity.handle)
-                        plan_result = await self.planner.plan(record.goal, fresh, feedback=exc.code)
+                        record.recovery_history.append(exc.code)
+                        plan_result = await self._plan_with_guarded_retry(
+                            record.goal,
+                            fresh,
+                            feedback=exc.code,
+                            context=self._planner_context(record),
+                            record=record,
+                        )
                     except (DesktopAdapterError, PlannerUnavailable):
                         self._finish(record, "failed", "replan_failed")
                         return
-                    if len(plan_result.plan.steps) > record.max_steps:
+                    if self.clock() >= record.deadline:
+                        self._finish(record, "failed", "task_timeout")
+                        return
+                    if len(plan_result.plan.steps) > record.max_steps - record.steps_used:
                         self._finish(record, "failed", "replan_exceeds_step_budget")
+                        return
+                    if plan_result.status == "complete":
+                        record.plan = []
+                        record.current_step = 0
+                        self._append_plan_trace(record, plan_result, event="model_evaluation")
+                        self._finish(record, "completed", None)
+                        return
+                    if plan_result.status == "blocked":
+                        record.plan = []
+                        record.current_step = 0
+                        record.model_trace_id = plan_result.trace.trace_id
+                        self._append_plan_trace(record, plan_result, event="model_blocked")
+                        self._finish(record, "failed", "model_blocked")
                         return
                     record.observation = fresh
                     record.plan = plan_result.plan.steps
                     record.plan_summary = plan_result.plan.summary
+                    record.model_id = plan_result.trace.model_id
                     record.model_trace_id = plan_result.trace.trace_id
+                    record.current_step = 0
+                    self._append_plan_trace(record, plan_result, event="error_replan")
                     actions = list(record.plan)
                     index = 0
                     continue
@@ -587,6 +844,7 @@ class DesktopAgentService:
             status=status,
             target_window=record.identity.handle,
             target_element_hash=target_hash,
+            target_automation_id=action.automation_id,
             value_sha256=value_hash,
             pre_state_fingerprint=before.state_fingerprint,
             user_confirmed=user_confirmed,
@@ -603,6 +861,114 @@ class DesktopAgentService:
             record.stop_requested = True
             record.updated_at = datetime.now(UTC)
             raise DesktopAgentError("audit_store_unavailable") from exc
+
+    def _append_plan_trace(
+        self,
+        record: _TaskRecord,
+        result: PlannerResult,
+        *,
+        event: str,
+    ) -> None:
+        record.model_id = result.trace.model_id
+        record.model_trace_id = result.trace.trace_id
+        try:
+            self.trace_store.append(
+                record.task_id,
+                {
+                    "event": event,
+                    "task_id": record.task_id,
+                    "model_id": result.trace.model_id,
+                    "model_trace_id": result.trace.trace_id,
+                    "duration_ms": result.trace.duration_ms,
+                    "request_sha256": result.trace.request_sha256,
+                    "response_sha256": result.trace.response_sha256,
+                    "status": result.status,
+                    "step_count": len(result.plan.steps),
+                    "completed_steps": record.steps_used,
+                    "created_at": datetime.now(UTC).isoformat(),
+                },
+            )
+        except OSError as exc:
+            record.last_error = "audit_store_unavailable"
+            record.status = "uncertain"
+            record.stop_requested = True
+            record.updated_at = datetime.now(UTC)
+            raise DesktopAgentError("audit_store_unavailable") from exc
+
+    @staticmethod
+    def _planner_context(record: _TaskRecord) -> PlannerContext:
+        recent_actions = tuple(
+            PlannerActionSummary(
+                action=trace.action.value,
+                target_automation_id=trace.target_automation_id,
+                status=trace.status,
+                verification=trace.verification,
+                error_code=trace.error_code,
+            )
+            for trace in record.logs[-5:]
+        )
+        return PlannerContext(
+            task_id=record.task_id,
+            mode=record.mode.value,
+            authorized_window_handle=record.identity.handle,
+            authorized_process_id=record.identity.process_id,
+            authorized_title_sha256=record.identity.title_sha256,
+            completed_steps=record.steps_used,
+            remaining_steps=max(0, record.max_steps - record.steps_used),
+            recent_actions=recent_actions,
+            recovery_history=tuple(record.recovery_history[-5:]),
+            user_correction=record.user_correction,
+        )
+
+    async def _plan_with_guarded_retry(
+        self,
+        goal: str,
+        observation: ScreenObservation,
+        *,
+        context: PlannerContext,
+        feedback: str | None = None,
+        record: _TaskRecord | None = None,
+    ) -> PlannerResult:
+        try:
+            return await self.planner.plan(
+                goal,
+                observation,
+                feedback=feedback,
+                context=context,
+            )
+        except PlannerUnavailable as exc:
+            if exc.code != "local_qwen_premature_completion":
+                raise
+            if record is not None:
+                record.recovery_history.append(exc.code)
+                try:
+                    self.trace_store.append(
+                        record.task_id,
+                        {
+                            "event": "planning_guard_rejected",
+                            "task_id": record.task_id,
+                            "error_code": exc.code,
+                            "completed_steps": record.steps_used,
+                            "created_at": datetime.now(UTC).isoformat(),
+                        },
+                    )
+                except OSError as trace_error:
+                    raise DesktopAgentError("audit_store_unavailable") from trace_error
+                context = self._planner_context(record)
+            else:
+                context = replace(
+                    context,
+                    recovery_history=(*context.recovery_history, exc.code),
+                )
+            return await self.planner.plan(
+                goal,
+                observation,
+                feedback=(
+                    "The enabled confirmation button required by the goal has not been successfully activated. "
+                    "Return the remaining confirmation action; do not report the task complete."
+                ),
+                context=context,
+            )
 
     def _mark_inflight_action(
         self,
@@ -652,6 +1018,7 @@ class DesktopAgentService:
             plan_summary=record.plan_summary,
             plan=record.plan,
             current_step=record.current_step,
+            completed_steps=record.steps_used,
             max_steps=record.max_steps,
             remaining_seconds=max(0, int(self._remaining(record))),
             control_authorized=record.control_authorized,

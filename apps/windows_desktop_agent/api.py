@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from apps.windows_desktop_agent.models import (
     TaskApprovalRequest,
+    TaskCorrectionRequest,
     TaskCreateRequest,
 )
 from apps.windows_desktop_agent.planner import (
@@ -127,6 +128,16 @@ def create_app(
             raise HTTPException(status_code=404, detail=exc.code) from exc
         except (DesktopAdapterError, OSError) as exc:
             raise HTTPException(status_code=409, detail="desktop_screenshot_unavailable") from exc
+
+    @app.post("/desktop-agent/sessions/{task_id}/correct-goal")
+    async def correct_goal(task_id: str, body: TaskCorrectionRequest):
+        try:
+            return await service.correct_goal(task_id, body)
+        except DesktopAgentError as exc:
+            code = 403 if "authorization" in exc.code else 409 if "task_not_running" in exc.code else 400
+            raise HTTPException(status_code=code, detail=exc.code) from exc
+        except (DesktopAdapterError, PlannerUnavailable, OSError) as exc:
+            raise HTTPException(status_code=503, detail="desktop_goal_correction_failed") from exc
 
     @app.post("/desktop-agent/sessions/{task_id}/approve")
     async def approve(task_id: str, body: TaskApprovalRequest):
