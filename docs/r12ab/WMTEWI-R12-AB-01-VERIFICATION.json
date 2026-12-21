@@ -1,0 +1,86 @@
+{
+  "task": "WMTEWI-R12-AB-01",
+  "overall_status": "PARTIAL",
+  "source": {
+    "repository": "https://github.com/InhabaTewi/wmtewi",
+    "branch": "feature/wmtewi-r12ab-chat-preference",
+    "base_commit": "cabd0d3d0a517ae844ca3c878ab5f73b01d43434",
+    "local_commit": "b933a3b362f7d5ea776be529f21262c9b4a59e3f",
+    "pushed": false,
+    "pr_created": false
+  },
+  "acceptance": {
+    "EXISTING_FUNCTIONS_REUSED": "PASS",
+    "FOUR_CANDIDATES_GENERATED": "PARTIAL",
+    "FOUR_CANDIDATES_RENDERED": "PASS",
+    "CANDIDATE_SELECTION": "PASS",
+    "CANDIDATE_EDITING": "PASS",
+    "HUMAN_APPROVAL_GATE": "PASS",
+    "SEND_IDEMPOTENCY": "PASS",
+    "ACTIVE_SPEECH_REVIEW": "PASS",
+    "PREFERENCE_DATA_CAPTURE": "PASS",
+    "PREFERENCE_RANKING_EFFECTIVE": "PASS",
+    "PERSONA_VERSION_CORRECT": "NOT_TESTED",
+    "MEMORY_RETRIEVAL": "PARTIAL",
+    "KNOWLEDGE_USED_IN_CHAT": "PARTIAL",
+    "WEB_DESKTOP_E2E": "PASS",
+    "WEB_MOBILE_390PX": "PASS",
+    "HISTORY_PERSISTENCE": "PASS",
+    "GITHUB_PUSH_VERIFIED": "BLOCKED",
+    "PR_CREATED": "BLOCKED",
+    "PRODUCTION_UNCHANGED": "PASS",
+    "TRAINING_NOT_STARTED": "PASS",
+    "LOCAL_ONLY_REAL_MODEL": "NOT_TESTED",
+    "EXTERNAL_ONLY_MODE": "NOT_TESTED",
+    "HYBRID_AGENT_MODE": "NOT_TESTED",
+    "ANDROID_CLIENT": "NOT_FOUND"
+  },
+  "validation": {
+    "python_tests": "passed",
+    "web_unit_tests": "35 passed",
+    "web_build_typescript": "passed",
+    "review_mock_browser": "6 passed",
+    "synthetic_api_browser": "1 passed",
+    "migration_0036_to_0037": "passed on throwaway SQLite with synthetic row",
+    "npm_audit": {
+      "status": "passed",
+      "vulnerabilities": 0,
+      "vite_version": "8.4.5"
+    },
+    "frontend_lint": "exit 0 with React-rule warnings",
+    "credential_signature_scan": "no matches in staged source diff",
+    "git_diff_check": "passed"
+  },
+  "evidence": {
+    "chat_e2e": "WMTEWI-R12-AB-01-CHAT-E2E-EVIDENCE.json",
+    "review_event_id": "3618acd4-5c1b-410c-9c55-2e5212259a96",
+    "selected_candidate_id": "c00dab88-0512-4562-8b51-0725dd9b9d62",
+    "outbox_id": "b641dda9-b853-491d-83c0-ae6ecef0032a",
+    "synthetic_external_message_id": "synthetic-browser-message-b641dda9-b853-491d-83c0-ae6ecef0032a",
+    "proactive_review_event_id": "9fef0744-399a-4e6c-a1c7-33ef3b2c0053"
+  },
+  "runtime": {
+    "active_c20_inspected": false,
+    "source_deployed": false,
+    "real_qq_transport_used": false,
+    "real_model_inference_used": false,
+    "training_started": false,
+    "production_accessed": false
+  },
+  "github_sync": {
+    "target_branch_remote_present": false,
+    "remote_base_branch": "feature/wmtewi-r12c-runtime",
+    "remote_base_head": "cabd0d3d0a517ae844ca3c878ab5f73b01d43434",
+    "remote_main_head": "755e1072e8e9362bc4d70f1b50d453bee30443c6",
+    "push_error": "Could not connect to github.com port 443",
+    "pr_url": null
+  },
+  "remaining_gaps": [
+    "Real LOCAL_ONLY Qwen candidate generation and candidate quality evaluation",
+    "Live GTE embedding/retrieval in the review generation path",
+    "Verify the currently approved Persona version and cross-mode character consistency",
+    "Real user-held session and history restore tests",
+    "Real QQ transport and delivery reconciliation",
+    "GitHub push and PR after outbound GitHub access is available"
+  ]
+}
