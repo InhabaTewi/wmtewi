@@ -421,6 +421,7 @@ class DesktopAgentService:
             return self._snapshot(record)
         record.takeover_requested = True
         record.paused = True
+        record.control_authorized = False
         record.status = "taken_over"
         record.approval_event.set()
         record.resume_event.set()
@@ -547,6 +548,8 @@ class DesktopAgentService:
                             record=record,
                         )
                     except PlannerUnavailable as exc:
+                        if self._should_stop(record):
+                            return
                         try:
                             self.trace_store.append(
                                 record.task_id,
@@ -564,6 +567,8 @@ class DesktopAgentService:
                             self._finish(record, "uncertain", "audit_store_unavailable")
                             return
                         self._finish(record, "failed", exc.code)
+                        return
+                    if not await self._wait_until_ready(record):
                         return
                     if self.clock() >= record.deadline:
                         self._finish(record, "failed", "task_timeout")
@@ -602,39 +607,50 @@ class DesktopAgentService:
 
                 before = execution_state
                 element_name = execution_element_name
-                authorization = classify_action(
-                    record.mode,
-                    action,
-                    window_title=before.window.title,
-                    element_name=element_name,
-                )
-                require_action_authorized(
-                    authorization,
-                    control_authorized=record.control_authorized,
-                    user_confirmed=record.approval_decision is True,
-                )
-                record.approval_decision = None
-                record.dispatched_action_ids.add(action_id)
-                trace = self._action_trace(
-                    record,
-                    action_id,
-                    action,
-                    authorization.permission,
-                    status="started",
-                    before=before,
-                    element_name=element_name,
-                    user_confirmed=authorization.user_confirmation_required
-                    or record.mode == DesktopMode.COLLABORATIVE,
-                )
-                record.logs.append(trace)
-                self._append_trace(record, trace)
-                await self._desktop_call(
-                    self.desktop.perform,
-                    record.identity,
-                    action,
-                    observed_bounds=before.window.bounds,
-                    observed_dpi=before.window.dpi,
-                )
+                async with self._desktop_lock:
+                    if self._should_stop(record):
+                        return
+                    if record.paused:
+                        record.approval_decision = None
+                        continue
+                    if self.clock() >= record.deadline:
+                        self._finish(record, "failed", "task_timeout")
+                        return
+                    authorization = classify_action(
+                        record.mode,
+                        action,
+                        window_title=before.window.title,
+                        element_name=element_name,
+                    )
+                    require_action_authorized(
+                        authorization,
+                        control_authorized=record.control_authorized,
+                        user_confirmed=record.approval_decision is True,
+                    )
+                    record.approval_decision = None
+                    record.dispatched_action_ids.add(action_id)
+                    trace = self._action_trace(
+                        record,
+                        action_id,
+                        action,
+                        authorization.permission,
+                        status="started",
+                        before=before,
+                        element_name=element_name,
+                        user_confirmed=authorization.user_confirmation_required
+                        or record.mode == DesktopMode.COLLABORATIVE,
+                    )
+                    record.logs.append(trace)
+                    self._append_trace(record, trace)
+                    await asyncio.to_thread(
+                        self._call_desktop_sync,
+                        self.desktop.perform,
+                        self._initialize_com,
+                        record.identity,
+                        action,
+                        observed_bounds=before.window.bounds,
+                        observed_dpi=before.window.dpi,
+                    )
                 after = await self._desktop_call(self.desktop.observe, record.identity.handle)
                 self._require_same_window(record, after)
                 verified, verification, value_hash = await self._verify_action(
@@ -672,6 +688,8 @@ class DesktopAgentService:
                         record=record,
                     )
                 except PlannerUnavailable as exc:
+                    if self._should_stop(record):
+                        return
                     try:
                         self.trace_store.append(
                             record.task_id,
@@ -690,6 +708,8 @@ class DesktopAgentService:
                         self._finish(record, "uncertain", "audit_store_unavailable")
                         return
                     self._finish(record, "failed", exc.code)
+                    return
+                if not await self._wait_until_ready(record):
                     return
                 if self.clock() >= record.deadline:
                     self._finish(record, "failed", "task_timeout")
@@ -775,7 +795,11 @@ class DesktopAgentService:
                             record=record,
                         )
                     except (DesktopAdapterError, PlannerUnavailable):
+                        if self._should_stop(record):
+                            return
                         self._finish(record, "failed", "replan_failed")
+                        return
+                    if not await self._wait_until_ready(record):
                         return
                     if self.clock() >= record.deadline:
                         self._finish(record, "failed", "task_timeout")

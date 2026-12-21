@@ -14,8 +14,12 @@ The Web dev-login endpoint alone was stubbed with a synthetic local user. No des
 
 ## Additional real-model runs
 
+- Autonomous task `394a79d9-0843-4b28-906c-4514b951f55d`: two real Qwen-planned actions completed and were UIA-verified. A changing layout invalidated one proposed action and triggered a new model plan; final project and priority values matched the synthetic goal, and submit remained unused. This test preceded the final interruption-race changes.
+- Corrected task `a4d47dbe-15b6-46f2-ad48-7eb0e4efd78b`: after one confirmed field action, the user cancelled the pending High selection and corrected the goal to Medium. Qwen replanned; a stale selection approval was invalidated and a fresh approval obtained. The second action succeeded, the model returned `complete`, and independent UIA checks confirmed both values and no submission. This task ran after the final interruption-race changes.
+- Interruption task `504b8fed-9cbf-4452-a40b-5c869e742e0d`: pause, takeover, rejection of resume without reauthorization, explicit reauthorization, and emergency stop were exercised in Chromium. The real form stayed empty, with zero completed actions.
 - Observe task `022b3d91-6f01-4686-9c5c-8ca1d34632ed`: Qwen proposed `type_text`; mode was `observe`, status was `guidance_ready`, action log count was zero, and the form had been reset and remained empty.
 - User correction task `9d0e7250-8e1b-4569-b524-a065536490b5`: old plan cancelled, corrected Qwen plan produced, two authorized actions UIA-verified, then model returned `blocked`. The form matched the corrected project and priority values, but the Agent status was not success.
+- Correction task `c3921e24-69a5-4af2-95c8-966688932522`: two approved field actions succeeded, then a second pre-dispatch state change exhausted the one-replan budget and stopped safely with `state_changed_before_execution`.
 - Window movement task `d01c6da5-c201-4763-91e8-7477853e5d23`: stale approval invalidated and replanning occurred after real window movement. The replanned empty-text action was rejected; no action was dispatched.
 
 All model calls used the loopback Qwen deployment and UIA structure only. No screenshot was sent to an external provider.

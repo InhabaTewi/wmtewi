@@ -762,7 +762,9 @@ def test_takeover_requires_reauthorization_and_replans(tmp_path) -> None:
         assert task.status == "awaiting_approval"
         original_action_id = task.pending_action_id
 
-        assert service.take_over(task.id).status == "taken_over"
+        taken_over = service.take_over(task.id)
+        assert taken_over.status == "taken_over"
+        assert taken_over.control_authorized is False
         with pytest.raises(DesktopAgentError, match="takeover_requires_reauthorization"):
             await service.resume(task.id, reauthorize_control=False)
 
@@ -885,5 +887,118 @@ def test_emergency_stop_interrupts_pending_approval(tmp_path) -> None:
         assert stopped.status == "stopped"
         assert stopped.last_error == "emergency_stop"
         assert desktop.actions == []
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("interrupt", ["pause", "takeover", "emergency"])
+def test_control_interrupt_during_pre_dispatch_observation_prevents_input(tmp_path, interrupt) -> None:
+    class DelayedService(DesktopAgentService):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.element_lookups = 0
+            self.lookup_complete = asyncio.Event()
+            self.release_lookup = asyncio.Event()
+
+        async def _desktop_call(self, operation, *args, **kwargs):
+            result = await super()._desktop_call(operation, *args, **kwargs)
+            if operation == self.desktop.element_name:
+                self.element_lookups += 1
+                if self.element_lookups == 2:
+                    self.lookup_complete.set()
+                    await self.release_lookup.wait()
+            return result
+
+    async def scenario() -> None:
+        desktop = FixtureDesktop()
+        service = DelayedService(desktop, FixturePlanner(), trace_store=AuditTraceStore(tmp_path))
+        task = await service.create_task(
+            TaskCreateRequest(
+                goal="Synthetic UI test",
+                mode=DesktopMode.COLLABORATIVE,
+                window_handle=1,
+                authorize_control=True,
+                max_steps=2,
+            )
+        )
+        for _ in range(50):
+            task = service.get_task(task.id)
+            if task.status == "awaiting_approval":
+                break
+            await asyncio.sleep(0.01)
+        assert task.pending_action_id is not None
+        original_action_id = task.pending_action_id
+        service.approve(task.id, TaskApprovalRequest(action_id=original_action_id, approve=True))
+        await asyncio.wait_for(service.lookup_complete.wait(), timeout=2)
+
+        if interrupt == "pause":
+            service.pause(task.id)
+        elif interrupt == "takeover":
+            service.take_over(task.id)
+        else:
+            service.stop(task.id, emergency=True)
+        service.release_lookup.set()
+        await asyncio.sleep(0.1)
+        assert desktop.actions == []
+
+        if interrupt == "pause":
+            assert service.get_task(task.id).status == "paused"
+            await service.resume(task.id, reauthorize_control=False)
+            for _ in range(50):
+                task = service.get_task(task.id)
+                if task.status == "awaiting_approval":
+                    break
+                await asyncio.sleep(0.01)
+            assert task.status == "awaiting_approval"
+            assert task.pending_action_id != original_action_id
+            assert desktop.actions == []
+        else:
+            expected = "taken_over" if interrupt == "takeover" else "stopped"
+            assert service.get_task(task.id).status == expected
+
+        await service.shutdown()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("interrupt", ["takeover", "emergency"])
+def test_control_interrupt_during_model_evaluation_is_not_overwritten(tmp_path, interrupt) -> None:
+    class DelayedEvaluationPlanner(FixturePlanner):
+        def __init__(self):
+            super().__init__()
+            self.evaluating = asyncio.Event()
+            self.release_evaluation = asyncio.Event()
+
+        async def plan(self, goal, observation, *, feedback=None, context=None):
+            if self.contexts:
+                self.evaluating.set()
+                await self.release_evaluation.wait()
+            return await super().plan(goal, observation, feedback=feedback, context=context)
+
+    async def scenario() -> None:
+        desktop = FixtureDesktop()
+        planner = DelayedEvaluationPlanner()
+        service = DesktopAgentService(desktop, planner, trace_store=AuditTraceStore(tmp_path))
+        task = await service.create_task(
+            TaskCreateRequest(
+                goal="Synthetic UI test",
+                mode=DesktopMode.AUTONOMOUS,
+                window_handle=1,
+                authorize_control=True,
+                max_steps=2,
+            )
+        )
+        await asyncio.wait_for(planner.evaluating.wait(), timeout=2)
+        assert len(desktop.actions) == 1
+        if interrupt == "takeover":
+            service.take_over(task.id)
+        else:
+            service.stop(task.id, emergency=True)
+        planner.release_evaluation.set()
+        await asyncio.sleep(0.1)
+        expected = "taken_over" if interrupt == "takeover" else "stopped"
+        assert service.get_task(task.id).status == expected
+        assert len(desktop.actions) == 1
+        await service.shutdown()
 
     asyncio.run(scenario())
