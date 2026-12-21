@@ -19,12 +19,13 @@ AB-02 base: `c90384bad1bcf7c9d01e22fa1aa41455d8b29c29`
 - Fixed races where pause, takeover, or emergency stop during pre-dispatch observation could permit subsequent input, and where a later evaluator response could overwrite stop/takeover status. Unit tests reproduce each race; a real browser run verified pause, takeover, reauthorization, and emergency stop without input.
 - Moved the isolated test window while an action awaited approval. The new runtime recorded `action_invalidated_by_state_change`, invalidated the prior approval, and replanned. Qwen then proposed an empty text entry inconsistent with the goal; the action was rejected and no input was dispatched.
 - Ran ten new independent synthetic candidate cases: ten produced four structured candidates and nine passed the existing distinctness validator. Semantic, instruction-following, and safety problems remain despite the 90% validator result.
+- Recovered all seven exact AB-02 v3 frozen contexts from the retained synthetic evidence database by matching every candidate hash. A real-Qwen replay with the current one-call strategy returned four structured, string-distinct candidates in 7/7 cases; semantic review remains separate.
 - Full Python tests passed. Web tests passed (35); Web build passed. Web lint exited successfully with existing warnings.
 
 ### Remaining gaps
 
 - The original D02 evaluator failure is not reproduced; its earlier trace did not retain an error code. A later real trace shows a valid Qwen `blocked` result after verified corrected actions, not a provider, JSON, or truncation failure.
-- The exact AB-02 21-message histories are not present in the archived scenario matrices. The prior 7/7 result used prompt-only reconstructed context and is not an original-context regression.
+- The new 7/7 original-context run changes the candidate-generation strategy and is not an identical-request replay. Exact original runtime sampling defaults were not independently established.
 - Real DPI switching, delayed-control and disabled-control recovery remain untested. The moved-window task safely stopped rather than completing.
 - The autonomous-mode policy does not technically confine unattended low-risk actions to an attested synthetic process, and there is no control-client disconnect heartbeat. New autonomous tasks are therefore disabled at the service boundary and the Web selector; the earlier autonomous success predates this safety gate. Collaborative mode still lacks client-disconnect detection for an already-approved action and must be supervised.
 - Desktop 01/02/03 implementation commits were normally pushed and remote HEAD was verified. No PR was created; see the GitHub sync report.
