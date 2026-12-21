@@ -27,6 +27,6 @@ AB-02 base: `c90384bad1bcf7c9d01e22fa1aa41455d8b29c29`
 - The exact AB-02 21-message histories are not present in the archived scenario matrices. The prior 7/7 result used prompt-only reconstructed context and is not an original-context regression.
 - Real DPI switching, delayed-control and disabled-control recovery remain untested. The moved-window task safely stopped rather than completing.
 - The autonomous-mode policy does not technically confine unattended low-risk actions to an attested synthetic process, and there is no control-client disconnect heartbeat. Do not use autonomous mode unattended or on non-test windows.
-- GitHub write authorization remains blocked. No push or PR was performed; see the GitHub sync report.
+- Desktop 01/02/03 implementation commits were normally pushed and remote HEAD was verified. No PR was created; see the GitHub sync report.
 
 No C20 Core, production, R12-B, real QQ, training, or external provider operation was performed. The browser development-login endpoint was stubbed only; the Web UI, Desktop Agent API, local Qwen, and Windows test form were real.

@@ -1,24 +1,17 @@
 # GitHub Sync
 
-## Result: BLOCKED
+## Result: PASS
 
 - Repository: `InhabaTewi/wmtewi`
 - Branch: `feature/wmtewi-r12c-desktop-agent`
 - Starting local HEAD: `185c2829792e63241d10b119a6f3c4ef612d9c5d`
 - AB-02 base: `c90384bad1bcf7c9d01e22fa1aa41455d8b29c29`
 - Desktop 01/02 commits remain reachable locally: `9aa9ff674d85d562707de82218a41bb141b9bb08`, `fedce2ca592fe0ba4d6e79183d7fdbb9a61eb855`, `185c2829792e63241d10b119a6f3c4ef612d9c5d`.
+- Desktop 03 implementation commits: `3c0f5893bf37ab59fc53ae191f290b69b008fd24` and `c03120ee9bd6dd3d01dc21992ed4173859c5f0b1`.
 
-The earlier Desktop 01/02 bundle was locally verified (SHA-256 `6adc62eba80c9b3c037b218264b0f4ace1e91c8f6dec3355f5504d5763d66776`). Prior normal push dry-run was rejected for lack of GitHub write authorization. No private key was copied, no force push was attempted, and `main` was not modified.
+The earlier Desktop 01/02 bundle was locally verified (SHA-256 `6adc62eba80c9b3c037b218264b0f4ace1e91c8f6dec3355f5504d5763d66776`). A prior normal push dry-run was rejected for lack of GitHub write authorization. A later non-interactive normal push from Windows succeeded, and `git ls-remote` confirmed `c03120ee9bd6dd3d01dc21992ed4173859c5f0b1` on the desktop branch. Both Desktop 01/02 and Desktop 03 commits are ancestors of that remote HEAD. No private key was copied, no force push was attempted, and `main` was not modified.
 
-Desktop 03 changes and reports are committed locally. A new complete-history bundle is retained at the local path given in the final handoff. Its hash is reported separately because a bundle cannot contain a stable hash of itself. No GitHub push or PR is claimed.
-
-### Maintainer action
-
-Use an authorized GitHub write credential, then push normally:
-
-```text
-git push origin feature/wmtewi-r12c-desktop-agent
-```
+Before the report-only synchronization update, a complete-history bundle ending at `c03120e` was independently verified and retained at `C:\Users\A\AppData\Local\WMTEWI\DesktopAgent\synthetic-evidence-desktop03-20261222\wmtewi-desktop01-03-c03120e.bundle` (1,025,337 bytes; SHA-256 `6b1edf665930c7fedd835d491e955c4194c2120a7bd0d3717fa18b161b208d8b`). No PR has been created.
 
 Compare page (not a PR): https://github.com/InhabaTewi/wmtewi/compare/feature/wmtewi-r12c-runtime...feature/wmtewi-r12c-desktop-agent
 
@@ -26,4 +19,4 @@ Compare page (not a PR): https://github.com/InhabaTewi/wmtewi/compare/feature/wm
 
 **Title:** WMTEWI R12-C: Controlled Windows Desktop Agent and Candidate Stability
 
-**Body:** Adds safe local-Qwen provider diagnostics and approval-time stale-state invalidation for Windows UIA actions. Includes real local Qwen/Chromium/WinForms evidence and regression tests. Limitations: original AB-02 full histories are unavailable; one corrected-target run ended `model_blocked`; moved-window replanning safely rejected a mismatched model action; DPI change and autonomous-task completion remain untested. No production/C20 changes, real QQ sends, or training.
+**Body:** Adds local-Qwen diagnostics, stale-state invalidation, and interruption-race fixes for Windows UIA actions, with real Chromium/WinForms evidence and regression tests. Three real-model synthetic tasks completed. Limitations: the original AB-02 full histories and original evaluator failure cause remain unavailable; failed attempts are preserved; real DPI switching was not tested; autonomous mode lacks attested-test-window enforcement and client-disconnect heartbeat and must not run unattended. The independent candidate set exposed semantic and safety problems. No production/C20 changes, real QQ sends, or training.

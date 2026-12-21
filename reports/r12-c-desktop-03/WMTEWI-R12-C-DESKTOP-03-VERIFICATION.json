@@ -4,8 +4,8 @@
   "branch": "feature/wmtewi-r12c-desktop-agent",
   "starting_head": "185c2829792e63241d10b119a6f3c4ef612d9c5d",
   "results": {
-    "GITHUB_DESKTOP01_02_SYNC": {"status": "BLOCKED", "evidence": "GitHub write authorization rejected; prior bundle verified locally."},
-    "GITHUB_DESKTOP03_SYNC": {"status": "BLOCKED", "evidence": "Local commit and bundle retained; no authenticated push."},
+    "GITHUB_DESKTOP01_02_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified c03120ee9bd6dd3d01dc21992ed4173859c5f0b1, containing both commits."},
+    "GITHUB_DESKTOP03_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified c03120ee9bd6dd3d01dc21992ed4173859c5f0b1, containing Desktop 03 implementation commits."},
     "MODEL_CREDENTIAL_SECURE": {"status": "PASS", "evidence": "Existing protected local key file reused; key content not printed, uploaded, or committed."},
     "EVALUATOR_ROOT_CAUSE_CONFIRMED": {"status": "PARTIAL", "evidence": "Original D02 error not reproduced; later valid model status=blocked trace is not a provider/JSON/truncation failure."},
     "EVALUATOR_RECOVERY": {"status": "PARTIAL", "evidence": "Three real tasks completed; an earlier corrected-target task returned model_blocked and the original D02 cause remains unknown."},
