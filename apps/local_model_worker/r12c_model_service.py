@@ -1,0 +1,252 @@
+"""Own and supervise a loopback-only llama.cpp model process."""
+
+import hashlib
+import os
+import re
+import signal
+import socket
+import subprocess
+import time
+from pathlib import Path
+
+import httpx
+from pydantic import BaseModel, Field, field_validator
+
+from apps.local_model_worker.config import _require_private_directory, _require_private_file
+from scripts.windows_worker_heartbeat import SingleInstanceLock
+
+
+class ModelServiceError(RuntimeError):
+    pass
+
+
+class ModelServiceConfig(BaseModel):
+    executable: Path
+    model: Path
+    model_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    api_key_file: Path
+    identity_directory: Path
+    alias: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._-]+$")
+    port: int = Field(ge=1024, le=65535)
+    startup_timeout_seconds: float = Field(default=180, gt=0, le=600)
+    max_restarts: int = Field(default=2, ge=0, le=10)
+
+    @field_validator("executable", "model", "api_key_file", "identity_directory")
+    @classmethod
+    def absolute_path(cls, value: Path) -> Path:
+        if not value.is_absolute():
+            raise ValueError("model service paths must be absolute")
+        return value
+
+
+class ModelServiceManager:
+    def __init__(self, config: ModelServiceConfig) -> None:
+        self.config = config
+        self._lock = SingleInstanceLock(config.identity_directory / "model-service.lock")
+        self._lock_held = False
+        self._process: subprocess.Popen | None = None
+        self._log = None
+        self._verified_pid: int | None = None
+        self._restart_count = 0
+
+    def _verify_inputs(self) -> None:
+        _require_private_directory(self.config.identity_directory)
+        _require_private_file(self.config.api_key_file)
+        if self.config.api_key_file.parent != self.config.identity_directory:
+            raise ModelServiceError("MODEL_KEY_MUST_BE_IN_IDENTITY_DIRECTORY")
+        if not self.config.executable.is_file() or not self.config.model.is_file():
+            raise ModelServiceError("MODEL_SERVICE_INPUT_MISSING")
+        digest = hashlib.sha256()
+        with self.config.model.open("rb") as source:
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != self.config.model_sha256:
+            raise ModelServiceError("MODEL_HASH_MISMATCH")
+
+    def start(self) -> None:
+        if self._process is not None:
+            raise ModelServiceError("MODEL_ALREADY_OWNED")
+        self._verify_inputs()
+        lock_path = self.config.identity_directory / "model-service.lock"
+        if lock_path.is_symlink():
+            raise ModelServiceError("MODEL_LOCK_MUST_NOT_BE_A_SYMLINK")
+        if lock_path.exists():
+            _require_private_file(lock_path)
+        if not self._lock.acquire():
+            raise ModelServiceError("MODEL_MANAGER_ALREADY_RUNNING")
+        self._lock_held = True
+        try:
+            self._spawn()
+        except (OSError, ValueError, ModelServiceError):
+            self._release_lock()
+            raise
+
+    def _spawn(self) -> None:
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", self.config.port))
+            except OSError as exc:
+                raise ModelServiceError("MODEL_PORT_UNAVAILABLE") from exc
+        name = f"model-service-{time.time_ns()}.log"
+        log_path = self.config.identity_directory / name
+        self._log = log_path.open("x", encoding="utf-8")
+        try:
+            _require_private_file(log_path)
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+            self._process = subprocess.Popen(
+                [
+                    str(self.config.executable), "--model", str(self.config.model),
+                    "--host", "127.0.0.1", "--port", str(self.config.port),
+                    "--n-gpu-layers", "99", "--ctx-size", "2048", "--alias", self.config.alias,
+                    "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
+                    "--verbose",
+                ],
+                cwd=self.config.executable.parent, stdout=self._log, stderr=subprocess.STDOUT,
+                creationflags=flags,
+            )
+        except (OSError, ValueError):
+            self._log.close()
+            self._log = None
+            raise
+        self._verified_pid = None
+
+    def _gpu_process_present(self) -> bool:
+        if self._process is None:
+            return False
+        result = subprocess.run(
+            ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=10, check=True,
+        )
+        return any(line.strip() == str(self._process.pid) for line in result.stdout.splitlines())
+
+    def _client(self) -> httpx.Client:
+        _require_private_file(self.config.api_key_file)
+        key = self.config.api_key_file.read_text(encoding="utf-8").strip()
+        if not key:
+            raise ModelServiceError("MODEL_API_KEY_EMPTY")
+        return httpx.Client(
+            base_url=f"http://127.0.0.1:{self.config.port}",
+            headers={"Authorization": f"Bearer {key}"}, timeout=5, trust_env=False,
+        )
+
+    def is_ready(self) -> bool:
+        process = self._process
+        if process is None or process.poll() is not None or self._verified_pid != process.pid:
+            return False
+        try:
+            with self._client() as client:
+                health = client.get("/health")
+                models = client.get("/v1/models")
+                if health.status_code != 200 or models.status_code != 200:
+                    return False
+                data = models.json().get("data")
+                if not isinstance(data, list) or not any(
+                    isinstance(item, dict) and item.get("id") == self.config.alias for item in data
+                ):
+                    return False
+            return self._gpu_process_present()
+        except (httpx.RequestError, OSError, subprocess.SubprocessError, ValueError):
+            return False
+
+    def verify_loaded(self) -> None:
+        process = self._process
+        if process is None:
+            raise ModelServiceError("MODEL_NOT_STARTED")
+        deadline = time.monotonic() + self.config.startup_timeout_seconds
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise ModelServiceError("MODEL_PROCESS_EXITED")
+            try:
+                with self._client() as client:
+                    health = client.get("/health")
+                    models = client.get("/v1/models")
+                    data = models.json().get("data") if models.status_code == 200 else None
+                    if health.status_code != 200 or not isinstance(data, list) or not any(
+                        isinstance(item, dict) and item.get("id") == self.config.alias for item in data
+                    ):
+                        time.sleep(0.5)
+                        continue
+                    if not self._gpu_process_present():
+                        time.sleep(0.5)
+                        continue
+                    if self._log is None:
+                        raise ModelServiceError("MODEL_LOG_MISSING")
+                    self._log.flush()
+                    log_text = Path(self._log.name).read_text(encoding="utf-8", errors="replace")
+                    if not re.search(r"offloaded [1-9]\d*/\d+ layers to GPU", log_text, re.I):
+                        time.sleep(0.5)
+                        continue
+                    response = client.post(
+                        "/v1/chat/completions",
+                        json={
+                            "model": self.config.alias,
+                            "messages": [{"role": "user", "content": "Reply with OK."}],
+                            "chat_template_kwargs": {"enable_thinking": False},
+                            "max_tokens": 16,
+                        },
+                        timeout=60,
+                    )
+                    response.raise_for_status()
+                    content = response.json()["choices"][0]["message"]["content"]
+                    if not isinstance(content, str) or not content.strip() or not self._gpu_process_present():
+                        raise ModelServiceError("MODEL_GPU_PROBE_FAILED")
+                    self._verified_pid = process.pid
+                    return
+            except httpx.RequestError:
+                pass
+            time.sleep(0.5)
+        raise ModelServiceError("MODEL_STARTUP_TIMEOUT")
+
+    def recover_if_exited(self) -> bool:
+        if self._process is None:
+            raise ModelServiceError("MODEL_NOT_STARTED")
+        if self._process.poll() is None:
+            return False
+        self._restart()
+        return True
+
+    def recover_if_unhealthy(self) -> bool:
+        if self._process is None:
+            raise ModelServiceError("MODEL_NOT_STARTED")
+        if self.is_ready():
+            return False
+        if self._process.poll() is None:
+            self._stop_process(self._process, 30)
+        self._restart()
+        return True
+
+    def _restart(self) -> None:
+        self._verified_pid = None
+        if self._log is not None:
+            self._log.close()
+            self._log = None
+        self._process = None
+        if self._restart_count >= self.config.max_restarts:
+            raise ModelServiceError("MODEL_RESTART_LIMIT_REACHED")
+        self._restart_count += 1
+        self._spawn()
+        self.verify_loaded()
+
+    def stop(self, timeout: float = 30) -> None:
+        process = self._process
+        if process is not None and process.poll() is None:
+            self._stop_process(process, timeout)
+        self._verified_pid = None
+        self._process = None
+        if self._log is not None:
+            self._log.close()
+            self._log = None
+        self._release_lock()
+
+    @staticmethod
+    def _stop_process(process: subprocess.Popen, timeout: float) -> None:
+        process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
+        try:
+            process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            raise ModelServiceError("MODEL_GRACEFUL_STOP_TIMEOUT") from exc
+
+    def _release_lock(self) -> None:
+        if self._lock_held:
+            self._lock.release()
+            self._lock_held = False

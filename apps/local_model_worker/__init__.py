@@ -1,0 +1,1 @@
+"""Outbound Windows worker for local model tasks."""

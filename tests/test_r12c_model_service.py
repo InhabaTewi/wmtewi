@@ -1,0 +1,141 @@
+import hashlib
+import subprocess
+
+import httpx
+import pytest
+
+from apps.local_model_worker import r12c_model_service as module
+from apps.local_model_worker.r12c_model_service import ModelServiceConfig, ModelServiceError, ModelServiceManager
+
+
+class FakeProcess:
+    def __init__(self, pid: int) -> None:
+        self.pid = pid
+        self.returncode = None
+        self.signals = []
+
+    def poll(self):
+        return self.returncode
+
+    def send_signal(self, value):
+        self.signals.append(value)
+        self.returncode = 0
+
+    def wait(self, timeout):
+        if self.returncode is None:
+            raise subprocess.TimeoutExpired("llama-server", timeout)
+        return self.returncode
+
+
+@pytest.fixture
+def setup_manager(tmp_path, monkeypatch):
+    executable = tmp_path / "llama-server.exe"
+    model = tmp_path / "model.gguf"
+    key = tmp_path / "model.key"
+    executable.write_bytes(b"executable")
+    model.write_bytes(b"model")
+    key.write_text("test-model-key", encoding="utf-8")
+    config = ModelServiceConfig(
+        executable=executable, model=model, model_sha256=hashlib.sha256(b"model").hexdigest(),
+        api_key_file=key, identity_directory=tmp_path, alias="test-model", port=29187,
+        startup_timeout_seconds=2, max_restarts=1,
+    )
+    monkeypatch.setattr(module, "_require_private_directory", lambda path: None)
+    monkeypatch.setattr(module, "_require_private_file", lambda path: None)
+    processes = []
+
+    def spawn(*args, **kwargs):
+        process = FakeProcess(1000 + len(processes))
+        processes.append(process)
+        kwargs["stdout"].write("offloaded 34/34 layers to GPU\n")
+        kwargs["stdout"].flush()
+        return process
+
+    monkeypatch.setattr(module.subprocess, "Popen", spawn)
+    manager = ModelServiceManager(config)
+    monkeypatch.setattr(manager, "_gpu_process_present", lambda: True)
+    healthy = [True]
+
+    def handler(request):
+        if not healthy[0]:
+            return httpx.Response(503)
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"status": "ok"})
+        if request.url.path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "test-model"}]})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}]})
+
+    monkeypatch.setattr(manager, "_client", lambda: httpx.Client(
+        base_url="http://127.0.0.1:29187", transport=httpx.MockTransport(handler)
+    ))
+    return manager, processes, healthy
+
+
+def test_model_requires_gpu_probe_and_becomes_unready_when_api_fails(setup_manager):
+    manager, processes, healthy = setup_manager
+    manager.start()
+    try:
+        assert not manager.is_ready()
+        manager.verify_loaded()
+        assert manager.is_ready()
+        healthy[0] = False
+        assert not manager.is_ready()
+        healthy[0] = True
+        processes[0].returncode = 1
+        assert not manager.is_ready()
+    finally:
+        manager.stop()
+
+
+def test_model_restart_is_bounded_and_stop_targets_owned_process(setup_manager):
+    manager, processes, _healthy = setup_manager
+    manager.start()
+    manager.verify_loaded()
+    processes[0].returncode = 1
+    assert manager.recover_if_exited()
+    assert manager.is_ready()
+    processes[1].returncode = 2
+    with pytest.raises(ModelServiceError, match="RESTART_LIMIT"):
+        manager.recover_if_exited()
+    manager.stop()
+
+
+def test_unhealthy_live_model_is_gracefully_restarted(setup_manager, monkeypatch):
+    manager, processes, healthy = setup_manager
+    manager.start()
+    manager.verify_loaded()
+    healthy[0] = False
+    verify = manager.verify_loaded
+
+    def verify_after_restart():
+        healthy[0] = True
+        verify()
+
+    monkeypatch.setattr(manager, "verify_loaded", verify_after_restart)
+    try:
+        assert manager.recover_if_unhealthy()
+        assert len(processes[0].signals) == 1
+        assert manager.is_ready()
+    finally:
+        manager.stop()
+
+
+def test_duplicate_manager_is_refused_and_stop_is_graceful(setup_manager):
+    manager, processes, _healthy = setup_manager
+    manager.start()
+    contender = ModelServiceManager(manager.config)
+    try:
+        with pytest.raises(ModelServiceError, match="ALREADY_RUNNING"):
+            contender.start()
+    finally:
+        manager.stop()
+    assert len(processes) == 1
+    assert len(processes[0].signals) == 1
+
+
+def test_bad_model_hash_does_not_start_a_process(setup_manager):
+    manager, processes, _healthy = setup_manager
+    manager.config.model.write_bytes(b"modified")
+    with pytest.raises(ModelServiceError, match="HASH_MISMATCH"):
+        manager.start()
+    assert not processes

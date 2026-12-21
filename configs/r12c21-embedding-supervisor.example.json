@@ -1,0 +1,19 @@
+{
+  "supervisor_python_executable": "C:\\Path\\To\\WMTEWI\\.venv\\Scripts\\python.exe",
+  "service_python_executable": "C:\\Users\\YOUR_USER\\AppData\\Local\\WMTEWI\\R12-C\\gpu-runtime-venv\\Scripts\\python.exe",
+  "project_root": "C:\\Path\\To\\WMTEWI",
+  "model_directory": "C:\\Path\\To\\models\\R12-C-10-gte-Qwen2-1.5B-instruct",
+  "api_key_file": "C:\\Users\\YOUR_USER\\AppData\\Local\\WMTEWI\\R12-C\\worker-identity\\r12c10-embedding-api.key",
+  "identity_directory": "C:\\Users\\YOUR_USER\\AppData\\Local\\WMTEWI\\R12-C\\worker-identity",
+  "dependency_paths": [
+    "C:\\Path\\To\\r12c10-embedding-server-deps",
+    "C:\\Path\\To\\r12c10-embedding-dependencies",
+    "C:\\Path\\To\\WMTEWI\\.venv\\Lib\\site-packages"
+  ],
+  "port": 25110,
+  "startup_timeout_seconds": 180,
+  "poll_interval_seconds": 2,
+  "health_interval_seconds": 30,
+  "restart_delay_seconds": 5,
+  "max_restarts": 3
+}
