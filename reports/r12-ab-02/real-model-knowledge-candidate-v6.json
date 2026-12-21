@@ -1,0 +1,97 @@
+{
+  "test_scope": "isolated-local-sqlite; no API listener; no QQ outbound",
+  "source_root": "D:\\AIGC\\wmtewi-r12ab-dev",
+  "persona": {
+    "id": "inaba",
+    "version": "r12b-synthetic-001",
+    "sha256": "7d0252b389f2b69c1c1e7574bd4c7ac875c6b7896a7c130e2aa0a7cc2fc548bf",
+    "prompt_bytes": 78
+  },
+  "providers": {
+    "llm": "r12c09-qwen35-9b",
+    "llm_endpoint": "loopback 127.0.0.1:25109",
+    "route": "direct ExternalOpenAIProvider; not Core inference-job queue",
+    "gte": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+    "gte_endpoint": "loopback 127.0.0.1:25110"
+  },
+  "public_document": {
+    "id": "410ebeaa-9a32-4aa2-94a0-f19d8c74cae0",
+    "sha256": "bb380e7315befb12d8a08ab3c4e1b2ab6bfd893c0629d3a78cdd5d69b410d4fb",
+    "chunk_count": 1,
+    "synthetic_content": "# 青空研究站合成资料\n本次隔离联调的合成设施“青空研究站”，其测试编号是 AZ-7314。此编号仅用于合成验收，不对应真实组织或账号。"
+  },
+  "private_document": {
+    "id": "209b0c7f-4091-44cf-941d-23f28c82cff0",
+    "collection_id": "201436d7-ce1d-4b84-b326-e632f71b5956",
+    "private_marker_sha256": "8fcd4b69f10789b1ed7b4af933384bd77bbd3dffa4dce9b5b39533820185b8ee"
+  },
+  "public_only_private_query": {
+    "count": 1,
+    "private_marker_returned": false
+  },
+  "identity_isolation": {
+    "subject_a_memory_present_in_a": true,
+    "subject_a_memory_absent_from_b": true,
+    "subject_b_memory_present_in_b": true,
+    "subject_b_memory_absent_from_a": true,
+    "a_history_present": true,
+    "a_history_absent_from_b": true
+  },
+  "generation": {
+    "ingest_action": "review",
+    "ingest_error": null,
+    "other_subject_action": "review",
+    "other_subject_error": null,
+    "status": "generation_failed",
+    "error": "provider_invalid_response",
+    "elapsed_ms": 37163,
+    "candidate_count": 0,
+    "valid_candidate_count": 0,
+    "knowledge_status": "matched",
+    "knowledge_refs": [
+      {
+        "chunk_id": "5666dad8-ccb2-45ba-bda1-35aeb33ee6e6",
+        "document_id": "410ebeaa-9a32-4aa2-94a0-f19d8c74cae0",
+        "score": 0.8260187869444066
+      }
+    ],
+    "persona_context_matches": true,
+    "trace_count": 1,
+    "candidates": [],
+    "traces": [
+      {
+        "source": "r12_review_candidate_generation",
+        "status": "failed",
+        "trace_id": "4149392f-cbbc-4813-943a-4ed768872f67",
+        "review_event_id": "0d1da49f-052c-4969-8abb-0a7f573e37d3",
+        "candidate_generation": 1,
+        "candidate_order": 2,
+        "provider": "external-openai",
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "runtime_mode": "api",
+        "duration_ms": 23699,
+        "persona": {
+          "persona_id": "inaba",
+          "version": "r12b-synthetic-001"
+        },
+        "memory_refs": [
+          {
+            "id": "950bd72c-9535-49ed-aa50-88c6a699ffec",
+            "type": "preference",
+            "scope": "session"
+          }
+        ],
+        "knowledge_refs": [
+          {
+            "chunk_id": "5666dad8-ccb2-45ba-bda1-35aeb33ee6e6",
+            "document_id": "410ebeaa-9a32-4aa2-94a0-f19d8c74cae0",
+            "score": 0.8260187869444066
+          }
+        ],
+        "request_messages_sha256": "4ebcee1bdde2839ca2e1c694059a7cb6129bb6fb91fc89784070c97d75e4e09c",
+        "error_code": "provider_invalid_response"
+      }
+    ]
+  },
+  "credentials_or_private_marker_echoed": false
+}

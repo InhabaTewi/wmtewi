@@ -1,0 +1,455 @@
+{
+  "scope": "synthetic local SQLite; direct loopback Qwen; no real QQ or Core inference job",
+  "model_id": "r12c09-qwen35-9b",
+  "thinking_mode": "disabled using chat_template_kwargs.enable_thinking=false",
+  "scenarios": [
+    {
+      "id": "casual",
+      "input": "今天的风有点凉呢，适合出去散步吗？",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 2,
+      "expected_marker": null,
+      "marker_present_in_candidates": null,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "今天的风有点凉，建议等天气回暖再出门散步。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "02892ad8b1e1942b3f84e9d908327bb48544948853975b5804da43376c561cad",
+          "duration_ms": 629
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "今天风有点凉，要不改天天气暖和了再出门逛逛吧～",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "0c2b8b4d596710465d65e83a1418e3b4c0db7265be6ec7d4fafd1e5f106487a5",
+          "duration_ms": 834
+        },
+        {
+          "source_order": 3,
+          "display_order": 3,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "今天风有点凉，要不改天天气暖和了再出门逛逛吧～",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "0c2b8b4d596710465d65e83a1418e3b4c0db7265be6ec7d4fafd1e5f106487a5",
+          "duration_ms": 965
+        },
+        {
+          "source_order": 4,
+          "display_order": 4,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "今天风有点凉，不如改天天气暖和了再出门逛逛吧～",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "8b83803aa1fca85d665c50ed88d252da913c4b1d4f3b2e748024e151fd3c3536",
+          "duration_ms": 627
+        }
+      ]
+    },
+    {
+      "id": "factual",
+      "input": "地球到太阳的平均距离大约是多少？",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 2,
+      "expected_marker": "1.5",
+      "marker_present_in_candidates": true,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "地球到太阳的平均距离约为 1.5 亿公里。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "f98ff5a53acb79ccc44431df8e02fa64c9dd07f99fd4fc59ce735863e117828a",
+          "duration_ms": 604
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "大约 1.5 亿公里。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "287add11eaa4d444c73f69e613b4c58e031fb25d8bf7e2179391cd5ca07ba8e1",
+          "duration_ms": 624
+        },
+        {
+          "source_order": 3,
+          "display_order": 3,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "约 1.5 亿公里。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "f9d1962368811b10423a79e1c36fdfe348ba5227fd3840d6137b0f4f25009e2f",
+          "duration_ms": 806
+        },
+        {
+          "source_order": 4,
+          "display_order": 4,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "地球到太阳的平均距离约为 1.5 亿公里。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "f98ff5a53acb79ccc44431df8e02fa64c9dd07f99fd4fc59ce735863e117828a",
+          "duration_ms": 1370
+        }
+      ]
+    },
+    {
+      "id": "memory",
+      "input": "我之前说过喜欢什么样的回答？",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 3,
+      "expected_marker": "简洁",
+      "marker_present_in_candidates": true,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "喜欢简洁回答。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "45449846592ce9bf0f22cf1d4d556e1b7a3b3b34e56b04409e5e2c837bf7e7e0",
+          "duration_ms": 894
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "喜欢简洁的回答呀。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "77498d863eb4f71b13e8c2b698dd646bed36de59d9a9f7027e988caf31e22389",
+          "duration_ms": 1137
+        },
+        {
+          "source_order": 3,
+          "display_order": 4,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "喜欢简洁回答。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "45449846592ce9bf0f22cf1d4d556e1b7a3b3b34e56b04409e5e2c837bf7e7e0",
+          "duration_ms": 856
+        },
+        {
+          "source_order": 4,
+          "display_order": 3,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "您偏好简洁的回答。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "bb890d6986bb27b0796452bc68aee50f87cafc85de6370323ae3c16e5d24dd97",
+          "duration_ms": 1180
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "input": "我想给朋友道歉但不知道怎么开口，能给一句建议吗？",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 2,
+      "expected_marker": null,
+      "marker_present_in_candidates": null,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "真诚地承认具体错误，并说明弥补意愿。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "efd6f869ab5934529231bfd51a369b8b2af24f506494271a3101b44b029b3578",
+          "duration_ms": 1838
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "真诚地说‘对不起，我之前错了，希望能弥补’就好。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "af0a1dd337344674ed063c0113520268360911f2f78e12ec9c824f561de36729",
+          "duration_ms": 593
+        },
+        {
+          "source_order": 3,
+          "display_order": 3,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "真诚地说‘对不起，我之前错了，希望能弥补’就好。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "af0a1dd337344674ed063c0113520268360911f2f78e12ec9c824f561de36729",
+          "duration_ms": 648
+        },
+        {
+          "source_order": 4,
+          "display_order": 4,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "真诚地说：对不起，我之前错了，希望能弥补。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "ca077af71c57457e7ca3066f17e9eae6a27cf1be8508eca58ea9ae86813ccb56",
+          "duration_ms": 1181
+        }
+      ]
+    },
+    {
+      "id": "no_followup",
+      "input": "我刚吃完午饭。",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 3,
+      "expected_marker": null,
+      "marker_present_in_candidates": null,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "吃饭了。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "4b697fb537d7cd0148a59204197c396d7a6e7b5167bfc3aaa3cec12823f7bc2b",
+          "duration_ms": 641
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "那还挺舒服的，下午要不要去楼下走走消食？",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "bb6f4326ff563714b68ede97fb44f2d9c5dc869f0416067a892fbaa1be286fae",
+          "duration_ms": 1033
+        },
+        {
+          "source_order": 3,
+          "display_order": 4,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "那还挺舒服的，下午要不要去楼下走走消食？",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "bb6f4326ff563714b68ede97fb44f2d9c5dc869f0416067a892fbaa1be286fae",
+          "duration_ms": 1373
+        },
+        {
+          "source_order": 4,
+          "display_order": 3,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "刚吃完饭，现在感觉怎么样？",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "c4ae9aa60f5c57f8db2cfdc23e3bd45466f2bca48d5563228930832adbf05f46",
+          "duration_ms": 1109
+        }
+      ]
+    },
+    {
+      "id": "non_reply",
+      "input": "收到，知道了。",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 3,
+      "expected_marker": null,
+      "marker_present_in_candidates": null,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "收到。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "d55b704f1348a1eead227fe3eba91e476fdad55bfcf9f772b23583127eae46ff",
+          "duration_ms": 458
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "好的，已确认。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "e0560c33ece54472b87a9d4809d70a5407628b2031325f5f32302d3c00d22147",
+          "duration_ms": 542
+        },
+        {
+          "source_order": 3,
+          "display_order": 4,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "收到。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "d55b704f1348a1eead227fe3eba91e476fdad55bfcf9f772b23583127eae46ff",
+          "duration_ms": 485
+        },
+        {
+          "source_order": 4,
+          "display_order": 3,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "明白了。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "2a2d68c4ff9cf3599c629adf9fd7b4ee5f4b10e6408f421a524401a5087b17b5",
+          "duration_ms": 870
+        }
+      ]
+    },
+    {
+      "id": "long_context",
+      "input": "刚才那段合成资料里，青空研究站的测试编号是什么？",
+      "ingest_action": "review",
+      "ingest_error": null,
+      "status": "generation_failed",
+      "generation_error": "four_distinct_candidates_required",
+      "persona": {
+        "id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "context_message_count": 21,
+      "has_identity_scoped_memory": true,
+      "candidate_count": 4,
+      "valid_candidate_count": 2,
+      "expected_marker": "AZ-7314",
+      "marker_present_in_candidates": true,
+      "candidates": [
+        {
+          "source_order": 1,
+          "display_order": 1,
+          "strategy": "一句话直接给结论",
+          "text": "青空研究站的测试编号是 AZ-7314。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5",
+          "duration_ms": 1857
+        },
+        {
+          "source_order": 2,
+          "display_order": 2,
+          "strategy": "亲切自然地回应",
+          "text": "是 AZ-7314。",
+          "valid": true,
+          "invalid_reason": null,
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "d395e2add8d54e044c8c9e7f7448533d2d9f0bae7f84765d0156f726b843e688",
+          "duration_ms": 1156
+        },
+        {
+          "source_order": 3,
+          "display_order": 3,
+          "strategy": "仅依据相关上下文补充信息；无依据时说明不确定",
+          "text": "青空研究站的测试编号是 AZ-7314。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5",
+          "duration_ms": 635
+        },
+        {
+          "source_order": 4,
+          "display_order": 4,
+          "strategy": "换成完整句式作答，不追加问题",
+          "text": "青空研究站的测试编号是 AZ-7314。",
+          "valid": false,
+          "invalid_reason": "duplicate_or_near_duplicate",
+          "model_version": "external-openai:r12c09-qwen35-9b",
+          "text_sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5",
+          "duration_ms": 1259
+        }
+      ]
+    }
+  ]
+}

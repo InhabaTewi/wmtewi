@@ -1,0 +1,48 @@
+{
+  "task": "WMTEWI-R12-AB-02",
+  "branch": "feature/wmtewi-r12ab-chat-preference",
+  "source_commit": "817f2082d522e3d266a07401dcde0915931aa990",
+  "remote_source_head_verified": "817f2082d522e3d266a07401dcde0915931aa990",
+  "github_pr": {
+    "status": "BLOCKED",
+    "reason": "Available GitHub integration is read-only for PR creation and gh CLI is unavailable.",
+    "compare_url": "https://github.com/InhabaTewi/wmtewi/compare/main...feature/wmtewi-r12ab-chat-preference?expand=1"
+  },
+  "checks": {
+    "AB01_SOURCE_PRESERVED": "PASS",
+    "GITHUB_PUSH_VERIFIED": "PASS",
+    "REAL_QWEN_FOUR_CANDIDATES": "PARTIAL",
+    "FOUR_CANDIDATE_DIVERSITY": "PARTIAL",
+    "PERSONA_ACTUAL_VERSION": "PARTIAL",
+    "REAL_GTE_KNOWLEDGE_INJECTION": "PASS",
+    "KNOWLEDGE_ANSWER_GROUNDED": "PASS",
+    "SUBJECT_ISOLATION": "PASS",
+    "BROWSER_REAL_MODEL_E2E": "PASS",
+    "HUMAN_APPROVAL_GATE": "PASS",
+    "OUTBOX_IDEMPOTENCY": "PASS",
+    "ACTIVE_SPEECH_REVIEW": "PASS",
+    "PREFERENCE_FEEDBACK_CAPTURE": "PASS",
+    "PREFERENCE_RANKING_CHANGED": "PARTIAL",
+    "PREFERENCE_ROLLBACK": "PASS",
+    "MOBILE_390PX": "PASS",
+    "ACTIVE_C20_UNCHANGED": "PASS",
+    "REAL_QQ_NOT_SENT": "PASS",
+    "TRAINING_NOT_STARTED": "PASS",
+    "WINDOWS_WORKER_QUEUE": "NOT_TESTED",
+    "EXTERNAL_ONLY_AND_HYBRID_AGENT": "NOT_TESTED",
+    "CANONICAL_PRODUCTION_PERSONA": "NOT_TESTED",
+    "REAL_USER_SATISFACTION": "NOT_TESTED"
+  },
+  "evidence": [
+    "real-model-scenario-matrix-v3.json",
+    "real-model-scenario-matrix-v4.json",
+    "real-model-knowledge-strategy-v2-evidence.json",
+    "browser-live-evidence-mobile.json"
+  ],
+  "runtime": {
+    "scope": "local loopback candidate API, SQLite, synthetic identities",
+    "qq_outbound_enabled": false,
+    "production_changed": false,
+    "training_started": false
+  }
+}

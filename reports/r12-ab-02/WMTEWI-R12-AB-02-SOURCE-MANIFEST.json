@@ -1,0 +1,69 @@
+{
+  "repository": "InhabaTewi/wmtewi",
+  "branch": "feature/wmtewi-r12ab-chat-preference",
+  "source_commit": "817f2082d522e3d266a07401dcde0915931aa990",
+  "base_commit": "8e35681bdbbe3a176f08065dc2d8b5875c0231d1",
+  "source_files": [
+    {
+      "path": "packages/providers/base.py",
+      "purpose": "Optional provider capability for chat-template request options."
+    },
+    {
+      "path": "packages/providers/external_openai.py",
+      "purpose": "Qwen-compatible structured requests with opt-in chat-template parameters."
+    },
+    {
+      "path": "packages/providers/router.py",
+      "purpose": "Route optional provider capability without changing default calls."
+    },
+    {
+      "path": "packages/reviews/generation.py",
+      "purpose": "Candidate strategies, Qwen thinking setting, and per-call metadata."
+    },
+    {
+      "path": "packages/reviews/service.py",
+      "purpose": "Persist successful and failed candidate-generation Traces."
+    },
+    {
+      "path": "tests/test_external_openai_provider.py",
+      "purpose": "Provider payload compatibility regression tests."
+    },
+    {
+      "path": "tests/test_provider_router.py",
+      "purpose": "Optional routing-parameter regression tests."
+    },
+    {
+      "path": "tests/test_r12_review_generation.py",
+      "purpose": "Candidate prompt, trace, and Qwen request-option tests."
+    },
+    {
+      "path": "tests/test_r12_review_workflow.py",
+      "purpose": "Trace, approval, Outbox, preference, rejection, and rollback tests."
+    },
+    {
+      "path": "apps/web/e2e/r12-review-live.spec.ts",
+      "purpose": "Authenticated isolated real-model browser acceptance, including mobile."
+    }
+  ],
+  "evidence_files": [
+    "reports/r12-ab-02/real-model-scenario-matrix-v3.json",
+    "reports/r12-ab-02/real-model-scenario-matrix-v4.json",
+    "reports/r12-ab-02/real-model-knowledge-strategy-v2-evidence.json",
+    "reports/r12-ab-02/browser-live-evidence-mobile.json"
+  ],
+  "evidence_hash_format": "SHA-256 of Git blob bytes (LF-normalized; stable across Windows checkout line endings)",
+  "evidence_sha256": {
+    "real-model-scenario-matrix-v3.json": "1c6c2fe3a12911ba550daa7e3907202d3f13b16ac9fbb114606c2c7f9f181233",
+    "real-model-scenario-matrix-v4.json": "dad4255dfe3c9ae7a088c47f8b06849074ea5ed335302178c0a841c3ccd7ef25",
+    "real-model-knowledge-strategy-v2-evidence.json": "ebc53384dfd76fd61f1ae465676917aa07e5d9f43564922ce29dd93ed7b25fb9",
+    "browser-live-evidence-mobile.json": "9e7936e2be5b4ee838a72bb7c0caa22989218d3b69a677322636f90d17401add"
+  },
+  "excluded": [
+    "API keys and service tokens",
+    "Windows SSH/age private keys",
+    "database backups and candidate SQLite databases",
+    "model weights and caches",
+    "real QQ data or messages",
+    "temporary local model runner scripts"
+  ]
+}
