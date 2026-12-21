@@ -1,0 +1,311 @@
+.desktop-agent-test-shell {
+  min-height: 100svh;
+}
+
+.desktop-agent-view {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 22px clamp(14px, 3vw, 36px) 48px;
+  color: #23332a;
+}
+
+.desktop-agent-header,
+.desktop-agent-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.desktop-agent-header h2,
+.desktop-agent-panel h3 {
+  margin: 4px 0 8px;
+}
+
+.desktop-agent-header p:not(.eyebrow),
+.desktop-agent-panel p {
+  margin: 0 0 12px;
+  color: #59685e;
+  line-height: 1.5;
+}
+
+.desktop-agent-notice,
+.desktop-agent-setup,
+.desktop-agent-panel {
+  min-width: 0;
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #d9e2db;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.desktop-agent-notice {
+  display: grid;
+  gap: 5px;
+  border-left: 4px solid #17694b;
+  background: #f1f7f2;
+  line-height: 1.5;
+}
+
+.desktop-agent-setup {
+  display: grid;
+  gap: 12px;
+}
+
+.desktop-agent-setup > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #38473d;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.desktop-agent-setup select,
+.desktop-agent-setup textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #aebfb2;
+  border-radius: 6px;
+  color: #1f2d24;
+  background: #fff;
+  font: inherit;
+}
+
+.desktop-agent-setup textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.desktop-agent-consent {
+  display: flex !important;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: flex-start;
+  gap: 8px !important;
+  line-height: 1.45;
+}
+
+.desktop-agent-consent input {
+  width: auto;
+  margin-top: 3px;
+}
+
+.desktop-agent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.desktop-agent-actions button,
+.desktop-secondary-button,
+.desktop-danger-button,
+.desktop-emergency-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.desktop-secondary-button {
+  color: #314037;
+  background: #e2e9e3;
+}
+
+.desktop-secondary-button:hover:not(:disabled) {
+  background: #d1ddd3;
+}
+
+.desktop-danger-button {
+  background: #8f2e28;
+}
+
+.desktop-danger-button:hover:not(:disabled),
+.desktop-emergency-button:hover:not(:disabled) {
+  background: #6f211d;
+}
+
+.desktop-emergency-button {
+  background: #7a1d1d;
+  outline: 2px solid #e8b3b0;
+}
+
+.desktop-agent-meta,
+.desktop-window-meta {
+  color: #68746c !important;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.desktop-window-meta {
+  margin: -4px 0 0 !important;
+}
+
+.desktop-agent-warning,
+.desktop-agent-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e5b8b3;
+  border-radius: 6px;
+  color: #8f2e28;
+  background: #fff1ef;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.desktop-agent-panel {
+  margin-top: 14px;
+}
+
+.desktop-agent-panel-heading {
+  align-items: center;
+}
+
+.desktop-agent-panel-heading h3 {
+  margin-top: 0;
+}
+
+.desktop-agent-status {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #314037;
+  background: #e2e9e3;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.status-running { color: #0e563b; background: #dcefe2; }
+.status-awaiting_approval { color: #784b00; background: #fff0c2; }
+.status-failed, .status-uncertain { color: #8f2e28; background: #fff1ef; }
+
+.desktop-agent-plan,
+.desktop-agent-log ol,
+.desktop-agent-elements {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding-left: 24px;
+}
+
+.desktop-agent-plan li,
+.desktop-agent-log li,
+.desktop-agent-elements li {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #d9e2db;
+  border-radius: 6px;
+  background: #fbfdf9;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-plan li span,
+.desktop-agent-plan li small,
+.desktop-agent-log li span,
+.desktop-agent-elements li span {
+  display: block;
+  margin-top: 4px;
+  color: #59685e;
+  font-weight: 400;
+}
+
+.desktop-agent-plan li.current {
+  border-color: #b48732;
+  background: #fffaf0;
+}
+
+.desktop-agent-plan li.done {
+  border-color: #78ab87;
+  background: #eff8f1;
+}
+
+.desktop-agent-confirm {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #d4ae5e;
+  border-radius: 8px;
+  background: #fffaf0;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-confirm code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-screenshot {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+  border: 1px solid #d9e2db;
+  border-radius: 6px;
+  background: #f1f5f1;
+}
+
+.desktop-agent-panel details {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.desktop-agent-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.desktop-agent-elements {
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.desktop-agent-log {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .desktop-agent-view {
+    padding: 16px 12px 32px;
+  }
+
+  .desktop-agent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desktop-agent-log {
+    grid-column: auto;
+  }
+
+  .desktop-agent-header {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .desktop-agent-header {
+    flex-direction: column;
+  }
+
+  .desktop-agent-header button {
+    width: 100%;
+  }
+
+  .desktop-agent-actions button {
+    flex: 1 1 130px;
+  }
+
+  .desktop-agent-notice,
+  .desktop-agent-setup,
+  .desktop-agent-panel {
+    padding: 12px;
+  }
+}

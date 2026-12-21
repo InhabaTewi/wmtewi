@@ -4,6 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const coreApiTarget = process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:8000'
+const desktopAgentTarget = process.env.VITE_DESKTOP_AGENT_PROXY_TARGET ?? 'http://127.0.0.1:8765'
 const appBase = process.env.VITE_APP_BASE ?? '/'
 const apiBase = process.env.VITE_API_BASE_URL ?? appBase.replace(/\/$/, '')
 const buildCommit = process.env.VITE_BUILD_COMMIT ?? 'unknown'
@@ -28,6 +29,10 @@ export default defineConfig({
       '/me': coreApiTarget,
       '/user': coreApiTarget,
       '/admin': coreApiTarget,
+      '/desktop-agent': {
+        target: desktopAgentTarget,
+        changeOrigin: false,
+      },
     },
   },
   test: {

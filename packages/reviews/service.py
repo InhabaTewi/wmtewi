@@ -575,9 +575,11 @@ async def generate_review_candidates(
     event = current
     stored: list[R12ReviewCandidate] = []
     previous: list[str] = []
+    seen_strategies: set[str] = set()
     all_valid = len(drafts) == 4
     for order, draft in enumerate(drafts[:4], start=1):
         content = draft.content.strip()
+        generation_parameters = dict(draft.generation_parameters)
         reason = None
         if not content:
             reason = "empty"
@@ -585,9 +587,14 @@ async def generate_review_candidates(
             reason = "too_long"
         elif not _candidate_is_distinct(content, previous):
             reason = "duplicate_or_near_duplicate"
+        strategy = generation_parameters.get("candidate_strategy")
+        if reason is None and isinstance(strategy, str):
+            if strategy in seen_strategies:
+                reason = "duplicate_candidate_strategy"
+            else:
+                seen_strategies.add(strategy)
         if content:
             previous.append(content)
-        generation_parameters = dict(draft.generation_parameters)
         if draft.trace_id is not None:
             generation_parameters.update(
                 {
@@ -631,21 +638,32 @@ async def generate_review_candidates(
     )
     memory_refs = generation_context.get("memory_refs", [])
     drafts_by_order = {index: draft for index, draft in enumerate(drafts[:4], start=1)}
+    traces_by_id: dict[UUID, tuple[CandidateDraft, list[dict[str, object]]]] = {}
     for candidate in stored:
         draft = drafts_by_order[candidate.source_order]
         if draft.trace_id is None:
             continue
+        trace_entry = {
+            "candidate_id": str(candidate.id),
+            "candidate_order": candidate.source_order,
+            "response_sha256": hashlib.sha256(candidate.content.encode("utf-8")).hexdigest(),
+            "candidate_strategy": draft.generation_parameters.get("candidate_strategy"),
+        }
+        if draft.trace_id not in traces_by_id:
+            traces_by_id[draft.trace_id] = (draft, [])
+        traces_by_id[draft.trace_id][1].append(trace_entry)
+    for trace_id, (draft, trace_candidates) in traces_by_id.items():
         session.add(
             InteractionTrace(
-                id=draft.trace_id,
+                id=trace_id,
                 event_id=event.id,
                 payload={
                     "source": "r12_review_candidate_generation",
-                    "trace_id": str(draft.trace_id),
+                    "trace_id": str(trace_id),
                     "review_event_id": str(event.id),
-                    "candidate_id": str(candidate.id),
                     "candidate_generation": generation,
-                    "candidate_order": candidate.source_order,
+                    "candidate_count": len(trace_candidates),
+                    "candidates": trace_candidates,
                     "provider": draft.provider_name,
                     "model_version": draft.model_version,
                     "runtime_mode": draft.runtime_mode,
@@ -655,7 +673,13 @@ async def generate_review_candidates(
                     "memory_refs": memory_refs,
                     "knowledge_refs": knowledge_refs,
                     "request_messages_sha256": draft.request_messages_sha256 or request_fingerprint,
-                    "response_sha256": hashlib.sha256(candidate.content.encode("utf-8")).hexdigest(),
+                    "response_sha256": draft.generation_parameters.get("response_sha256")
+                    or trace_candidates[0]["response_sha256"],
+                    "response_candidates": (
+                        draft.trace_payload.get("response_candidates", [])
+                        if draft.trace_payload is not None
+                        else []
+                    ),
                 },
             )
         )

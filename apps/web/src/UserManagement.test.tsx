@@ -23,5 +23,6 @@ describe('user management RBAC UI', () => {
     expect(viewFromHash('#/users')).toBe('users')
     expect(viewFromHash('#/chat')).toBe('chat')
     expect(viewFromHash('#/admin/r12-review')).toBe('r12-review')
+    expect(viewFromHash('#/admin/desktop-agent')).toBe('desktop-agent')
   })
 })

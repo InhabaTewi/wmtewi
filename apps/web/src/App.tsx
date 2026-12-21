@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { ApiClient, ApiError, type ChatMessage, type ChatSession, type User } from './api'
 import { AdminView } from './AdminView'
+import { DesktopAgentView } from './DesktopAgentView'
 import { DialogueLabView } from './DialogueLabView'
 import { LocalModelConsole } from './LocalModelConsole'
 import { R12ReviewView } from './R12ReviewView'
@@ -10,10 +11,10 @@ import './App.css'
 
 const TOKEN_STORAGE_KEY = 'inaba.web.access_token'
 const devLoginAvailable = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_LOGIN !== 'false'
-type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users'
+type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users' | 'desktop-agent'
 
 export function viewFromHash(hash = window.location.hash): AppView {
-  return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
+  return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/admin/desktop-agent') ? 'desktop-agent' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
 }
 
 function App() {
@@ -55,6 +56,8 @@ function App() {
       window.location.hash = '/admin/r12-review'
     } else if (view === 'dialogue-lab') {
       window.location.hash = '/dialogue-lab'
+    } else if (view === 'desktop-agent') {
+      window.location.hash = '/admin/desktop-agent'
     } else if (window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname)
     }
@@ -232,6 +235,13 @@ function App() {
   }
 
   if (!token || !user) {
+    if (
+      import.meta.env.DEV
+      && import.meta.env.VITE_DESKTOP_AGENT_TEST_VIEW === 'true'
+      && window.location.hash === '#/desktop-agent-test'
+    ) {
+      return <main className="desktop-agent-test-shell"><DesktopAgentView /></main>
+    }
     return (
       <main className="login-page">
         <form className="login-panel" onSubmit={handleLogin}>
@@ -307,6 +317,7 @@ function App() {
               {user.is_admin && <button type="button" className={activeView === 'local-model' ? 'nav-button active' : 'nav-button'} onClick={() => openView('local-model')}>本地模型</button>}
               {user.is_admin && <button type="button" className={activeView === 'admin' ? 'nav-button active' : 'nav-button'} onClick={() => openView('admin')}>管理后台</button>}
               {user.is_admin && <button type="button" className={activeView === 'r12-review' ? 'nav-button active' : 'nav-button'} onClick={() => openView('r12-review')}>四候选审核</button>}
+              {user.is_admin && <button type="button" className={activeView === 'desktop-agent' ? 'nav-button active' : 'nav-button'} onClick={() => openView('desktop-agent')}>桌面 Agent</button>}
               {user.role === 'admin' && <button type="button" className={activeView === 'users' ? 'nav-button active' : 'nav-button'} onClick={() => openView('users')}>用户管理</button>}
             </nav>
             <button type="button" className="logout-button" onClick={() => void handleLogout()}>
@@ -315,7 +326,7 @@ function App() {
           </div>
         </header>
         {error && <p className="error-banner" role="alert">{error}</p>}
-        {activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
+        {activeView === 'desktop-agent' && !user.is_admin ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问桌面 Agent 的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'desktop-agent' ? <DesktopAgentView /> : activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
           <div className="empty-chat">
             <h2>选择或新建会话</h2>
             <p>会话和消息仅对当前用户可见。</p>

@@ -86,6 +86,33 @@ class TraceFixtureGenerator:
         ]
 
 
+class BatchTraceFixtureGenerator:
+    async def generate(self, context_snapshot, *, count: int, trace_id: str):
+        assert count == 4
+        assert trace_id
+        trace_id = uuid4()
+        results = [
+            {"strategy": "direct", "speech": "直接给出明确答案。"},
+            {"strategy": "warm", "speech": "用亲切自然的语气回应。"},
+            {"strategy": "contextual", "speech": "引用上下文里的具体事实。"},
+            {"strategy": "alternative", "speech": "换个完整句式作答。"},
+        ]
+        payload = {"status": "completed", "response_candidates": results}
+        return [
+            CandidateDraft(
+                item["speech"],
+                "fixture-local:fixture-qwen",
+                {"candidate_index": index, "candidate_strategy": item["strategy"]},
+                trace_id=trace_id,
+                provider_name="fixture-local",
+                runtime_mode="local",
+                duration_ms=25,
+                trace_payload=payload,
+            )
+            for index, item in enumerate(results, start=1)
+        ]
+
+
 class InvalidResponseRouter:
     def __init__(self) -> None:
         self.route = RoutedProvider(
@@ -231,11 +258,33 @@ def test_generation_persists_per_candidate_model_trace(session):
     assert len(traces) == 4
     for candidate, trace in zip(candidates, traces, strict=True):
         assert trace.id == UUID(candidate.generation_parameters["trace_id"])
-        assert trace.payload["candidate_id"] == str(candidate.id)
         assert trace.payload["provider"] == "fixture-local"
         assert trace.payload["model_version"] == "fixture-local:fixture-qwen"
+        assert trace.payload["candidate_count"] == 1
+        assert trace.payload["candidates"][0]["candidate_id"] == str(candidate.id)
         assert trace.payload["response_sha256"]
         assert trace.payload["request_messages_sha256"]
+
+
+def test_generation_persists_one_batch_trace_with_original_outputs(session):
+    event = _create_review(session)
+
+    candidates, error = asyncio.run(
+        generate_review_candidates(session, event.id, BatchTraceFixtureGenerator())
+    )
+    traces = session.scalars(
+        select(InteractionTrace).where(
+            InteractionTrace.event_id == event.id,
+            InteractionTrace.payload["source"].as_string() == "r12_review_candidate_generation",
+        )
+    ).all()
+
+    assert error is None
+    assert len(candidates) == 4
+    assert len(traces) == 1
+    assert traces[0].payload["candidate_count"] == 4
+    assert len(traces[0].payload["response_candidates"]) == 4
+    assert traces[0].payload["response_candidates"][0]["speech"] == candidates[0].content
 
 
 def test_invalid_model_response_records_attempt_and_releases_generation_lease(session):
@@ -258,7 +307,7 @@ def test_invalid_model_response_records_attempt_and_releases_generation_lease(se
     assert trace is not None
     assert trace.payload["status"] == "failed"
     assert trace.payload["provider"] == "fixture-local"
-    assert trace.payload["candidate_order"] == 1
+    assert trace.payload["candidate_order"] is None
     assert trace.payload["request_messages_sha256"]
 
 
