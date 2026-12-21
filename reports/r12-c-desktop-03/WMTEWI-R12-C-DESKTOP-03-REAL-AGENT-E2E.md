@@ -21,5 +21,6 @@ The Web dev-login endpoint alone was stubbed with a synthetic local user. No des
 - User correction task `9d0e7250-8e1b-4569-b524-a065536490b5`: old plan cancelled, corrected Qwen plan produced, two authorized actions UIA-verified, then model returned `blocked`. The form matched the corrected project and priority values, but the Agent status was not success.
 - Correction task `c3921e24-69a5-4af2-95c8-966688932522`: two approved field actions succeeded, then a second pre-dispatch state change exhausted the one-replan budget and stopped safely with `state_changed_before_execution`.
 - Window movement task `d01c6da5-c201-4763-91e8-7477853e5d23`: stale approval invalidated and replanning occurred after real window movement. The replanned empty-text action was rejected; no action was dispatched.
+- Additional movement task `9c0cd2f3-f0ef-4d8f-8571-ca7a6fab671e`: real Qwen replanned after movement, a fresh approval preceded the actual input, and independent UIA confirmed the desired value after the model returned complete. Other movement attempts ended in `model_blocked` or `local_qwen_invalid_structured_schema` despite a correct value; see the dynamic recovery report.
 
 All model calls used the loopback Qwen deployment and UIA structure only. No screenshot was sent to an external provider.

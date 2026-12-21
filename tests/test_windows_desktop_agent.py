@@ -531,6 +531,34 @@ def test_api_reports_autonomous_mode_unavailable(tmp_path) -> None:
     assert desktop.actions == []
 
 
+def test_api_reports_initial_planner_failure_code(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    from apps.windows_desktop_agent.api import create_app
+
+    class MissingTargetPlanner(FixturePlanner):
+        async def plan(self, goal, observation, *, feedback=None, context=None):
+            raise PlannerUnavailable("local_qwen_target_missing_or_ambiguous")
+
+    desktop = FixtureDesktop()
+    service = DesktopAgentService(desktop, MissingTargetPlanner(), trace_store=AuditTraceStore(tmp_path))
+    with TestClient(create_app(service), base_url="http://localhost") as client:
+        response = client.post(
+            "/desktop-agent/sessions",
+            headers={"X-WMTEWI-Desktop-Action": "user-initiated"},
+            json={
+                "goal": "Synthetic UI test",
+                "mode": "collaborative",
+                "window_handle": 1,
+                "authorize_control": True,
+            },
+        )
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "local_qwen_target_missing_or_ambiguous"}
+    assert desktop.actions == []
+
+
 def test_model_evaluation_failure_is_recorded_with_safe_error_code(tmp_path) -> None:
     async def scenario() -> None:
         desktop = FixtureDesktop()

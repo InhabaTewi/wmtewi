@@ -103,7 +103,9 @@ def create_app(
                 "autonomous_mode_unavailable",
             } else 503
             raise HTTPException(status_code=code, detail=exc.code) from exc
-        except (DesktopAdapterError, PlannerUnavailable, OSError) as exc:
+        except PlannerUnavailable as exc:
+            raise HTTPException(status_code=503, detail=exc.code) from exc
+        except (DesktopAdapterError, OSError) as exc:
             raise HTTPException(status_code=503, detail="desktop_task_start_failed") from exc
 
     @app.get("/desktop-agent/sessions/{task_id}")
