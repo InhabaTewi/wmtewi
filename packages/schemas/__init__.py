@@ -1,6 +1,23 @@
 from packages.schemas.chat import AgentContext, AgentResponse, ChatEvent, ToolCall
 from packages.schemas.memory import MemoryAtom, MemoryCandidate
 from packages.schemas.persona import PersonaPackage, PersonaVersionRead
+from packages.schemas.worker import (
+    WorkerCapability,
+    WorkerHeartbeatRequest,
+    WorkerCapabilityStatus,
+    WorkerControlAction,
+    WorkerControlTaskCreate,
+    WorkerControlTaskDispatch,
+    WorkerControlTaskRead,
+    WorkerControlTaskResultRequest,
+    WorkerControlTaskStatus,
+    WorkerErrorCategory,
+    WorkerHeartbeatResponse,
+    WorkerInfo,
+    WorkerRegisterRequest,
+    WorkerRegisterResponse,
+    WorkerStatus,
+)
 
 __all__ = [
     "AgentContext",
@@ -11,4 +28,19 @@ __all__ = [
     "PersonaPackage",
     "PersonaVersionRead",
     "ToolCall",
+    "WorkerCapability",
+    "WorkerHeartbeatRequest",
+    "WorkerCapabilityStatus",
+    "WorkerControlAction",
+    "WorkerControlTaskCreate",
+    "WorkerControlTaskDispatch",
+    "WorkerControlTaskRead",
+    "WorkerControlTaskResultRequest",
+    "WorkerControlTaskStatus",
+    "WorkerErrorCategory",
+    "WorkerHeartbeatResponse",
+    "WorkerInfo",
+    "WorkerRegisterRequest",
+    "WorkerRegisterResponse",
+    "WorkerStatus",
 ]
