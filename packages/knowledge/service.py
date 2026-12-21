@@ -43,7 +43,7 @@ class KnowledgeService:
         current = self.repository.active_by_source(request.source_uri)
         if current is not None and current.sha256 == sha256 and not force_reindex:
             return self._to_document_dto(current)
-        version = (current.version if current is not None else 0) + 1
+        version = self.repository.next_version_for_source(request.source_uri)
         self.repository.deactivate_source(request.source_uri)
         document = self.repository.add_document(
             KnowledgeDocument(
@@ -74,7 +74,7 @@ class KnowledgeService:
         current = self.repository.active_by_source(request.source_uri)
         if current is not None and current.sha256 == sha256 and not force_reindex:
             return self._to_document_dto(current)
-        version = (current.version if current is not None else 0) + 1
+        version = self.repository.next_version_for_source(request.source_uri)
         self.repository.deactivate_source(request.source_uri)
         document = self.repository.add_document(
             KnowledgeDocument(

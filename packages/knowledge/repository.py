@@ -2,7 +2,7 @@ from uuid import UUID
 
 import math
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from packages.persistence.models import KnowledgeChunk, KnowledgeDocument, KnowledgeEmbedding
@@ -31,6 +31,15 @@ class KnowledgeRepository:
                 self._scope_condition(),
             )
         )
+
+    def next_version_for_source(self, source_uri: str) -> int:
+        current_max = self.session.scalar(
+            select(func.max(KnowledgeDocument.version)).where(
+                KnowledgeDocument.source_uri == source_uri,
+                self._scope_condition(),
+            )
+        )
+        return (current_max or 0) + 1
 
     def get_active(self, document_id: UUID) -> KnowledgeDocument | None:
         return self.session.scalar(

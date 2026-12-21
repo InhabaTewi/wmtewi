@@ -210,6 +210,41 @@ def test_knowledge_collections_are_principal_scoped_over_http(api) -> None:
         assert all("astronomy" not in hit.content for hit in global_service.search("astronomy"))
 
 
+def test_deleted_collection_source_can_be_recreated_with_next_version(api) -> None:
+    client, factory, _ = api
+    token = make_r12c16_token()
+    _issue(factory, token)
+    collection = client.post(
+        "/api/knowledge/collections",
+        headers=_headers(token),
+        json={"name": "delete-recreate"},
+    )
+    assert collection.status_code == 201
+    collection_id = collection.json()["id"]
+    source_uri = "synthetic://c16/delete-recreate"
+
+    first = client.post(
+        f"/api/knowledge/collections/{collection_id}/documents",
+        headers=_headers(token),
+        json={"source_uri": source_uri, "content": "# First\nOriginal synthetic content."},
+    )
+    assert first.status_code == 201
+    assert first.json()["version"] == 1
+    assert client.delete(
+        f"/api/knowledge/collections/{collection_id}/documents/{first.json()['id']}",
+        headers=_headers(token),
+    ).status_code == 204
+
+    recreated = client.post(
+        f"/api/knowledge/collections/{collection_id}/documents",
+        headers=_headers(token),
+        json={"source_uri": source_uri, "content": "# Second\nReplacement synthetic content."},
+    )
+    assert recreated.status_code == 201
+    assert recreated.json()["version"] == 2
+    assert recreated.json()["id"] != first.json()["id"]
+
+
 def test_knowledge_collection_requires_live_scoped_credential(api) -> None:
     client, factory, _ = api
     assert client.get("/api/knowledge/collections").status_code == 401
