@@ -1,0 +1,1462 @@
+{
+  "base_branch": "main",
+  "base_commit": "755e1072e8e9362bc4d70f1b50d453bee30443c6",
+  "changed_file_count": 203,
+  "commits": [
+    {
+      "changed_path_count": 1,
+      "sha": "a6258a3012132b1a09333055c5fc9f7a91a2d587",
+      "subject": "docs(r12c): document Docker source build"
+    },
+    {
+      "changed_path_count": 1,
+      "sha": "3d039c6f2e7f8ba7574bf89d00e3988084f357a7",
+      "subject": "chore(c22): keep local runtime evidence out of git"
+    },
+    {
+      "changed_path_count": 2,
+      "sha": "69139a7715c9ff325f579cf5b7951aa177b98e24",
+      "subject": "fix(r12c): journal GPU telemetry incrementally"
+    },
+    {
+      "changed_path_count": 35,
+      "sha": "b5dcf5f89c265f1be4702c8fae01921b60b6b84a",
+      "subject": "feat(r12c): add Windows worker and GTE runtime"
+    },
+    {
+      "changed_path_count": 165,
+      "sha": "a75773af5ddda07d0677dbf7ff0b4599ede77449",
+      "subject": "feat(r12c): restore C20-verified core and schema 0036"
+    }
+  ],
+  "deleted_file_count": 0,
+  "files": [
+    {
+      "bytes": 254,
+      "category": "source",
+      "path": ".dockerignore",
+      "sha256": "0f30c964c3bcb75cb9d871e68d05b695dd0444d251c7c0bd3783715f5ca4e8a5",
+      "status": "A"
+    },
+    {
+      "bytes": 133,
+      "category": "source",
+      "path": ".gitignore",
+      "sha256": "63dc6db0f63ce3f9c555345ac11b4c37d79f6a2950d23222b78a9659e99b4b66",
+      "status": "M"
+    },
+    {
+      "bytes": 351,
+      "category": "source",
+      "path": "Containerfile",
+      "sha256": "32f659396bd0c2c43b952f5e5e6fe0300e641332ea5d0446cb2e69c6781704c1",
+      "status": "A"
+    },
+    {
+      "bytes": 41028,
+      "category": "source",
+      "path": "WMTEWI-R12-C-18-UTF8-FIXTURES.json",
+      "sha256": "7c9da2a878c44765ea3d0d5fdb40ffb8eab54f30218e9a3862bcc0ccb186ac33",
+      "status": "A"
+    },
+    {
+      "bytes": 599,
+      "category": "source",
+      "path": "alembic.ini",
+      "sha256": "7c88a9c7e312236f7d52286cd5850c4d6003f89ccb544ad0622cafbb480fb067",
+      "status": "M"
+    },
+    {
+      "bytes": 5086,
+      "category": "source",
+      "path": "apps/control_api/bootstrap_admin.py",
+      "sha256": "ef7d95a23e57a1ea3c12a543dfca6b6ea1df935a0c847415c7f7eac1f6501e8a",
+      "status": "A"
+    },
+    {
+      "bytes": 1859,
+      "category": "source",
+      "path": "apps/control_api/candidate_main.py",
+      "sha256": "a19113fb3cc0a6143ff7ee2ba9a34bf78859a32005c7972d9cfe455dfe830709",
+      "status": "A"
+    },
+    {
+      "bytes": 16285,
+      "category": "source",
+      "path": "apps/control_api/cli.py",
+      "sha256": "91908afb7d8ec177b73120e8eca97471e7cc8c56f0fc1cb651663a6616bc60b5",
+      "status": "A"
+    },
+    {
+      "bytes": 16570,
+      "category": "source",
+      "path": "apps/control_api/dependencies.py",
+      "sha256": "1723b54e6bf6324d3887932e9813a40f065955367f35b06b21931d859c08b0cc",
+      "status": "M"
+    },
+    {
+      "bytes": 14222,
+      "category": "source",
+      "path": "apps/control_api/isolated_control.py",
+      "sha256": "b698fd422091a09c36a4314f44ef116a0c0cfdb109d1eebdb204056769864971",
+      "status": "A"
+    },
+    {
+      "bytes": 162094,
+      "category": "source",
+      "path": "apps/control_api/main.py",
+      "sha256": "81723b1ede12a001c088b58565826c0479b7eb93f9430f531d479dd63bfe36f1",
+      "status": "M"
+    },
+    {
+      "bytes": 2596,
+      "category": "source",
+      "path": "apps/control_api/r12c13_identity.py",
+      "sha256": "abfb49b9cd3825e2e4ae3e191edb81c55cf5e4c749fbed702b80937b567ae021",
+      "status": "A"
+    },
+    {
+      "bytes": 5682,
+      "category": "source",
+      "path": "apps/control_api/r12c13_requests.py",
+      "sha256": "afb8e4cff9ce7b0e7b61362c816ec68d53e07b8b6c106675445ca3ff1c0fc485",
+      "status": "A"
+    },
+    {
+      "bytes": 14027,
+      "category": "source",
+      "path": "apps/control_api/r12c16_knowledge.py",
+      "sha256": "195467d8c816efadeead305b2f7da59c1a8a97d61b160ccf3fce10af61bc82e0",
+      "status": "A"
+    },
+    {
+      "bytes": 41772,
+      "category": "source",
+      "path": "apps/control_api/reviews.py",
+      "sha256": "3fa143902b53ed09ef21b2db7da86b831b7c223696fbd94660bbb37f46876f3c",
+      "status": "A"
+    },
+    {
+      "bytes": 67,
+      "category": "source",
+      "path": "apps/gpu_worker/__init__.py",
+      "sha256": "eacf7d98ada8cb890242a3255e65d9840dbb96b6a220cb688333386cdaba9d19",
+      "status": "A"
+    },
+    {
+      "bytes": 4284,
+      "category": "source",
+      "path": "apps/gpu_worker/worker_token.py",
+      "sha256": "407daf1aa32a4621914dd40cf36dbe0d58f488caa5be85d326d2f83be8d8124d",
+      "status": "A"
+    },
+    {
+      "bytes": 52,
+      "category": "source",
+      "path": "apps/local_model_worker/__init__.py",
+      "sha256": "b3b5821b5db45b6f52cebc7dc07096b6cacfb2f392fd586f25472ed466a78e76",
+      "status": "A"
+    },
+    {
+      "bytes": 13818,
+      "category": "source",
+      "path": "apps/local_model_worker/client.py",
+      "sha256": "029b2e5d7cfc72cbfc49fc4bced8c84cfa4aa723e2269035ff760ccab93f4361",
+      "status": "A"
+    },
+    {
+      "bytes": 13889,
+      "category": "source",
+      "path": "apps/local_model_worker/config.py",
+      "sha256": "52539c1c331ef0f2aadd6ee490c11a831c81981bf9cf2925976ab41eb4380911",
+      "status": "A"
+    },
+    {
+      "bytes": 8812,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_embedding_service.py",
+      "sha256": "2041ac11c99c0baba3ecc1e4a3292a2d3e8ac4caef50053a9c409e614c023ee9",
+      "status": "A"
+    },
+    {
+      "bytes": 14852,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_embedding_supervisor.py",
+      "sha256": "6ba182dd8aaaffae09837b3070b504f3ec3d07b8c81512f5886a3e033523435a",
+      "status": "A"
+    },
+    {
+      "bytes": 2076,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_job_journal.py",
+      "sha256": "e99de6661ea11792165953e82b576aca6c1dc75d4fdaa2090a680302056a98c6",
+      "status": "A"
+    },
+    {
+      "bytes": 10410,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_model_service.py",
+      "sha256": "38c951e6a0fe18e7475d77b8d5fa80fefe5837e9e638b8e12c316d15ef52b7ad",
+      "status": "A"
+    },
+    {
+      "bytes": 2094,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_schemas.py",
+      "sha256": "515492b3798661074a6a4cbf687cbd255575675057ff4ca74305083fc54df439",
+      "status": "A"
+    },
+    {
+      "bytes": 3963,
+      "category": "source",
+      "path": "apps/local_model_worker/r12c_tunnel.py",
+      "sha256": "38dd81c4ad0aa62fdbd278b84dba337b7ceecda09da7867daa22d3278bd4e21f",
+      "status": "A"
+    },
+    {
+      "bytes": 32780,
+      "category": "source",
+      "path": "apps/local_model_worker/runtime.py",
+      "sha256": "a84ab2932c2a16c346ce83889e6a1f305ef225275f45462dd70d98adee417a13",
+      "status": "A"
+    },
+    {
+      "bytes": 13994,
+      "category": "source",
+      "path": "apps/local_model_worker/trainer_config.py",
+      "sha256": "f588dc732f437dc22d30ee4eecac1e02a4ba93985ddb173a86b442bb6bc20f39",
+      "status": "A"
+    },
+    {
+      "bytes": 9227,
+      "category": "source",
+      "path": "apps/local_model_worker/training_client.py",
+      "sha256": "1dcd6d62712dc96e2b91f71daae6babe6dc8bca8eed282c45f95efcfa5f49ee3",
+      "status": "A"
+    },
+    {
+      "bytes": 7011,
+      "category": "source",
+      "path": "apps/local_model_worker/training_config.py",
+      "sha256": "f266a1a6173f0828b40732240c96e3961fc0bf4d3e786caad13990b84ab3d45f",
+      "status": "A"
+    },
+    {
+      "bytes": 6755,
+      "category": "source",
+      "path": "apps/local_model_worker/training_gates.py",
+      "sha256": "323717504b2671b2ad163162a7e91d37f9250e9bfa14b7e5e7078a7fa9d8b0b1",
+      "status": "A"
+    },
+    {
+      "bytes": 14983,
+      "category": "source",
+      "path": "apps/local_model_worker/training_worker.py",
+      "sha256": "5368b3c82b291e61293dc38ea7fce4d5e789bd258e6a49b38384a9b2aabc8a85",
+      "status": "A"
+    },
+    {
+      "bytes": 6394,
+      "category": "source",
+      "path": "apps/local_model_worker/worker_capabilities.py",
+      "sha256": "17a95ff199068cfd825147984e8776f7e952d585d0ea2be23b253312f53a5c04",
+      "status": "A"
+    },
+    {
+      "bytes": 5993,
+      "category": "source",
+      "path": "apps/local_model_worker/wsl2_trainer.py",
+      "sha256": "52c7b5d3516f817ed2812e5b3d1f8e33b112c15f38aea9402b01908629d6c5a7",
+      "status": "A"
+    },
+    {
+      "bytes": 896,
+      "category": "source",
+      "path": "configs/r12c21-embedding-supervisor.example.json",
+      "sha256": "c5ba60dc693cfdbee671fcf668992dcc5526ff74c56d4afcf2d5304cf5f46a4b",
+      "status": "A"
+    },
+    {
+      "bytes": 2535,
+      "category": "source",
+      "path": "docs/r12c/SOURCE-BUILD.md",
+      "sha256": "ac188aa75e3a50cd71736a0ef007fa3f42b65d7ef422830c2a0ff25063e42994",
+      "status": "A"
+    },
+    {
+      "bytes": 2055,
+      "category": "source",
+      "path": "migrations/env.py",
+      "sha256": "332dec4675cad43739554fdb6c8cd3e9cbdfeab117a1d99cddccc07854196e58",
+      "status": "M"
+    },
+    {
+      "bytes": 2388,
+      "category": "source",
+      "path": "migrations/knowledge_downgrade.py",
+      "sha256": "3916c74f372aeeb0e4763cc75c2c6998e8f86bc0966a0d202aa0db0fee329ad4",
+      "status": "A"
+    },
+    {
+      "bytes": 14729,
+      "category": "source",
+      "path": "migrations/versions/20260921_0001_initial.py",
+      "sha256": "84d26b40b94ed03e88154b8e3a3c745af085d5f8fd8975deff8c6195adb2dedf",
+      "status": "M"
+    },
+    {
+      "bytes": 2794,
+      "category": "source",
+      "path": "migrations/versions/20260921_0002_knowledge_vector.py",
+      "sha256": "1b57945e4fa2f16ecc3bfe3b513dc11edfc37c0bcdefc1d2565c032610188995",
+      "status": "M"
+    },
+    {
+      "bytes": 607,
+      "category": "source",
+      "path": "migrations/versions/20260922_0004_knowledge_vector_search_index.py",
+      "sha256": "eff3f6a507d908d268280fa961a63ec146858e92748a0e339432134d20f7c3a0",
+      "status": "A"
+    },
+    {
+      "bytes": 2778,
+      "category": "source",
+      "path": "migrations/versions/20260924_0005_worker_registry_metadata.py",
+      "sha256": "98b86596d931d1a530ddd3fa1c5d36de5f8e430c76759e73dfa2cb75472a8e46",
+      "status": "A"
+    },
+    {
+      "bytes": 2221,
+      "category": "source",
+      "path": "migrations/versions/20260925_0006_inference_jobs.py",
+      "sha256": "8a2d1b87c07b3c3330e4210ecd5cbd044d04f3c15f0e630158fdabc7c99efd7f",
+      "status": "A"
+    },
+    {
+      "bytes": 4714,
+      "category": "source",
+      "path": "migrations/versions/20261002_0007_user_session_foundation.py",
+      "sha256": "bde5a9c00612cbf25eba15b4e42b258cc41a3e4f31bf4f77171cf5eaa99d8417",
+      "status": "A"
+    },
+    {
+      "bytes": 598,
+      "category": "source",
+      "path": "migrations/versions/20261002_0008_admin_console_foundation.py",
+      "sha256": "3a118e8faa1495a889c3c4f7ecf41e7d6b1c4bba8e70ca163695d2764c265648",
+      "status": "A"
+    },
+    {
+      "bytes": 2749,
+      "category": "source",
+      "path": "migrations/versions/20261002_0009_qq_channel_foundation.py",
+      "sha256": "f2ec7243f48459ede12f8875968afb0bd30a45dd2660856cd3b9a4e2856fd0e7",
+      "status": "A"
+    },
+    {
+      "bytes": 949,
+      "category": "source",
+      "path": "migrations/versions/20261002_0010_qq_outbound_status.py",
+      "sha256": "ef8e4a383a006be130c27545d0fb40ff1bf262417debffdabfcf6fd178a540ce",
+      "status": "A"
+    },
+    {
+      "bytes": 5083,
+      "category": "source",
+      "path": "migrations/versions/20261003_0011_character_cards.py",
+      "sha256": "3857f5f9ae8ceef1f19ee5d5bbf40c639dac469075ea30d99c802e310642fd72",
+      "status": "A"
+    },
+    {
+      "bytes": 4355,
+      "category": "source",
+      "path": "migrations/versions/20261003_0012_shared_provider_config.py",
+      "sha256": "3211ea72873b293db723b57f34b2d95010aa6f5ca00445df5230deb23964778b",
+      "status": "A"
+    },
+    {
+      "bytes": 2802,
+      "category": "source",
+      "path": "migrations/versions/20261003_0013_memory_workspace_edit_audit.py",
+      "sha256": "85bccf5aa4e130656c32ce35bc0db8313d78a65460f6e9d5251a94949a2098d6",
+      "status": "A"
+    },
+    {
+      "bytes": 2498,
+      "category": "source",
+      "path": "migrations/versions/20261003_0014_dialogue_debug.py",
+      "sha256": "869a49abbe6e622b38c3b54bdee31fe9e20f8048258d1977f0b124ab56a00523",
+      "status": "A"
+    },
+    {
+      "bytes": 5779,
+      "category": "source",
+      "path": "migrations/versions/20261004_0014_search_gateway_evidence_cache.py",
+      "sha256": "ee115bbb80e521525949f2752d96d30636b6394f52bfa759ff1d5d0e66d3f1fb",
+      "status": "A"
+    },
+    {
+      "bytes": 1899,
+      "category": "source",
+      "path": "migrations/versions/20261004_0015_production_auth_credentials.py",
+      "sha256": "b02701c910c514a66b8d988286751de1d423e9ccb62761216c2ecf57f397502d",
+      "status": "A"
+    },
+    {
+      "bytes": 1999,
+      "category": "source",
+      "path": "migrations/versions/20261006_0016_user_management_rbac.py",
+      "sha256": "1790becfb1fca0c84f6b26a1d0225c127a1f3cd11c6cec019542e5e5f36df194",
+      "status": "A"
+    },
+    {
+      "bytes": 2075,
+      "category": "source",
+      "path": "migrations/versions/20261007_0017_admin_operations_audit.py",
+      "sha256": "66094a0ec047e7280f88cb4e85bebc3d7d180efeef3e71b98a0d38bc802c56e2",
+      "status": "A"
+    },
+    {
+      "bytes": 2967,
+      "category": "source",
+      "path": "migrations/versions/20261008_0018_fixed_qa.py",
+      "sha256": "c61d04026d10fce43733c0fa9022598d4dff870969f1faa38fda6a87e08cf90d",
+      "status": "A"
+    },
+    {
+      "bytes": 4176,
+      "category": "source",
+      "path": "migrations/versions/20261014_0019_eval_platform.py",
+      "sha256": "808548d442d00e3db75f40ec16c00d701db9ac7b3c94000fb882653a3539db7e",
+      "status": "A"
+    },
+    {
+      "bytes": 1528,
+      "category": "source",
+      "path": "migrations/versions/20261015_0020_eval_job_contract.py",
+      "sha256": "354fe885610aecf7cbe50764d7614f46083fe5e9ba87ff69a04dd8dad117177e",
+      "status": "A"
+    },
+    {
+      "bytes": 941,
+      "category": "source",
+      "path": "migrations/versions/20261016_0021_eval_batch_handoff.py",
+      "sha256": "383dd3d6ececf706e020996ac6e9f872c5431daebf736d6aa9b275259ba5e836",
+      "status": "A"
+    },
+    {
+      "bytes": 980,
+      "category": "source",
+      "path": "migrations/versions/20261016_0022_worker_identity.py",
+      "sha256": "5ffdec213a0fc17c1655ff3ec9294d679b8775b04f4176c8cdeea37b853d56e2",
+      "status": "A"
+    },
+    {
+      "bytes": 6454,
+      "category": "source",
+      "path": "migrations/versions/20261018_0023_training_orchestration.py",
+      "sha256": "a7cc000c3affcc97b3e02365b59fbdb96303a9cfc07d5a53026173ff9e9f26dc",
+      "status": "A"
+    },
+    {
+      "bytes": 1724,
+      "category": "source",
+      "path": "migrations/versions/20261019_0024_canary_execution_authorization.py",
+      "sha256": "a8a82b8d73a42773d1d758b78c78ebf435cc810243590c2ffc787ba71facfe12",
+      "status": "A"
+    },
+    {
+      "bytes": 3246,
+      "category": "source",
+      "path": "migrations/versions/20261207_0025_worker_telemetry_control_tasks.py",
+      "sha256": "49169aa1ef2b79fd4d5d51f5d0a2d41cdb325cf62ed81de8ea44c3aaa70196c8",
+      "status": "A"
+    },
+    {
+      "bytes": 2487,
+      "category": "source",
+      "path": "migrations/versions/20261211_0026_operations_alerts.py",
+      "sha256": "a83d047e0618da227d2349fcd3e934c1d0f9d9652596fc0fb7ef1fa948303224",
+      "status": "A"
+    },
+    {
+      "bytes": 2744,
+      "category": "source",
+      "path": "migrations/versions/20261211_0027_eval_manual_reviews.py",
+      "sha256": "0920463690f80c78f0d89f696366e4b472c19bad94cd7ae57d9ef4ee971d3695",
+      "status": "A"
+    },
+    {
+      "bytes": 1467,
+      "category": "source",
+      "path": "migrations/versions/20261212_0028_worker_telemetry_history.py",
+      "sha256": "b6874d24c03b7f58c45c30426de72cdb1736fc213ec6d47ab5b0f7d5234e8af4",
+      "status": "A"
+    },
+    {
+      "bytes": 655,
+      "category": "source",
+      "path": "migrations/versions/20261212_0029_worker_sample_capabilities.py",
+      "sha256": "599e853bf8f04c8c234766422a8c4ed72e56579b15df8d7012f64b8e8a261aa6",
+      "status": "A"
+    },
+    {
+      "bytes": 2590,
+      "category": "source",
+      "path": "migrations/versions/20261212_0030_isolated_control.py",
+      "sha256": "9d8dd23314f4ee00358dbe91c4a2fa1dda41cfabb93085a7fe8af1f18d359c33",
+      "status": "A"
+    },
+    {
+      "bytes": 14464,
+      "category": "source",
+      "path": "migrations/versions/20261216_0031_r12_review_workflow.py",
+      "sha256": "905a3eeec0217d0544dadefa04cbad4280379f882906b0b2b307d248f09465fe",
+      "status": "A"
+    },
+    {
+      "bytes": 11124,
+      "category": "source",
+      "path": "migrations/versions/20261217_0032_r12_preference_learning.py",
+      "sha256": "29bc95e76a6641de3ef9019fefeead5ea867b02b021d2ee29d4b7449fbbc113d",
+      "status": "A"
+    },
+    {
+      "bytes": 1281,
+      "category": "source",
+      "path": "migrations/versions/20261220_0033_external_chat_reservation.py",
+      "sha256": "f8abdb4c25f9049580e08e7670f19c15db9c272887974c2dffd2a7605d324cff",
+      "status": "A"
+    },
+    {
+      "bytes": 1167,
+      "category": "source",
+      "path": "migrations/versions/20261220_0034_r12c13_service_credentials.py",
+      "sha256": "6f4bcc7d41d3bdefff3ccf2600714942242eea9d8090fff28db6b333a5e5f774",
+      "status": "A"
+    },
+    {
+      "bytes": 821,
+      "category": "source",
+      "path": "migrations/versions/20261220_0035_r12c13_request_executions.py",
+      "sha256": "071efa0738c5f652ef88a416c737df9f6053fd994c02acb736b236fafadebd42",
+      "status": "A"
+    },
+    {
+      "bytes": 4139,
+      "category": "source",
+      "path": "migrations/versions/20261221_0036_r12c16_knowledge_collections.py",
+      "sha256": "11c80866750fc5e8c47a83c6b8fe17f0552f9e374f80fc46776db703dce9db2c",
+      "status": "A"
+    },
+    {
+      "bytes": 269,
+      "category": "source",
+      "path": "packages/auth/__init__.py",
+      "sha256": "038911d4155893fd50e53bd4d8ac6c34cd95be960dab021c57ce29e4c4fcc2c9",
+      "status": "A"
+    },
+    {
+      "bytes": 1214,
+      "category": "source",
+      "path": "packages/auth/passwords.py",
+      "sha256": "4410355daa0313601424b894dcbc2131c07521ecb90a3ea61c1672dd3873063a",
+      "status": "A"
+    },
+    {
+      "bytes": 959,
+      "category": "source",
+      "path": "packages/auth/service.py",
+      "sha256": "2c7fdcbada8bcc52f158dbefb9006b3ad88954397267535892c002162407b4ff",
+      "status": "A"
+    },
+    {
+      "bytes": 1183,
+      "category": "source",
+      "path": "packages/candidate_runtime.py",
+      "sha256": "3f35b6c2021d847734a3e2b9504a6d38a8727721e449d1d038eb632c479dbb43",
+      "status": "A"
+    },
+    {
+      "bytes": 317,
+      "category": "source",
+      "path": "packages/channels/__init__.py",
+      "sha256": "5bca5ce3911e4562318e726264a0ecd0d5c1e936973b7e9da1acc6780c92f27d",
+      "status": "A"
+    },
+    {
+      "bytes": 2972,
+      "category": "source",
+      "path": "packages/channels/outbound.py",
+      "sha256": "3cf45adaf9f8613de5b0eba9bd49aae7139b1880f88d593ca0126c3869a50e00",
+      "status": "A"
+    },
+    {
+      "bytes": 9962,
+      "category": "source",
+      "path": "packages/channels/qq.py",
+      "sha256": "87b6e47e32daddb9a3956c714d319ec490791c2ecbb1bdf8f397f7b65e26f659",
+      "status": "A"
+    },
+    {
+      "bytes": 77,
+      "category": "source",
+      "path": "packages/character_cards/__init__.py",
+      "sha256": "e895ca8a93b8335a2e529716ba1621c3190c168e9eaef917e13d3350b96d7d03",
+      "status": "A"
+    },
+    {
+      "bytes": 12969,
+      "category": "source",
+      "path": "packages/character_cards/service.py",
+      "sha256": "237eb3c91bda8d5fd1dfbe0098d2411e6d8d5d8268230259ec557a02335ffabc",
+      "status": "A"
+    },
+    {
+      "bytes": 2896,
+      "category": "source",
+      "path": "packages/chat/request_reservations.py",
+      "sha256": "83f57774da8d57c99f5359b5e011b8bef36dc58d96235282bef6de540efb5dbe",
+      "status": "A"
+    },
+    {
+      "bytes": 9629,
+      "category": "source",
+      "path": "packages/chat/service.py",
+      "sha256": "69f637ef1a9689a900bc43b13942fda2c57ac535fa9354135e4b209e0c3bef25",
+      "status": "M"
+    },
+    {
+      "bytes": 3810,
+      "category": "source",
+      "path": "packages/context_builder/builder.py",
+      "sha256": "c4a81d1731494d34678e0e55f9bf819a78950f2f872248e4f24b396ff1cdd7ad",
+      "status": "M"
+    },
+    {
+      "bytes": 11253,
+      "category": "source",
+      "path": "packages/dialogue_debug.py",
+      "sha256": "7c0b2e34d90ea5a36700c451a3b5bf115823e32b29157ed662657669bb063b38",
+      "status": "A"
+    },
+    {
+      "bytes": 92,
+      "category": "source",
+      "path": "packages/dialogue_lab/__init__.py",
+      "sha256": "db4b1df153734f68c4cb362c5e01a5774a6528f3160b320690204060aac82898",
+      "status": "A"
+    },
+    {
+      "bytes": 16465,
+      "category": "source",
+      "path": "packages/dialogue_lab/capabilities.py",
+      "sha256": "5a432cb3200a658c1f6d04262263799071f5af4b29d9ae1cb962e722ff0e3fab",
+      "status": "A"
+    },
+    {
+      "bytes": 82,
+      "category": "source",
+      "path": "packages/fixed_qa/__init__.py",
+      "sha256": "bbabb2fd219a023354b49f19bea64fb9802623c9738aec6311f971108c34c0f5",
+      "status": "A"
+    },
+    {
+      "bytes": 3576,
+      "category": "source",
+      "path": "packages/fixed_qa/service.py",
+      "sha256": "d2af9647fdbbe3ec36cd69ba6c94ab462a66365fe22c01050d45fbf80d54368f",
+      "status": "A"
+    },
+    {
+      "bytes": 140,
+      "category": "source",
+      "path": "packages/graph_memory/__init__.py",
+      "sha256": "92210a5ddec10f3b31950d9a3a124b2f2f5787fb65441a3d5d5afb56258aeb6c",
+      "status": "A"
+    },
+    {
+      "bytes": 1345,
+      "category": "source",
+      "path": "packages/graph_memory/graphiti_mapper.py",
+      "sha256": "4f904dd833412a8a2e130a7a86dc3152ff7f80fbd1001fe641618c5f0b78eccb",
+      "status": "A"
+    },
+    {
+      "bytes": 3968,
+      "category": "source",
+      "path": "packages/graph_memory/neo4j_repository.py",
+      "sha256": "43ff4171b045563a84280f4f7edccef893b68211b756feb107561dc6feaf4339",
+      "status": "A"
+    },
+    {
+      "bytes": 3295,
+      "category": "source",
+      "path": "packages/graph_memory/service.py",
+      "sha256": "0fea78d598387b27c25b83cd5207f88beda96706381567228da616edb47c0e4b",
+      "status": "A"
+    },
+    {
+      "bytes": 98,
+      "category": "source",
+      "path": "packages/inference_jobs/__init__.py",
+      "sha256": "97cd3c2d131b11ad9036093163d693757afef59901731509c016d8d62165b62b",
+      "status": "A"
+    },
+    {
+      "bytes": 16261,
+      "category": "source",
+      "path": "packages/inference_jobs/service.py",
+      "sha256": "e4106e5e7c3a1555ecf69ef8b2f7b36fcb300147f16bc06d49c4ef1b5f5fd013",
+      "status": "A"
+    },
+    {
+      "bytes": 8686,
+      "category": "source",
+      "path": "packages/knowledge/embedding.py",
+      "sha256": "480c9e77b9dce1073a5ed65b6ce88f985b3435da7d8e7f62a8e85cada34c4e8a",
+      "status": "M"
+    },
+    {
+      "bytes": 4409,
+      "category": "source",
+      "path": "packages/knowledge/repository.py",
+      "sha256": "f7b771c289717e70cbf39f407788b367ffd7cdcc9d4216e9a56569eab85289d1",
+      "status": "M"
+    },
+    {
+      "bytes": 9582,
+      "category": "source",
+      "path": "packages/knowledge/service.py",
+      "sha256": "55132efcf9f9b7fd081fba1c95645eb87b632fcd8cb1e0abd57fe489975531bb",
+      "status": "M"
+    },
+    {
+      "bytes": 4782,
+      "category": "source",
+      "path": "packages/legacy_importer.py",
+      "sha256": "dcee3559a1c26fb966f072fc8275bf63daa142187c7405bf47d4835cbe499b8f",
+      "status": "A"
+    },
+    {
+      "bytes": 9198,
+      "category": "source",
+      "path": "packages/legacy_migration.py",
+      "sha256": "669894abd08a8c4ace9b3a3149caba3ed8e14ec465fa055d330936f0e7424af2",
+      "status": "A"
+    },
+    {
+      "bytes": 15921,
+      "category": "source",
+      "path": "packages/local_model/dataset_contract.py",
+      "sha256": "1359ff935b6cf8fd44c8468f0bd337d3959b3c285b7baa2a051dde58b3d75777",
+      "status": "A"
+    },
+    {
+      "bytes": 4429,
+      "category": "source",
+      "path": "packages/local_model/model_contract.py",
+      "sha256": "dcd9aa35ba278b905a49d4a1bfbce1c9e85d00b85fcb823a922e7ca0e382c84a",
+      "status": "A"
+    },
+    {
+      "bytes": 21535,
+      "category": "source",
+      "path": "packages/local_model/service.py",
+      "sha256": "4b32bde88bd5ca3f4ffad1f833702a5661534b68b32f89bcb32a5335ca18c472",
+      "status": "A"
+    },
+    {
+      "bytes": 74349,
+      "category": "source",
+      "path": "packages/local_model/training_service.py",
+      "sha256": "4c9b4cf168db187310789353041654ae85be1c4458bfb610d67eabe160e5046f",
+      "status": "A"
+    },
+    {
+      "bytes": 2626,
+      "category": "source",
+      "path": "packages/local_model/training_state.py",
+      "sha256": "1f59fc6fda34fedb9fa4a95efb13f4364bc7291e70513d43f5193c8842474a38",
+      "status": "A"
+    },
+    {
+      "bytes": 3071,
+      "category": "source",
+      "path": "packages/memory/repository.py",
+      "sha256": "ff47548fb2a622ee7b2cf732b5acc8a7f81ea9b4775d51d3a9d456bb20d1a914",
+      "status": "M"
+    },
+    {
+      "bytes": 6316,
+      "category": "source",
+      "path": "packages/memory/service.py",
+      "sha256": "aa168fbbea24d140b934c5256815c0fc5bddde0872b2b0a3ff1cf5bdbeb1f5f1",
+      "status": "M"
+    },
+    {
+      "bytes": 8093,
+      "category": "source",
+      "path": "packages/memory/workspace.py",
+      "sha256": "a8113a85b62dfefc7b70bb78c9bef846ccc84ab326de0554e076a5f4cea5ad7d",
+      "status": "A"
+    },
+    {
+      "bytes": 11412,
+      "category": "source",
+      "path": "packages/memory/workspace_edit.py",
+      "sha256": "10000a2befa6741c2af9668d5b90307e56b954f13852c3a18598f2d7c33497cb",
+      "status": "A"
+    },
+    {
+      "bytes": 13884,
+      "category": "source",
+      "path": "packages/migration_manifest.py",
+      "sha256": "ded446dc15a540294ad9193b23a928451e5b1b2e3d9281e1583b2fd315a32f0b",
+      "status": "A"
+    },
+    {
+      "bytes": 166,
+      "category": "source",
+      "path": "packages/operations/__init__.py",
+      "sha256": "2cc3184e0c38174400cc28947568a13f917c3ed6a5b2d08c32313f7bd0d0b1a5",
+      "status": "A"
+    },
+    {
+      "bytes": 8779,
+      "category": "source",
+      "path": "packages/operations/alerts.py",
+      "sha256": "97ad9a1f601ca767b74c4ea8571831f41c887e61dff207cb67afbae7e4667170",
+      "status": "A"
+    },
+    {
+      "bytes": 7483,
+      "category": "source",
+      "path": "packages/operations/journal_index.py",
+      "sha256": "eb7f54ae911d8e468b4ae57958cfdb9940c9ca4a250aab731606740db9e046df",
+      "status": "A"
+    },
+    {
+      "bytes": 2113,
+      "category": "source",
+      "path": "packages/operations/provider_diagnostic.py",
+      "sha256": "55d59b9babdf55c553db16eac8ce406781ba67c192fa5ab5227f07bc2e5dd64e",
+      "status": "A"
+    },
+    {
+      "bytes": 4963,
+      "category": "source",
+      "path": "packages/operations/service.py",
+      "sha256": "1b7e165ada107b5b11248d360e1266c261828093503d9b66f6441b975c3ada8d",
+      "status": "A"
+    },
+    {
+      "bytes": 1158,
+      "category": "source",
+      "path": "packages/operations/worker_alerts.py",
+      "sha256": "3fd40ca394307146b3cdb34589fb4a69ae00ff4ebad91f0aa833173988097a12",
+      "status": "A"
+    },
+    {
+      "bytes": 8059,
+      "category": "source",
+      "path": "packages/persistence/config.py",
+      "sha256": "f015a5d124ef9ca125cab7c9836fab52cfe861acf93b79aa92ad2bc94edeeb09",
+      "status": "M"
+    },
+    {
+      "bytes": 35,
+      "category": "source",
+      "path": "packages/persistence/constants.py",
+      "sha256": "e442b2083809ce3e26148f02def7b7a35655af46bc615c3372171c6da11d5053",
+      "status": "A"
+    },
+    {
+      "bytes": 72158,
+      "category": "source",
+      "path": "packages/persistence/models.py",
+      "sha256": "42699761e5aa294f3c2d84f81cc9c49e53c3caffc59d3afb9f12991848946426",
+      "status": "M"
+    },
+    {
+      "bytes": 2023,
+      "category": "source",
+      "path": "packages/persona/repository.py",
+      "sha256": "18232a12f1d7bdb4181c56f9cbe0db7c7ee09e3385b240a51950ea3fb43be491",
+      "status": "M"
+    },
+    {
+      "bytes": 555,
+      "category": "source",
+      "path": "packages/persona/review.py",
+      "sha256": "1ce632fbbbb69eee5fd7fa38e0b7cb989115465719e71ea9e0794e5f6eb309d4",
+      "status": "A"
+    },
+    {
+      "bytes": 1462,
+      "category": "source",
+      "path": "packages/persona/service.py",
+      "sha256": "1236f835aa8cbdcccc9b5d4722240cea2c972bd5e675fe5a58acbf0cc3611ad3",
+      "status": "M"
+    },
+    {
+      "bytes": 2142,
+      "category": "source",
+      "path": "packages/production_graph_runtime.py",
+      "sha256": "eb4f8e54a2816673985aeba6318d11b1e4069ca3a5d0d51aac5bd1f7a868a069",
+      "status": "A"
+    },
+    {
+      "bytes": 1066,
+      "category": "source",
+      "path": "packages/providers/__init__.py",
+      "sha256": "0cffa5f6ed21d1f2904f55f585837580afb229b49cc3d9df5d4b47ee0fbba1a6",
+      "status": "M"
+    },
+    {
+      "bytes": 3525,
+      "category": "source",
+      "path": "packages/providers/base.py",
+      "sha256": "9ef0f12aa06c6760fb5fc206982f7cfa39ab9bd71ee7ac1d9e459d5956b03a2b",
+      "status": "M"
+    },
+    {
+      "bytes": 5672,
+      "category": "source",
+      "path": "packages/providers/external_openai.py",
+      "sha256": "10042cac01e0ab2d02d80f0ae7270ec326312ef695aae59011465e68e342b085",
+      "status": "M"
+    },
+    {
+      "bytes": 648,
+      "category": "source",
+      "path": "packages/providers/failover.py",
+      "sha256": "3d288fbd2664ac409c95dee8b457009f65917917378fcac1d4b56c42d273f6e9",
+      "status": "A"
+    },
+    {
+      "bytes": 5353,
+      "category": "source",
+      "path": "packages/providers/local_cloud_fallback.py",
+      "sha256": "5e4bb248635da2454a2b36292e9d69727f9454052f9f8043243b3ee7a2cca6de",
+      "status": "A"
+    },
+    {
+      "bytes": 13785,
+      "category": "source",
+      "path": "packages/providers/local_worker.py",
+      "sha256": "1ba7825926daf22a4eeec54e5df3a3c9cf5082b008e69c78eb01ea50cba4b6e4",
+      "status": "A"
+    },
+    {
+      "bytes": 842,
+      "category": "source",
+      "path": "packages/providers/model_health.py",
+      "sha256": "6e1280d4950fad3ab447a1653c34f2fc16b32d35dc78c20b186b9e59d72c244d",
+      "status": "A"
+    },
+    {
+      "bytes": 4157,
+      "category": "source",
+      "path": "packages/providers/router.py",
+      "sha256": "bd875960990a0aefcb193cc013d173aaed23c99d569bd0eb4d58ab38b7665abc",
+      "status": "M"
+    },
+    {
+      "bytes": 267,
+      "category": "source",
+      "path": "packages/qq_login/__init__.py",
+      "sha256": "b9497cc22c5167ddfe3f7e0d0649dfcff247259eee74d07238b852d821401248",
+      "status": "A"
+    },
+    {
+      "bytes": 4102,
+      "category": "source",
+      "path": "packages/qq_login/admin_service.py",
+      "sha256": "b2de66c5a145bcb43032ce39948c1da49450e5e8f655a3e6af5f686d86db2618",
+      "status": "A"
+    },
+    {
+      "bytes": 5666,
+      "category": "source",
+      "path": "packages/qq_login/service.py",
+      "sha256": "15ad4548677faed60b6024381c7e82644ed3cfed1843096fb1c87d6fa4a3ed73",
+      "status": "A"
+    },
+    {
+      "bytes": 309,
+      "category": "source",
+      "path": "packages/reviews/__init__.py",
+      "sha256": "acad85f7c96cd0b9d5d242526195c35b38aba8f362bd311065ce7ca6af33ea2f",
+      "status": "A"
+    },
+    {
+      "bytes": 6448,
+      "category": "source",
+      "path": "packages/reviews/evaluation.py",
+      "sha256": "6d8169bbe49eb7a4106b220056a13eb1e1dcafcf0fb9fe9f6a54d0a1531e7bae",
+      "status": "A"
+    },
+    {
+      "bytes": 3917,
+      "category": "source",
+      "path": "packages/reviews/generation.py",
+      "sha256": "6b3f17ee05d4142a6533c1e5e8d438e5ac0e86faff134bb83cc9462dc194ce52",
+      "status": "A"
+    },
+    {
+      "bytes": 24226,
+      "category": "source",
+      "path": "packages/reviews/preferences.py",
+      "sha256": "691c610f6aef7fc496ffc0779b4a90d9950f8f4d1482681a9aee5ae6e8e35225",
+      "status": "A"
+    },
+    {
+      "bytes": 7639,
+      "category": "source",
+      "path": "packages/reviews/schemas.py",
+      "sha256": "4d92da162b080329c8038989d53164963620fb92eb7ae6613e0d86d5c59eb40a",
+      "status": "A"
+    },
+    {
+      "bytes": 32707,
+      "category": "source",
+      "path": "packages/reviews/service.py",
+      "sha256": "809b37a545775b5b2f951794389e47209ed97719ce4af86c91f87d7e06c9add6",
+      "status": "A"
+    },
+    {
+      "bytes": 14448,
+      "category": "source",
+      "path": "packages/reviews/training.py",
+      "sha256": "9ae892d682d3f37aeb2a3864bdb3e0035cfc58a20e17ac65f13af8aca4dafbb5",
+      "status": "A"
+    },
+    {
+      "bytes": 1296,
+      "category": "source",
+      "path": "packages/runtime_composition.py",
+      "sha256": "7a56b29beec80340fa3aa5500e05618e4e3b4e2fdef2c54cc1336f636b45956d",
+      "status": "A"
+    },
+    {
+      "bytes": 1263,
+      "category": "source",
+      "path": "packages/schemas/__init__.py",
+      "sha256": "8d05809e3956051b8eb70e25bdc2419d52fa643881e57056b8cdb6d59ebc2f30",
+      "status": "M"
+    },
+    {
+      "bytes": 11884,
+      "category": "source",
+      "path": "packages/schemas/admin.py",
+      "sha256": "d75555f31b862e48366389e25d4dbe9a1e316d6f50a040af2ad27987cf91e66e",
+      "status": "A"
+    },
+    {
+      "bytes": 962,
+      "category": "source",
+      "path": "packages/schemas/channel.py",
+      "sha256": "4f48b8be8e9cf4a4631e46761a6bfdeeb967eefcdae12a20a96e8526b0a3d2ec",
+      "status": "A"
+    },
+    {
+      "bytes": 3517,
+      "category": "source",
+      "path": "packages/schemas/character_card.py",
+      "sha256": "5710c1dbc6bdf935fc8ec904da7f3de2fe41415ad47ecd606c8c8e86a188d0d0",
+      "status": "A"
+    },
+    {
+      "bytes": 1694,
+      "category": "source",
+      "path": "packages/schemas/chat.py",
+      "sha256": "e940e9ee43b1de670f565d0d8e69b6a465d9ec75a011fc486f37220c8cde9392",
+      "status": "M"
+    },
+    {
+      "bytes": 1669,
+      "category": "source",
+      "path": "packages/schemas/dialogue_debug.py",
+      "sha256": "b985115adbd648c26d2cc0374ea86c671b9bd7881b42604f99eb1a99b4003819",
+      "status": "A"
+    },
+    {
+      "bytes": 1605,
+      "category": "source",
+      "path": "packages/schemas/eval_batch.py",
+      "sha256": "96dddfce662e2a65e92ebb793fe84650ad05bcee630a4736a4e7d4d3b638a7e3",
+      "status": "A"
+    },
+    {
+      "bytes": 1279,
+      "category": "source",
+      "path": "packages/schemas/fixed_qa.py",
+      "sha256": "2d742937143e30b84d19f818ba7f7ff119ef03ff8ad4b8ff28632b0d6114c6b4",
+      "status": "A"
+    },
+    {
+      "bytes": 3481,
+      "category": "source",
+      "path": "packages/schemas/graph_memory.py",
+      "sha256": "167b673eee78b104fd926ab1c1b3c1a90eaca7070680a148da63ac73db821d4c",
+      "status": "A"
+    },
+    {
+      "bytes": 3591,
+      "category": "source",
+      "path": "packages/schemas/inference.py",
+      "sha256": "591b68ff6b84df6e496358db57635bdc1994bb16c528e1e434fad89d95926c96",
+      "status": "A"
+    },
+    {
+      "bytes": 7982,
+      "category": "source",
+      "path": "packages/schemas/local_model.py",
+      "sha256": "b64e573159fd6d4b41bbedeb9239a12ca03707433a6d15357392e3c8fb08e9ce",
+      "status": "A"
+    },
+    {
+      "bytes": 2641,
+      "category": "source",
+      "path": "packages/schemas/memory.py",
+      "sha256": "48b527cd8aacdec38118e5d390cb6974d1283bb244bd826c6dfda6e37f16f770",
+      "status": "M"
+    },
+    {
+      "bytes": 4068,
+      "category": "source",
+      "path": "packages/schemas/memory_workspace_edit.py",
+      "sha256": "9e9f4eb8a533175082f57d404cd7e97cd3740a412047fb3b4e0f130319864822",
+      "status": "A"
+    },
+    {
+      "bytes": 1369,
+      "category": "source",
+      "path": "packages/schemas/operations.py",
+      "sha256": "ef9bfa88692ef94e0785def111d5ba63dda6a11c5b849ef36e00eca03c091590",
+      "status": "A"
+    },
+    {
+      "bytes": 1178,
+      "category": "source",
+      "path": "packages/schemas/qq.py",
+      "sha256": "b22ab9aae14e1ada4e54586a45b51b69e0d133cff1ee6b92f6a8da155e83ceb7",
+      "status": "A"
+    },
+    {
+      "bytes": 1395,
+      "category": "source",
+      "path": "packages/schemas/qq_login.py",
+      "sha256": "c8c0cf1926821714d91c787229ca6f50db2dbfb35c0d26cf9f049c5e7a14be1e",
+      "status": "A"
+    },
+    {
+      "bytes": 1826,
+      "category": "source",
+      "path": "packages/schemas/search_gateway.py",
+      "sha256": "0f423af647fe05d4dd827b04123b96e642d6df2219870f2ef47809c74b6a657c",
+      "status": "A"
+    },
+    {
+      "bytes": 3698,
+      "category": "source",
+      "path": "packages/schemas/shared_config.py",
+      "sha256": "14b8a33a56cbea53930931a0eefcf7ac175211e982e7ab204452ec87849c4caf",
+      "status": "A"
+    },
+    {
+      "bytes": 14133,
+      "category": "source",
+      "path": "packages/schemas/training.py",
+      "sha256": "85c46f65b94043ad4c118d8fb86677d5342b1346706d2d897c1716705b6d56d7",
+      "status": "A"
+    },
+    {
+      "bytes": 3096,
+      "category": "source",
+      "path": "packages/schemas/training_adapter.py",
+      "sha256": "147a397474ea844cc0302932bb7300d10b4986e1be4483ec7f35b5293c179c34",
+      "status": "A"
+    },
+    {
+      "bytes": 3143,
+      "category": "source",
+      "path": "packages/schemas/training_batch.py",
+      "sha256": "c0c90ac49b2d4f3de96a55bbb978b7a1a8b1cd2c5856d2d1311a925bd19ad520",
+      "status": "A"
+    },
+    {
+      "bytes": 3460,
+      "category": "source",
+      "path": "packages/schemas/training_dataset.py",
+      "sha256": "74fe6068cbf05f104a5d9b33346964e63937cd364f93675cb379f904b49882dd",
+      "status": "A"
+    },
+    {
+      "bytes": 7396,
+      "category": "source",
+      "path": "packages/schemas/training_execution.py",
+      "sha256": "70f4b236407ee9a9dd3c90a1451a73afe55d18611d8bea9bf136e34d3510cf7b",
+      "status": "A"
+    },
+    {
+      "bytes": 3891,
+      "category": "source",
+      "path": "packages/schemas/training_metrics.py",
+      "sha256": "ffa3f73561ac5de1ba92c6680d32ecdcf4c925d34b697a774f14ad58d1b973b2",
+      "status": "A"
+    },
+    {
+      "bytes": 3219,
+      "category": "source",
+      "path": "packages/schemas/training_model.py",
+      "sha256": "66f0f2ef3fc686b990bc66e9f8eca4af01b111ed90b898ea5d1e326ab1741a48",
+      "status": "A"
+    },
+    {
+      "bytes": 899,
+      "category": "source",
+      "path": "packages/schemas/training_parameters.py",
+      "sha256": "3d004e49d8aef19877bb840e1f7e140f89beec45c5f15dc2ddb4de36f48c9c63",
+      "status": "A"
+    },
+    {
+      "bytes": 1235,
+      "category": "source",
+      "path": "packages/schemas/training_steps.py",
+      "sha256": "e20e8aaf0f0496320795b2670e1dbd5bd04970fe1897b4d7a7aee267ba01c390",
+      "status": "A"
+    },
+    {
+      "bytes": 14788,
+      "category": "source",
+      "path": "packages/schemas/training_v2.py",
+      "sha256": "aa3d21b873191ba87bd30aadf308f69cebce81908934a4eb691b18bffd07a169",
+      "status": "A"
+    },
+    {
+      "bytes": 3409,
+      "category": "source",
+      "path": "packages/schemas/user.py",
+      "sha256": "833855cbf21f8058365b6016cdbe1c65f45b0ca161f6a67ecdc0971987d1446d",
+      "status": "A"
+    },
+    {
+      "bytes": 6596,
+      "category": "source",
+      "path": "packages/schemas/worker.py",
+      "sha256": "f1546d10c258f8348ac0fd256da52cbcb1dfb85b1834e7129aba26d01abe475d",
+      "status": "A"
+    },
+    {
+      "bytes": 119,
+      "category": "source",
+      "path": "packages/search_gateway/__init__.py",
+      "sha256": "e5ae9b7017cd81fe05b7bc92efaea1441c312a3bff6a1c1e69f60b80c82b0b0f",
+      "status": "A"
+    },
+    {
+      "bytes": 8527,
+      "category": "source",
+      "path": "packages/search_gateway/service.py",
+      "sha256": "f7d8dcebf284a4a9e5d2ec5d872c2d12af058ef8c5905d9544c975a741ad1bf8",
+      "status": "A"
+    },
+    {
+      "bytes": 10076,
+      "category": "source",
+      "path": "packages/shared_config/service.py",
+      "sha256": "838a76af347d3ba2a4073c5d2271f370fcefd39bfa80a462f25d8a48c28708a6",
+      "status": "A"
+    },
+    {
+      "bytes": 144,
+      "category": "source",
+      "path": "packages/worker_nodes/__init__.py",
+      "sha256": "047ff76b9e81470fa16d1d9b691f856f7fb194886ef32772dda7173268939617",
+      "status": "A"
+    },
+    {
+      "bytes": 9546,
+      "category": "source",
+      "path": "packages/worker_nodes/control.py",
+      "sha256": "11e28ec9c756f1b848267170f8bc4a23d11280ddcbe94bcce8a5a0c6e40f9bc2",
+      "status": "A"
+    },
+    {
+      "bytes": 829,
+      "category": "source",
+      "path": "packages/worker_nodes/repository.py",
+      "sha256": "fcf47fe8d0f87df8e9e5b4c69b661686ca8f08d61513c1b817a0830bd7ebd2ea",
+      "status": "A"
+    },
+    {
+      "bytes": 8027,
+      "category": "source",
+      "path": "packages/worker_nodes/service.py",
+      "sha256": "d9e468d87f3e7f2f15b90fcd7d17e39ead555b3d04b2645f0beb335731edb2cf",
+      "status": "A"
+    },
+    {
+      "bytes": 2217,
+      "category": "source",
+      "path": "scripts/install_r12c21_embedding_supervisor.ps1",
+      "sha256": "aa5f3f652f95da380b33b839f21cc5a8079be4dcc96ee64f7f6b2ecda25e1ac4",
+      "status": "A"
+    },
+    {
+      "bytes": 2473,
+      "category": "source",
+      "path": "scripts/windows_r12c14_embedding_tunnel.py",
+      "sha256": "b897da23eb35e899d083952f6b415419fffd6f859c86e2afbb57e885a6caaf7e",
+      "status": "A"
+    },
+    {
+      "bytes": 17311,
+      "category": "source",
+      "path": "scripts/windows_r12c_supervisor.py",
+      "sha256": "72df94a38ddee6184dd52f39434c3e6566648259c79f03417e11391b147de462",
+      "status": "A"
+    },
+    {
+      "bytes": 6357,
+      "category": "source",
+      "path": "scripts/windows_worker.py",
+      "sha256": "3a04992bb0b45413292863388dd3660fc4b196fcaa673887393c50a68dd3f7b1",
+      "status": "A"
+    },
+    {
+      "bytes": 3601,
+      "category": "source",
+      "path": "scripts/windows_worker_capabilities.py",
+      "sha256": "d00d8796d082b0d9b560263b5019cfd03f7e5dd0a8cc8d9db04039c2a20ea3a1",
+      "status": "A"
+    },
+    {
+      "bytes": 8302,
+      "category": "source",
+      "path": "scripts/windows_worker_heartbeat.py",
+      "sha256": "962ce288244740b77e9ff3e7d54cda9043e12b0c16ca0db468c61a089355a0c1",
+      "status": "A"
+    },
+    {
+      "bytes": 8908,
+      "category": "source",
+      "path": "scripts/wmtewi_r12c22_gpu_soak.ps1",
+      "sha256": "dab012cf75a7148f4b30507783c6fd8175fe045a92b24aafa5ecf4396fe01028",
+      "status": "A"
+    },
+    {
+      "bytes": 4783,
+      "category": "source",
+      "path": "tests/test_chat_context_acceptance.py",
+      "sha256": "2c7c6df95ab7cab00332ce59e7bed7fa0fc9e441d63e16c12e529c76720d9449",
+      "status": "M"
+    },
+    {
+      "bytes": 1093,
+      "category": "source",
+      "path": "tests/test_context_builder.py",
+      "sha256": "b879d359aef291084a4225a7fa13b7c862afc167e1dedbb68496cdb70a6edc12",
+      "status": "M"
+    },
+    {
+      "bytes": 6848,
+      "category": "source",
+      "path": "tests/test_embedding_provider.py",
+      "sha256": "7583b5582c51f3f031e14bcfc532d27e17453ad45375c31f5d771d36848f56fe",
+      "status": "A"
+    },
+    {
+      "bytes": 1156,
+      "category": "source",
+      "path": "tests/test_persona_api.py",
+      "sha256": "8170ff2c79fb22438bd0a86857d00dacb07873864571865abbddce3afffb4f1a",
+      "status": "M"
+    },
+    {
+      "bytes": 1334,
+      "category": "source",
+      "path": "tests/test_provider_router.py",
+      "sha256": "1380627924ab7e8ef833fc4f3d6f5c1be67ce89b64ca23b0e6ff880a349a066f",
+      "status": "M"
+    },
+    {
+      "bytes": 13017,
+      "category": "source",
+      "path": "tests/test_r12c16_knowledge.py",
+      "sha256": "568b5787d161573f52bf307e44d43c802e0c79eff426d6937a7dc5e2cf2d0682",
+      "status": "A"
+    },
+    {
+      "bytes": 1063,
+      "category": "source",
+      "path": "tests/test_r12c22_gpu_telemetry.py",
+      "sha256": "7a4f59c0632361eddc966362cf5e6d1aa6e323c1960153b27cfc60fd04f7484e",
+      "status": "A"
+    },
+    {
+      "bytes": 2203,
+      "category": "source",
+      "path": "tests/test_r12c_embedding_service.py",
+      "sha256": "abc11b0ae247780dcbb352db76488cf22c71c9aee6f55b64c42418efe4ddad14",
+      "status": "A"
+    },
+    {
+      "bytes": 4940,
+      "category": "source",
+      "path": "tests/test_r12c_embedding_supervisor.py",
+      "sha256": "f4ebe2c2012194a6e1c81d588939f5dd1959b858b5bd262a0c1298895dfa0bd6",
+      "status": "A"
+    },
+    {
+      "bytes": 1256,
+      "category": "source",
+      "path": "tests/test_r12c_job_journal.py",
+      "sha256": "1b5a9ec7dc6f08a7db5f3ea3d706812a91e8e54c056fc71e6617e83c9cca8be1",
+      "status": "A"
+    },
+    {
+      "bytes": 4652,
+      "category": "source",
+      "path": "tests/test_r12c_model_service.py",
+      "sha256": "82a9d557eb028e03eed15de6de84e21c9fd7cc8260f88bb2360f1045993af0e2",
+      "status": "A"
+    },
+    {
+      "bytes": 12919,
+      "category": "source",
+      "path": "tests/test_r12c_supervisor.py",
+      "sha256": "6e28db6dd09886cd27766f4f4499f583894d942363c1c5574f7a958d13169e9d",
+      "status": "A"
+    },
+    {
+      "bytes": 3929,
+      "category": "source",
+      "path": "tests/test_r12c_tunnel.py",
+      "sha256": "a296bb0741df4a8dfbdc2aa0738675cca1ab45d8ff144e2abd817e5b0e901863",
+      "status": "A"
+    },
+    {
+      "bytes": 43157,
+      "category": "source",
+      "path": "tests/test_r12c_worker_compatibility.py",
+      "sha256": "ce3a700df0836c01108b317f57caad52ee4c764c36821820c2f3b3f5d5ba3445",
+      "status": "A"
+    },
+    {
+      "bytes": 13676,
+      "category": "source",
+      "path": "tests/test_worker_capability_sync.py",
+      "sha256": "571bcc89f1b03a07367c1b54a8193f185aed1585dc3ed6f2bc462f6361f8b28a",
+      "status": "A"
+    }
+  ],
+  "manifest_version": 1,
+  "present_file_bytes": 1496594,
+  "present_file_count": 203,
+  "repository": "https://github.com/InhabaTewi/wmtewi",
+  "source_snapshot_commit": "a6258a3012132b1a09333055c5fc9f7a91a2d587",
+  "source_snapshot_tree": "e7a6f1f757de0a10c768eb8e3739248ab42c576a"
+}

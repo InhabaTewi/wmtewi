@@ -1,0 +1,100 @@
+{
+  "task": "WMTEWI-R12-C-22",
+  "overall": "PASS",
+  "gpu": {
+    "status": "PASS",
+    "source": "nvidia-smi",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "sample_count": 61,
+    "interval_seconds": 30,
+    "duration_seconds": 1800.0552202,
+    "timestamp_coverage_seconds": 1800.00975,
+    "started_at_utc": "2026-12-21T10:18:40.382840+00:00",
+    "ended_at_utc": "2026-12-21T10:48:40.392590+00:00",
+    "ordered": true,
+    "timestamps_monotonic": true,
+    "json_and_jsonl_counts_match": true,
+    "metrics": {
+      "memory_total_mib": {
+        "min": 32607,
+        "max": 32607,
+        "null_count": 0
+      },
+      "memory_used_mib": {
+        "min": 24405,
+        "max": 25847,
+        "null_count": 0
+      },
+      "memory_free_mib": {
+        "min": 6255,
+        "max": 7697,
+        "null_count": 0
+      },
+      "utilization_percent": {
+        "min": 8,
+        "max": 18,
+        "null_count": 0
+      },
+      "temperature_c": {
+        "min": 33,
+        "max": 34,
+        "null_count": 0
+      }
+    },
+    "final_json_sha256": "9a96980e9feefe6a1854b8439bcaf8decde5c4d89c06d30a4204b99f73a7da7e",
+    "journal_jsonl_sha256": "523ef2e050dde9b2caf0c0a281db16a48eca7d04f28f8aa1e24a906ba5be8cc6"
+  },
+  "runtime": {
+    "status": "PASS",
+    "sample_count": 61,
+    "duration_seconds": 1800.0,
+    "timestamp_coverage_seconds": 1920.831787,
+    "started_at_utc": "2026-12-21T10:18:40.482076+00:00",
+    "ended_at_utc": "2026-12-21T10:50:41.313863+00:00",
+    "ordered": true,
+    "timestamps_monotonic": true,
+    "http_live": {
+      "200": 61
+    },
+    "http_ready": {
+      "200": 61
+    },
+    "ready_state": {
+      "ready": 61
+    },
+    "dependency_state": {
+      "database_ok": 61,
+      "persona_ok": 61,
+      "llm_healthy": 61,
+      "embedding_healthy": 61
+    },
+    "worker_state": {
+      "ONLINE": 61,
+      "expected_model_seen_every_sample": true,
+      "heartbeat_age_min_seconds": 0.120777,
+      "heartbeat_age_max_seconds": 15.332022,
+      "identity_stable": true
+    },
+    "ssh_tunnel_reopened_each_sample": true,
+    "core_container_identity_stable": true,
+    "core_image_identity_stable": true,
+    "core_restarted": false,
+    "os_reboot_performed": false,
+    "local_evidence_sha256": "9acb7f59603cdcc89dfe6ef35ae84948db64132a02c7e58064d240ee772dc52f"
+  },
+  "collector_interruption_test": {
+    "status": "PASS",
+    "flushed_rows_surviving_interruption": 5,
+    "rows_parseable_and_sequential": true,
+    "final_json_absent_as_expected": true,
+    "temporary_json_absent": true,
+    "journal_sha256": "88ea9d8ee5593fcd454dcdd71d88ed847cd94be491839405781a501337219a2d"
+  },
+  "planned_fault_injection": {
+    "dedicated_ssh_tunnel": "PASS",
+    "worker_process": "NOT_TESTED",
+    "gte_process": "NOT_TESTED",
+    "c15_cleanup": "NOT_TESTED",
+    "knowledge_search_after_recovery": "NOT_TESTED"
+  }
+}
