@@ -2,7 +2,8 @@
   "task": "WMTEWI-R12-AB-02",
   "branch": "feature/wmtewi-r12ab-chat-preference",
   "source_commit": "817f2082d522e3d266a07401dcde0915931aa990",
-  "remote_source_head_verified": "817f2082d522e3d266a07401dcde0915931aa990",
+  "source_commit_remote_verified": "817f2082d522e3d266a07401dcde0915931aa990",
+  "reports_and_evidence_pushed_as_descendants": true,
   "github_pr": {
     "status": "BLOCKED",
     "reason": "Available GitHub integration is read-only for PR creation and gh CLI is unavailable.",

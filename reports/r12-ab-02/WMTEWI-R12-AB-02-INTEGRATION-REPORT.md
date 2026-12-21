@@ -9,7 +9,7 @@ Work was performed in `D:\AIGC\wmtewi-r12ab-dev` on `feature/wmtewi-r12ab-chat-p
 | Check | Status | Evidence |
 |---|---|---|
 | AB01_SOURCE_PRESERVED | PASS | Existing AB-01 commits remain ancestors of the branch. |
-| GITHUB_PUSH_VERIFIED | PASS | Source commit `817f2082d522e3d266a07401dcde0915931aa990` exists at the remote branch head. |
+| GITHUB_PUSH_VERIFIED | PASS | Source commit `817f2082d522e3d266a07401dcde0915931aa990` was read back after its push and remains an ancestor of the evidence/report commits. |
 | REAL_QWEN_FOUR_CANDIDATES | PARTIAL | Real API/browser passive and proactive cases each produced four valid candidates; only 4/7 general scenarios passed the distinct-candidate validator. |
 | FOUR_CANDIDATE_DIVERSITY | PARTIAL | Factual/knowledge answers can still be near-duplicates despite passing the validator in the browser case. |
 | PERSONA_ACTUAL_VERSION | PARTIAL | The active candidate Persona was synthetic `inaba/r12b-synthetic-001`; canonical/production Persona behavior was not tested. |

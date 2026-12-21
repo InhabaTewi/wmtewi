@@ -6,7 +6,8 @@
 - Branch: `feature/wmtewi-r12ab-chat-preference`
 - Verified source commit: `817f2082d522e3d266a07401dcde0915931aa990`
 - Parent: AB-01 report commit `8e35681bdbbe3a176f08065dc2d8b5875c0231d1`
-- Remote branch HEAD was read back as the same full SHA. GitHub's commit listing independently returned the commit.
+- Immediately after the source push, remote branch HEAD was read back as the same full SHA. GitHub's commit listing independently returned the commit.
+- Reports and evidence were then pushed as normal fast-forward descendants of the source commit.
 - `origin/main` at pre-push check: `755e1072e8e9362bc4d70f1b50d453bee30443c6`.
 - Push was a normal fast-forward; no force push or main update.
 - No open PR was returned for this head branch.
