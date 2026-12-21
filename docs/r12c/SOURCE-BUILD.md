@@ -31,13 +31,13 @@ Build from the repository root with a container engine and network access for
 the Python package install:
 
 ```powershell
-podman build -f Containerfile -t wmtewi-r12c-dev .
+docker build -f Containerfile -t wmtewi-r12c-dev .
 ```
 
 The `.dockerignore` excludes local environments, credentials, backups, logs,
 model weights, and evidence. The image does not include any database or
 provider credentials; supply those through the deployment's protected runtime
-configuration.
+configuration. `podman build` can be used in place of `docker build`.
 
 ## Windows Worker and GTE
 
