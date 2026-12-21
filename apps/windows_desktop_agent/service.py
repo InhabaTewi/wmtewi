@@ -127,6 +127,8 @@ class DesktopAgentService:
         self._initialize_com = isinstance(desktop, WindowsDesktop)
 
     async def create_task(self, request: TaskCreateRequest) -> TaskSnapshot:
+        if request.mode == DesktopMode.AUTONOMOUS:
+            raise DesktopAgentError("autonomous_mode_unavailable")
         if request.mode == DesktopMode.OBSERVE and request.authorize_control:
             raise DesktopAgentError("observe_mode_cannot_authorize_control")
         if request.mode != DesktopMode.OBSERVE and not request.authorize_control:

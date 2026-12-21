@@ -293,7 +293,7 @@ export function DesktopAgentView() {
         <label>
           运行模式
           <select value={mode} onChange={(event) => setMode(event.target.value as DesktopMode)} disabled={Boolean(task && !terminal)}>
-            <option value="autonomous">自主复杂任务（限普通控件）</option>
+            <option value="autonomous" disabled>自主复杂任务（安全边界未完成，暂不可用）</option>
             <option value="collaborative">实时协作（每步确认）</option>
             <option value="observe">观察指导（只读）</option>
           </select>

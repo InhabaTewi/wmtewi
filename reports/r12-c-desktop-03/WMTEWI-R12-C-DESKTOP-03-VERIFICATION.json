@@ -21,7 +21,7 @@
     "DPI_CHANGE_RECOVERY": {"status": "NOT_TESTED", "evidence": "No display-wide DPI change performed."},
     "FAILURE_RECOVERY": {"status": "PARTIAL", "evidence": "Bounded stale-state replan tested; corrected-task model_blocked remains."},
     "USER_CORRECTION": {"status": "PASS", "evidence": "Task a4d47dbe-15b6-46f2-ad48-7eb0e4efd78b cancelled the previous option, replanned, completed two actions, and independently verified Medium. Earlier failed attempts remain recorded."},
-    "AUTONOMOUS_SYNTHETIC_TASK": {"status": "PARTIAL", "evidence": "A real two-action synthetic task completed, but unattended autonomous control is not restricted to an attested test process and no client-disconnect heartbeat is implemented."},
+    "AUTONOMOUS_SYNTHETIC_TASK": {"status": "PARTIAL", "evidence": "A real two-action synthetic task completed before autonomous task creation was disabled because attested test-window enforcement and client-disconnect heartbeat are missing."},
     "COLLABORATIVE_MODE": {"status": "PASS", "evidence": "Real actions required and recorded individual UI approvals."},
     "OBSERVE_MODE_ACTION_DENIED": {"status": "PASS", "evidence": "Real Qwen proposed type_text; guidance_ready, zero action logs, form unchanged."},
     "MODEL_OBSERVATION_GUIDANCE": {"status": "PASS", "evidence": "Real local Qwen generated UIA-targeted observe guidance."},

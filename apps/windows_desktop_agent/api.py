@@ -98,7 +98,10 @@ def create_app(
         try:
             return await service.create_task(body)
         except DesktopAgentError as exc:
-            code = 403 if "authorization" in exc.code else 409 if "observe_mode" in exc.code else 503
+            code = 403 if "authorization" in exc.code else 409 if exc.code in {
+                "observe_mode_cannot_authorize_control",
+                "autonomous_mode_unavailable",
+            } else 503
             raise HTTPException(status_code=code, detail=exc.code) from exc
         except (DesktopAdapterError, PlannerUnavailable, OSError) as exc:
             raise HTTPException(status_code=503, detail="desktop_task_start_failed") from exc

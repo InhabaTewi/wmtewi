@@ -483,6 +483,54 @@ class FailingEvaluationPlanner(FixturePlanner):
         )
 
 
+def test_autonomous_mode_is_rejected_before_planning_or_input(tmp_path) -> None:
+    async def scenario() -> None:
+        desktop = FixtureDesktop()
+        planner = FixturePlanner()
+        service = DesktopAgentService(desktop, planner, trace_store=AuditTraceStore(tmp_path))
+
+        with pytest.raises(DesktopAgentError, match="autonomous_mode_unavailable"):
+            await service.create_task(
+                TaskCreateRequest(
+                    goal="Synthetic UI test",
+                    mode=DesktopMode.AUTONOMOUS,
+                    window_handle=1,
+                    authorize_control=True,
+                )
+            )
+        assert planner.contexts == []
+        assert desktop.actions == []
+        assert service.tasks == {}
+
+    asyncio.run(scenario())
+
+
+def test_api_reports_autonomous_mode_unavailable(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    from apps.windows_desktop_agent.api import create_app
+
+    desktop = FixtureDesktop()
+    planner = FixturePlanner()
+    service = DesktopAgentService(desktop, planner, trace_store=AuditTraceStore(tmp_path))
+    with TestClient(create_app(service), base_url="http://localhost") as client:
+        response = client.post(
+            "/desktop-agent/sessions",
+            headers={"X-WMTEWI-Desktop-Action": "user-initiated"},
+            json={
+                "goal": "Synthetic UI test",
+                "mode": "autonomous",
+                "window_handle": 1,
+                "authorize_control": True,
+            },
+        )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "autonomous_mode_unavailable"}
+    assert planner.contexts == []
+    assert desktop.actions == []
+
+
 def test_model_evaluation_failure_is_recorded_with_safe_error_code(tmp_path) -> None:
     async def scenario() -> None:
         desktop = FixtureDesktop()
@@ -494,12 +542,19 @@ def test_model_evaluation_failure_is_recorded_with_safe_error_code(tmp_path) -> 
         task = await service.create_task(
             TaskCreateRequest(
                 goal="Synthetic UI test",
-                mode=DesktopMode.AUTONOMOUS,
+                mode=DesktopMode.COLLABORATIVE,
                 window_handle=1,
                 authorize_control=True,
                 max_steps=2,
             )
         )
+        for _ in range(50):
+            task = service.get_task(task.id)
+            if task.status == "awaiting_approval":
+                break
+            await asyncio.sleep(0.01)
+        assert task.pending_action_id is not None
+        service.approve(task.id, TaskApprovalRequest(action_id=task.pending_action_id, approve=True))
         for _ in range(50):
             task = service.get_task(task.id)
             if task.status == "failed":
@@ -982,12 +1037,19 @@ def test_control_interrupt_during_model_evaluation_is_not_overwritten(tmp_path, 
         task = await service.create_task(
             TaskCreateRequest(
                 goal="Synthetic UI test",
-                mode=DesktopMode.AUTONOMOUS,
+                mode=DesktopMode.COLLABORATIVE,
                 window_handle=1,
                 authorize_control=True,
                 max_steps=2,
             )
         )
+        for _ in range(100):
+            task = service.get_task(task.id)
+            if task.status == "awaiting_approval":
+                break
+            await asyncio.sleep(0.01)
+        assert task.pending_action_id is not None
+        service.approve(task.id, TaskApprovalRequest(action_id=task.pending_action_id, approve=True))
         await asyncio.wait_for(planner.evaluating.wait(), timeout=2)
         assert len(desktop.actions) == 1
         if interrupt == "takeover":
