@@ -21,13 +21,27 @@ from apps.windows_desktop_agent.models import (
     ScreenObservation,
 )
 from packages.providers.external_openai import ExternalOpenAIProvider
-from packages.providers.base import ProviderError
+from packages.providers.base import (
+    ProviderAuthenticationError,
+    ProviderConfigurationError,
+    ProviderError,
+    ProviderRateLimitError,
+    ProviderResponseError,
+    ProviderTimeoutError,
+    ProviderUnavailableError,
+)
 
 
 class PlannerUnavailable(RuntimeError):
-    def __init__(self, code: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        *,
+        diagnostics: dict[str, int | str | bool | None] | None = None,
+    ) -> None:
         super().__init__(code)
         self.code = code
+        self.diagnostics = diagnostics or {}
 
 
 @dataclass(frozen=True)
@@ -60,6 +74,11 @@ class PlannerTrace:
     duration_ms: int
     request_sha256: str
     response_sha256: str
+    raw_response_sha256: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    finish_reason: str | None = None
+    truncated: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -201,6 +220,7 @@ class LocalQwenPlanner:
                     "目标必须是 elements 中唯一、enabled=true、offscreen=false 的现有元素；"
                     "优先填写精确 automation_id，并原样填写 control_type。"
                     "type_text 只能用于 Edit，select_option 只能用于 ComboBox。不得在用户目标未要求时写入文本。"
+                    "只有 type_text 和 select_option 可以设置 text；click、double_click、move、scroll 必须将 text 设为 null。"
                     "严格遵守剩余步骤预算；每一步必须包含 expected_result、requires_confirmation、"
                     "completion_check 和 failure_strategy。提交、发送及不可逆动作必须标记 requires_confirmation=true；"
                     "执行层仍会独立判权，不能通过该字段降低权限。"
@@ -225,14 +245,35 @@ class LocalQwenPlanner:
         ).hexdigest()
         started = perf_counter()
         try:
-            response = await self.provider.generate_with_chat_template_kwargs(
+            response, response_metadata = await self.provider.generate_with_chat_template_diagnostics(
                 messages,
                 QwenDesktopPlan,
                 trace_id,
                 chat_template_kwargs={"enable_thinking": False},
             )
         except ProviderError as exc:
-            raise PlannerUnavailable("local_qwen_planning_failed") from exc
+            metadata = exc.response_metadata
+            raise PlannerUnavailable(
+                self._provider_error_code(exc),
+                diagnostics={
+                    "model_trace_id": trace_id,
+                    "request_sha256": request_sha256,
+                    "response_sha256": metadata.get("response_sha256"),
+                    "duration_ms": round((perf_counter() - started) * 1000),
+                    "provider_error_class": type(exc).__name__,
+                    "provider_diagnostic_code": exc.diagnostic_code,
+                    "http_status": exc.http_status,
+                    "prompt_tokens": metadata.get("prompt_tokens"),
+                    "completion_tokens": metadata.get("completion_tokens"),
+                    "finish_reason": metadata.get("finish_reason"),
+                    "truncated": metadata.get("truncated"),
+                    "element_count": len(allowed_elements),
+                    "recent_action_count": len(planning_context.recent_actions[-5:]),
+                    "completed_steps": planning_context.completed_steps,
+                    "remaining_steps": planning_context.remaining_steps,
+                    "state_fingerprint": observation.state_fingerprint,
+                },
+            ) from exc
         if not isinstance(response, QwenDesktopPlan):
             raise PlannerUnavailable("local_qwen_plan_invalid")
         if len(response.steps) > planning_context.remaining_steps:
@@ -261,9 +302,42 @@ class LocalQwenPlanner:
                 duration_ms=round((perf_counter() - started) * 1000),
                 request_sha256=request_sha256,
                 response_sha256=response_sha256,
+                raw_response_sha256=_optional_string(response_metadata.get("response_sha256")),
+                prompt_tokens=_optional_int(response_metadata.get("prompt_tokens")),
+                completion_tokens=_optional_int(response_metadata.get("completion_tokens")),
+                finish_reason=_optional_string(response_metadata.get("finish_reason")),
+                truncated=_optional_bool(response_metadata.get("truncated")),
             ),
             status=response.status,
         )
+
+    @staticmethod
+    def _provider_error_code(error: ProviderError) -> str:
+        if isinstance(error, ProviderAuthenticationError):
+            return "local_qwen_authentication_failed"
+        if isinstance(error, ProviderRateLimitError):
+            return "local_qwen_rate_limited"
+        if isinstance(error, ProviderTimeoutError):
+            return "local_qwen_timeout"
+        if isinstance(error, ProviderConfigurationError):
+            return "local_qwen_provider_misconfigured"
+        if isinstance(error, ProviderResponseError):
+            response_codes = {
+                "invalid_json": "local_qwen_invalid_response_json",
+                "invalid_response_shape": "local_qwen_invalid_response_shape",
+                "invalid_structured_json": "local_qwen_invalid_structured_json",
+                "invalid_structured_schema": "local_qwen_invalid_structured_schema",
+            }
+            if error.diagnostic_code in response_codes:
+                return response_codes[error.diagnostic_code]
+            return "local_qwen_http_response_error"
+        if isinstance(error, ProviderUnavailableError):
+            if error.http_status is not None:
+                return "local_qwen_http_unavailable"
+            if error.diagnostic_code == "network_request_failed":
+                return "local_qwen_connection_failed"
+            return "local_qwen_unavailable"
+        return "local_qwen_provider_error"
 
     @staticmethod
     def _validate_targets(
@@ -354,6 +428,18 @@ class UnavailablePlanner:
 
     async def aclose(self) -> None:
         return None
+
+
+def _optional_int(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _optional_string(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _optional_bool(value: object) -> bool | None:
+    return value if isinstance(value, bool) else None
 
 
 def validate_loopback_address(value: str) -> bool:

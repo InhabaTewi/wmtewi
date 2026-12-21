@@ -151,6 +151,12 @@ class QwenPlannedAction(PlannedAction):
     completion_check: str = Field(min_length=1, max_length=300)
     failure_strategy: Literal["reobserve_and_replan", "stop_safely"]
 
+    @model_validator(mode="after")
+    def validate_text_parameter(self) -> "QwenPlannedAction":
+        if self.action not in {ActionType.TYPE_TEXT, ActionType.SELECT_OPTION} and self.text is not None:
+            raise ValueError("text_not_allowed_for_action")
+        return self
+
 
 class QwenDesktopPlan(BaseModel):
     model_config = ConfigDict(extra="forbid")

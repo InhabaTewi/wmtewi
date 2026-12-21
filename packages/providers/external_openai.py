@@ -1,6 +1,8 @@
+import hashlib
 import json
 import random
 from asyncio import sleep
+from typing import Any
 
 import httpx
 from pydantic import BaseModel, SecretStr, ValidationError
@@ -57,16 +59,77 @@ class ExternalOpenAIProvider:
             await self._client.aclose()
 
     @staticmethod
-    def _error_for_status(status_code: int) -> ProviderUnavailableError:
+    def _error_for_status(response: httpx.Response) -> ProviderUnavailableError:
+        status_code = response.status_code
+        metadata = ExternalOpenAIProvider._response_metadata(response)
         if status_code in {401, 403}:
-            return ProviderAuthenticationError("External LLM provider authentication failed")
+            return ProviderAuthenticationError(
+                "External LLM provider authentication failed",
+                http_status=status_code,
+                diagnostic_code="http_status",
+                response_metadata=metadata,
+            )
         if status_code == 429:
-            return ProviderRateLimitError("External LLM provider rate limit exceeded")
+            return ProviderRateLimitError(
+                "External LLM provider rate limit exceeded",
+                http_status=status_code,
+                diagnostic_code="http_status",
+                response_metadata=metadata,
+            )
         if status_code in {408, 504}:
-            return ProviderTimeoutError("External LLM provider request timed out")
+            return ProviderTimeoutError(
+                "External LLM provider request timed out",
+                http_status=status_code,
+                diagnostic_code="http_status",
+                response_metadata=metadata,
+            )
         if status_code in {500, 502, 503}:
-            return ProviderUnavailableError("External LLM provider is unavailable")
-        return ProviderResponseError(f"External LLM provider returned HTTP {status_code}")
+            return ProviderUnavailableError(
+                "External LLM provider is unavailable",
+                http_status=status_code,
+                diagnostic_code="http_status",
+                response_metadata=metadata,
+            )
+        return ProviderResponseError(
+            f"External LLM provider returned HTTP {status_code}",
+            http_status=status_code,
+            diagnostic_code="http_status",
+            response_metadata=metadata,
+        )
+
+    @staticmethod
+    def _response_metadata(
+        response: httpx.Response,
+        body: Any | None = None,
+    ) -> dict[str, int | str | bool]:
+        metadata: dict[str, int | str | bool] = {
+            "response_sha256": hashlib.sha256(response.content).hexdigest(),
+        }
+        if body is None:
+            try:
+                body = response.json()
+            except (TypeError, ValueError):
+                return metadata
+        if not isinstance(body, dict):
+            return metadata
+        usage = body.get("usage")
+        if isinstance(usage, dict):
+            for name in ("prompt_tokens", "completion_tokens"):
+                value = usage.get(name)
+                if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                    metadata[name] = value
+        choices = body.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            finish_reason = choices[0].get("finish_reason")
+            if isinstance(finish_reason, str):
+                normalized_reason = (
+                    finish_reason
+                    if finish_reason in {"stop", "length", "tool_calls", "function_call"}
+                    else "other"
+                )
+                metadata["finish_reason"] = normalized_reason
+                metadata["truncated"] = normalized_reason == "length"
+        return metadata
 
     async def _request(
         self, method: str, path: str, *, allowed_statuses: set[int] | None = None, **kwargs
@@ -77,14 +140,20 @@ class ExternalOpenAIProvider:
             try:
                 response = await self._get_client().request(method, f"{self.base_url}{path}", **kwargs)
             except httpx.TimeoutException as exc:
-                raise ProviderTimeoutError("External LLM provider request timed out") from exc
+                raise ProviderTimeoutError(
+                    "External LLM provider request timed out",
+                    diagnostic_code="request_timeout",
+                ) from exc
             except httpx.RequestError as exc:
-                error = ProviderUnavailableError("External LLM provider network request failed")
+                error = ProviderUnavailableError(
+                    "External LLM provider network request failed",
+                    diagnostic_code="network_request_failed",
+                )
                 retryable = True
             else:
                 if response.is_success or response.status_code in (allowed_statuses or set()):
                     return response
-                error = self._error_for_status(response.status_code)
+                error = self._error_for_status(response)
                 retryable = response.status_code in {429, 502, 503, 504}
             if not retryable or retries >= self.max_retries:
                 raise error
@@ -131,6 +200,22 @@ class ExternalOpenAIProvider:
         *,
         chat_template_kwargs: dict[str, object],
     ) -> BaseModel:
+        result, _ = await self.generate_with_chat_template_diagnostics(
+            messages,
+            response_schema,
+            trace_id,
+            chat_template_kwargs=chat_template_kwargs,
+        )
+        return result
+
+    async def generate_with_chat_template_diagnostics(
+        self,
+        messages: list[dict[str, str]],
+        response_schema: type[BaseModel],
+        trace_id: str,
+        *,
+        chat_template_kwargs: dict[str, object],
+    ) -> tuple[BaseModel, dict[str, int | str | bool]]:
         self._require_configuration()
         headers = {"Authorization": f"Bearer {self.api_key}", "X-Trace-ID": trace_id}
         payload = {
@@ -148,7 +233,40 @@ class ExternalOpenAIProvider:
             payload["chat_template_kwargs"] = chat_template_kwargs
         response = await self._request("POST", "/chat/completions", headers=headers, json=payload)
         try:
-            content = response.json()["choices"][0]["message"]["content"]
-            return response_schema.model_validate(json.loads(content))
-        except (IndexError, KeyError, TypeError, ValueError, ValidationError) as exc:
-            raise ProviderResponseError("External LLM provider returned invalid structured output") from exc
+            body = response.json()
+        except (TypeError, ValueError) as exc:
+            raise ProviderResponseError(
+                "External LLM provider returned invalid JSON",
+                http_status=response.status_code,
+                diagnostic_code="invalid_json",
+                response_metadata=self._response_metadata(response),
+            ) from exc
+        metadata = self._response_metadata(response, body)
+        try:
+            content = body["choices"][0]["message"]["content"]
+        except (IndexError, KeyError, TypeError) as exc:
+            raise ProviderResponseError(
+                "External LLM provider returned an invalid response shape",
+                http_status=response.status_code,
+                diagnostic_code="invalid_response_shape",
+                response_metadata=metadata,
+            ) from exc
+        try:
+            structured_output = json.loads(content)
+        except (TypeError, ValueError) as exc:
+            raise ProviderResponseError(
+                "External LLM provider returned invalid structured JSON",
+                http_status=response.status_code,
+                diagnostic_code="invalid_structured_json",
+                response_metadata=metadata,
+            ) from exc
+        try:
+            result = response_schema.model_validate(structured_output)
+        except ValidationError as exc:
+            raise ProviderResponseError(
+                "External LLM provider returned an invalid structured schema",
+                http_status=response.status_code,
+                diagnostic_code="invalid_structured_schema",
+                response_metadata=metadata,
+            ) from exc
+        return result, metadata

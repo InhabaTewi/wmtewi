@@ -8,6 +8,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
+from packages.providers.base import ProviderResponseError
 from apps.windows_desktop_agent.models import (
     ActionType,
     DesktopMode,
@@ -372,6 +373,19 @@ def test_qwen_plan_rejects_coordinate_actions_even_with_window_geometry() -> Non
         )
 
 
+def test_qwen_click_action_rejects_irrelevant_text_parameter() -> None:
+    with pytest.raises(ValidationError, match="text_not_allowed_for_action"):
+        QwenPlannedAction(
+            action=ActionType.CLICK,
+            automation_id="submit",
+            text="Submit",
+            expected_result="The isolated test form is submitted",
+            requires_confirmation=True,
+            completion_check="Observe the submitted status",
+            failure_strategy="stop_safely",
+        )
+
+
 def test_qwen_cannot_report_completion_while_a_requested_submit_is_enabled() -> None:
     desktop = FixtureDesktop()
     submit = ElementInfo(
@@ -457,7 +471,10 @@ class FixturePlanner:
 class FailingEvaluationPlanner(FixturePlanner):
     async def plan(self, goal, observation, *, feedback=None, context=None) -> PlannerResult:
         if self.contexts:
-            raise PlannerUnavailable("local_qwen_test_failure")
+            raise PlannerUnavailable(
+                "local_qwen_test_failure",
+                diagnostics={"completion_tokens": 99, "finish_reason": "length", "truncated": True},
+            )
         return await super().plan(
             goal,
             observation,
@@ -500,8 +517,136 @@ def test_model_evaluation_failure_is_recorded_with_safe_error_code(tmp_path) -> 
             event for event in trace_events if event.get("event") == "model_evaluation_failed"
         )
         assert failure["error_code"] == "local_qwen_test_failure"
+        assert failure["diagnostics"]["completion_tokens"] == 99
+        assert failure["diagnostics"]["truncated"] is True
         assert failure["completed_steps"] == 1
         await service.shutdown()
+
+    asyncio.run(scenario())
+
+
+def test_state_change_while_waiting_for_approval_invalidates_plan_and_requires_reapproval(tmp_path) -> None:
+    async def scenario() -> None:
+        desktop = FixtureDesktop()
+        planner = FixturePlanner()
+        service = DesktopAgentService(
+            desktop,
+            planner,
+            trace_store=AuditTraceStore(tmp_path),
+        )
+        task = await service.create_task(
+            TaskCreateRequest(
+                goal="Synthetic UI test",
+                mode=DesktopMode.COLLABORATIVE,
+                window_handle=1,
+                authorize_control=True,
+                max_steps=2,
+            )
+        )
+        for _ in range(50):
+            task = service.get_task(task.id)
+            if task.status == "awaiting_approval":
+                break
+            await asyncio.sleep(0.01)
+
+        assert task.status == "awaiting_approval"
+        original_action_id = task.pending_action_id
+        moved_bounds = WindowBounds(left=120, top=140, right=520, bottom=440)
+        moved_window = desktop.window.model_copy(update={"bounds": moved_bounds})
+        moved_element = desktop.observation.elements[0].model_copy(update={"bounds": moved_bounds})
+        desktop.window = moved_window
+        desktop.observation = desktop.observation.model_copy(
+            update={
+                "window": moved_window,
+                "elements": [moved_element],
+                "state_fingerprint": "fixture-moved-state",
+            }
+        )
+
+        service.approve(
+            task.id,
+            TaskApprovalRequest(action_id=original_action_id, approve=True),
+        )
+        for _ in range(50):
+            task = service.get_task(task.id)
+            if (
+                task.status == "awaiting_approval"
+                and task.pending_action_id is not None
+                and task.pending_action_id != original_action_id
+            ):
+                break
+            await asyncio.sleep(0.01)
+
+        assert task.status == "awaiting_approval"
+        assert task.pending_action_id != original_action_id
+        assert task.completed_steps == 0
+        assert desktop.actions == []
+        assert task.observation.window.bounds == moved_bounds
+        assert planner.contexts[-1].recovery_history == ("state_changed_before_execution",)
+
+        service.approve(
+            task.id,
+            TaskApprovalRequest(action_id=task.pending_action_id, approve=True),
+        )
+        for _ in range(50):
+            task = service.get_task(task.id)
+            if task.status in {"completed", "failed", "uncertain"}:
+                break
+            await asyncio.sleep(0.01)
+        assert task.status == "completed"
+        assert len(desktop.actions) == 1
+
+        events = [
+            json.loads(line)
+            for line in (tmp_path / f"{task.id}.jsonl").read_text(encoding="utf-8").splitlines()
+        ]
+        invalidated = next(
+            event for event in events if event.get("event") == "action_invalidated_by_state_change"
+        )
+        assert invalidated["pre_state_fingerprint"] != invalidated["fresh_state_fingerprint"]
+        assert invalidated["state_change_reason"] == "observation_fingerprint"
+        assert invalidated["user_approval_invalidated"] is True
+        await service.shutdown()
+
+    asyncio.run(scenario())
+
+
+def test_local_qwen_planner_preserves_safe_provider_failure_diagnostics() -> None:
+    class FailedProvider:
+        async def generate_with_chat_template_diagnostics(self, *args, **kwargs):
+            del args, kwargs
+            raise ProviderResponseError(
+                "External LLM provider returned invalid structured JSON",
+                http_status=200,
+                diagnostic_code="invalid_structured_json",
+                response_metadata={
+                    "response_sha256": "a" * 64,
+                    "completion_tokens": 97,
+                    "finish_reason": "length",
+                    "truncated": True,
+                },
+            )
+
+    async def scenario() -> None:
+        planner = object.__new__(LocalQwenPlanner)
+        planner.model_id = "local-test-model"
+        planner.provider = FailedProvider()
+        desktop = FixtureDesktop()
+
+        with pytest.raises(PlannerUnavailable) as raised:
+            await planner.plan(
+                "Fill one synthetic field",
+                desktop.observation,
+                context=PlannerContext(completed_steps=2, remaining_steps=3),
+            )
+
+        assert raised.value.code == "local_qwen_invalid_structured_json"
+        assert raised.value.diagnostics["http_status"] == 200
+        assert raised.value.diagnostics["completion_tokens"] == 97
+        assert raised.value.diagnostics["truncated"] is True
+        assert raised.value.diagnostics["completed_steps"] == 2
+        assert raised.value.diagnostics["remaining_steps"] == 3
+        assert "raw_response" not in raised.value.diagnostics
 
     asyncio.run(scenario())
 

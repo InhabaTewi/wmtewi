@@ -6,7 +6,18 @@ from pydantic import BaseModel
 
 
 class ProviderError(RuntimeError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        *,
+        http_status: int | None = None,
+        diagnostic_code: str | None = None,
+        response_metadata: dict[str, int | str | bool] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.http_status = http_status
+        self.diagnostic_code = diagnostic_code
+        self.response_metadata = response_metadata or {}
 
 
 class ProviderConfigurationError(ProviderError):

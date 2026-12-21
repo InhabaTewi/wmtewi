@@ -485,6 +485,129 @@ class DesktopAgentService:
                 if record.mode == DesktopMode.COLLABORATIVE or authorization.user_confirmation_required:
                     if not await self._wait_for_user_approval(record, action_id, action):
                         return
+
+                if not await self._wait_until_ready(record):
+                    return
+                if self.clock() >= record.deadline:
+                    self._finish(record, "failed", "task_timeout")
+                    return
+                execution_state = await self._desktop_call(
+                    self.desktop.observe,
+                    record.identity.handle,
+                )
+                self._require_same_window(record, execution_state)
+                record.observation = execution_state
+                execution_element_name = await self._desktop_call(
+                    self.desktop.element_name,
+                    record.identity.handle,
+                    action,
+                )
+                if (
+                    execution_state.state_fingerprint != before.state_fingerprint
+                    or execution_element_name != element_name
+                ):
+                    approval_invalidated = record.approval_decision is True
+                    state_change_reason = (
+                        "observation_fingerprint"
+                        if execution_state.state_fingerprint != before.state_fingerprint
+                        else "target_element_name"
+                    )
+                    record.approval_decision = None
+                    record.recovery_history.append("state_changed_before_execution")
+                    try:
+                        self.trace_store.append(
+                            record.task_id,
+                            {
+                                "event": "action_invalidated_by_state_change",
+                                "task_id": record.task_id,
+                                "action_id": action_id,
+                                "action": action.action.value,
+                                "pre_state_fingerprint": before.state_fingerprint,
+                                "fresh_state_fingerprint": execution_state.state_fingerprint,
+                                "state_change_reason": state_change_reason,
+                                "user_approval_invalidated": approval_invalidated,
+                                "model_trace_id": record.model_trace_id,
+                                "completed_steps": record.steps_used,
+                                "created_at": datetime.now(UTC).isoformat(),
+                            },
+                        )
+                    except OSError:
+                        self._finish(record, "uncertain", "audit_store_unavailable")
+                        return
+                    if not record.replan_available:
+                        self._finish(record, "failed", "state_changed_before_execution")
+                        return
+                    record.replan_available = False
+                    try:
+                        plan_result = await self._plan_with_guarded_retry(
+                            record.goal,
+                            execution_state,
+                            feedback="state_changed_before_execution",
+                            context=self._planner_context(record),
+                            record=record,
+                        )
+                    except PlannerUnavailable as exc:
+                        try:
+                            self.trace_store.append(
+                                record.task_id,
+                                {
+                                    "event": "state_change_replan_failed",
+                                    "task_id": record.task_id,
+                                    "model_id": record.model_id,
+                                    "error_code": exc.code,
+                                    "diagnostics": exc.diagnostics,
+                                    "completed_steps": record.steps_used,
+                                    "created_at": datetime.now(UTC).isoformat(),
+                                },
+                            )
+                        except OSError:
+                            self._finish(record, "uncertain", "audit_store_unavailable")
+                            return
+                        self._finish(record, "failed", exc.code)
+                        return
+                    if self.clock() >= record.deadline:
+                        self._finish(record, "failed", "task_timeout")
+                        return
+                    if plan_result.status == "complete":
+                        record.model_id = plan_result.trace.model_id
+                        record.model_trace_id = plan_result.trace.trace_id
+                        record.plan = []
+                        record.current_step = 0
+                        self._append_plan_trace(record, plan_result, event="state_change_evaluation")
+                        self._finish(record, "completed", None)
+                        return
+                    if plan_result.status == "blocked":
+                        record.plan = []
+                        record.current_step = 0
+                        record.model_id = plan_result.trace.model_id
+                        record.model_trace_id = plan_result.trace.trace_id
+                        self._append_plan_trace(record, plan_result, event="state_change_blocked")
+                        self._finish(record, "failed", "model_blocked")
+                        return
+                    if len(plan_result.plan.steps) > record.max_steps - record.steps_used:
+                        self._finish(record, "failed", "replan_exceeds_step_budget")
+                        return
+                    record.observation = execution_state
+                    record.plan = plan_result.plan.steps
+                    record.plan_summary = plan_result.plan.summary
+                    record.model_id = plan_result.trace.model_id
+                    record.model_trace_id = plan_result.trace.trace_id
+                    record.current_step = 0
+                    record.pending_action_id = None
+                    record.pending_action = None
+                    self._append_plan_trace(record, plan_result, event="state_change_replan")
+                    actions = list(record.plan)
+                    index = 0
+                    continue
+
+                before = execution_state
+                element_name = execution_element_name
+                authorization = classify_action(
+                    record.mode,
+                    action,
+                    window_title=before.window.title,
+                    element_name=element_name,
+                )
                 require_action_authorized(
                     authorization,
                     control_authorized=record.control_authorized,
@@ -558,6 +681,7 @@ class DesktopAgentService:
                                 "model_id": record.model_id,
                                 "model_trace_id": record.model_trace_id,
                                 "error_code": exc.code,
+                                "diagnostics": exc.diagnostics,
                                 "completed_steps": record.steps_used,
                                 "created_at": datetime.now(UTC).isoformat(),
                             },
@@ -882,6 +1006,11 @@ class DesktopAgentService:
                     "duration_ms": result.trace.duration_ms,
                     "request_sha256": result.trace.request_sha256,
                     "response_sha256": result.trace.response_sha256,
+                    "raw_response_sha256": result.trace.raw_response_sha256,
+                    "prompt_tokens": result.trace.prompt_tokens,
+                    "completion_tokens": result.trace.completion_tokens,
+                    "finish_reason": result.trace.finish_reason,
+                    "truncated": result.trace.truncated,
                     "status": result.status,
                     "step_count": len(result.plan.steps),
                     "completed_steps": record.steps_used,
