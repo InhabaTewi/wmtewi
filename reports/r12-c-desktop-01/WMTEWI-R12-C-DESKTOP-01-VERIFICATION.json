@@ -1,0 +1,74 @@
+{
+  "release": "WMTEWI-R12-C-DESKTOP-01",
+  "source": {
+    "repository": "https://github.com/InhabaTewi/wmtewi",
+    "branch": "feature/wmtewi-r12c-desktop-agent",
+    "base_branch": "feature/wmtewi-r12ab-chat-preference",
+    "base_commit": "c90384bad1bcf7c9d01e22fa1aa41455d8b29c29",
+    "implementation_commit": "9aa9ff674d85d562707de82218a41bb141b9bb08",
+    "github_push_verified": "BLOCKED",
+    "local_commit": "9aa9ff674d85d562707de82218a41bb141b9bb08"
+  },
+  "validation": {
+    "python_full_suite": {
+      "status": "PASS",
+      "result": "209 passed; 1 third-party deprecation warning"
+    },
+    "web_typecheck": {
+      "status": "PASS"
+    },
+    "web_tests": {
+      "status": "PASS",
+      "result": "35 tests passed"
+    },
+    "web_build": {
+      "status": "PASS"
+    },
+    "secret_scan": {
+      "status": "PASS",
+      "result": "0 high-confidence matches in 22 changed source files"
+    },
+    "browser_desktop_e2e": {
+      "status": "PASS",
+      "planner": "deterministic-test-fixture-not-a-model"
+    },
+    "browser_mobile_390px": {
+      "status": "PASS",
+      "result": "390 CSS px; no horizontal overflow"
+    }
+  },
+  "checks": {
+    "FOUR_CANDIDATES_7_OF_7": "BLOCKED",
+    "INDEPENDENT_COMPLETENESS": "BLOCKED",
+    "CANDIDATE_DIVERSITY": "PARTIAL",
+    "TRACE_PRESERVED": "PASS",
+    "DESKTOP_OBSERVATION": "PASS",
+    "UI_AUTOMATION_DISCOVERY": "PASS",
+    "WINDOW_COORDINATE_MAPPING": "PASS",
+    "REAL_MOUSE_CONTROL": "PASS",
+    "REAL_KEYBOARD_CONTROL": "PASS",
+    "OBSERVE_MODE_ACTION_DENIED": "PASS",
+    "USER_PAUSE_AND_TAKEOVER": "PASS",
+    "EMERGENCY_STOP": "PASS",
+    "AUTHORIZATION_ENFORCED": "PASS",
+    "FORM_TASK_E2E": "PASS",
+    "STATE_CHANGE_RECOVERY": "PARTIAL",
+    "AGENT_LOOP_REAL_EXECUTION": "PASS",
+    "MODEL_PLANNING_REAL_CALL": "BLOCKED",
+    "DESKTOP_FRONTEND_E2E": "PASS",
+    "TRACE_AND_HISTORY": "PASS",
+    "GITHUB_PUSH_VERIFIED": "BLOCKED",
+    "PR_CREATED": "BLOCKED",
+    "ACTIVE_C20_UNCHANGED": "PASS",
+    "PRODUCTION_UNCHANGED": "PASS",
+    "REAL_QQ_NOT_SENT": "PASS",
+    "TRAINING_NOT_STARTED": "PASS"
+  },
+  "limits": [
+    "Real Qwen planning and candidate regression were not run because the local key file failed the private ACL requirement.",
+    "The browser E2E used a deterministic synthetic-form planner, not a model.",
+    "Deliberate display scaling/window relocation recovery was not completed.",
+    "GitHub synchronization is blocked by unavailable HTTPS egress and rejected SSH authentication; the local commit remains on the independent worktree branch.",
+    "No production, C20, QQ, Worker, or training operation was performed."
+  ]
+}
