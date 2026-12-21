@@ -4,7 +4,12 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from packages.providers.base import LLMProvider, ProviderFailure, ProviderUnavailableError
+from packages.providers.base import (
+    ChatTemplateOptionsProvider,
+    LLMProvider,
+    ProviderFailure,
+    ProviderUnavailableError,
+)
 from packages.providers.failover import FailoverPolicy
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
 from packages.providers.local_worker import LocalWorkerProvider
@@ -57,8 +62,20 @@ class ProviderRouter:
         response_schema: type[BaseModel],
         trace_id: str,
         route: RoutedProvider | None = None,
+        *,
+        chat_template_kwargs: dict[str, object] | None = None,
     ) -> tuple[BaseModel, RoutedProvider]:
         route = route or await self.select()
+        if chat_template_kwargs is not None and isinstance(route.provider, ChatTemplateOptionsProvider):
+            return (
+                await route.provider.generate_with_chat_template_kwargs(
+                    messages,
+                    response_schema,
+                    trace_id,
+                    chat_template_kwargs=chat_template_kwargs,
+                ),
+                route,
+            )
         if isinstance(route.provider, PreferLocalWithCloudFallbackProvider):
             execution = await route.provider.generate_execution(messages, response_schema, trace_id)
             return execution.response, RoutedProvider(

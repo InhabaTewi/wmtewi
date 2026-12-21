@@ -116,6 +116,21 @@ class ExternalOpenAIProvider:
         response_schema: type[BaseModel],
         trace_id: str,
     ) -> BaseModel:
+        return await self.generate_with_chat_template_kwargs(
+            messages,
+            response_schema,
+            trace_id,
+            chat_template_kwargs={},
+        )
+
+    async def generate_with_chat_template_kwargs(
+        self,
+        messages: list[dict[str, str]],
+        response_schema: type[BaseModel],
+        trace_id: str,
+        *,
+        chat_template_kwargs: dict[str, object],
+    ) -> BaseModel:
         self._require_configuration()
         headers = {"Authorization": f"Bearer {self.api_key}", "X-Trace-ID": trace_id}
         payload = {
@@ -129,6 +144,8 @@ class ExternalOpenAIProvider:
                 },
             },
         }
+        if chat_template_kwargs:
+            payload["chat_template_kwargs"] = chat_template_kwargs
         response = await self._request("POST", "/chat/completions", headers=headers, json=payload)
         try:
             content = response.json()["choices"][0]["message"]["content"]

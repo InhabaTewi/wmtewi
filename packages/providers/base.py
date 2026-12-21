@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, Protocol
+from typing import Literal, Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
@@ -116,3 +116,15 @@ class LLMProvider(Protocol):
     ) -> BaseModel: ...
 
     async def aclose(self) -> None: ...
+
+
+@runtime_checkable
+class ChatTemplateOptionsProvider(Protocol):
+    async def generate_with_chat_template_kwargs(
+        self,
+        messages: list[dict[str, str]],
+        response_schema: type[BaseModel],
+        trace_id: str,
+        *,
+        chat_template_kwargs: dict[str, object],
+    ) -> BaseModel: ...

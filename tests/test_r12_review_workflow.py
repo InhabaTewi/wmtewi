@@ -1,6 +1,6 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
@@ -16,13 +16,16 @@ from packages.persistence.models import (
     R12ReviewFeedback,
     R12ReviewMode,
     R12ReviewOutbox,
+    R12PreferenceAnalysis,
     R12PreferenceScope,
     R12Reviewer,
     MemoryAtomRecord,
     SessionRecord,
     TrainingCandidate,
 )
-from packages.reviews.generation import CandidateDraft
+from packages.providers.base import ProviderResponseError
+from packages.reviews.generation import CandidateDraft, ProviderRouterReviewCandidateGenerator
+from packages.providers.router import RoutedProvider
 from packages.reviews.service import (
     ReviewError,
     claim_outbox,
@@ -34,7 +37,12 @@ from packages.reviews.service import (
     retry_failed_outbox,
     set_review_mode,
 )
-from packages.reviews.preferences import preference_snapshot, rank_candidates, rollback_preference_scope
+from packages.reviews.preferences import (
+    preference_instruction,
+    preference_snapshot,
+    rank_candidates,
+    rollback_preference_scope,
+)
 from packages.schemas.chat import KnowledgeChunk
 from packages.schemas.qq import OneBotEvent
 
@@ -52,6 +60,44 @@ class FixtureGenerator:
             CandidateDraft(text, "fixture-model", {"candidate_index": index})
             for index, text in enumerate(self.candidates, start=1)
         ]
+
+
+class TraceFixtureGenerator:
+    async def generate(self, context_snapshot, *, count: int, trace_id: str):
+        assert count == 4
+        assert trace_id
+        texts = [
+            "第一条候选先用温和语气回应问题，并给出简短结论。",
+            "第二条候选从具体事实出发，解释关键原因后收束。",
+            "第三条候选用更活泼的表达承接对话，不引入额外假设。",
+            "第四条候选直接给出行动建议，并明确尚不确定的信息。",
+        ]
+        return [
+            CandidateDraft(
+                texts[index - 1],
+                "fixture-local:fixture-qwen",
+                {"candidate_index": index},
+                trace_id=uuid4(),
+                provider_name="fixture-local",
+                runtime_mode="local",
+                duration_ms=index * 10,
+            )
+            for index in range(1, count + 1)
+        ]
+
+
+class InvalidResponseRouter:
+    def __init__(self) -> None:
+        self.route = RoutedProvider(
+            type("FixtureProvider", (), {"name": "fixture-local", "model_id": "fixture-qwen"})(),
+            runtime_mode="local",
+        )
+
+    async def select(self):
+        return self.route
+
+    async def generate(self, messages, response_schema, trace_id, route=None):
+        raise ProviderResponseError("fixture invalid structured response")
 
 
 class FixtureKnowledgeService:
@@ -167,6 +213,53 @@ def test_four_distinct_candidates_and_reviewer_notification(session):
     assert len(notifications) == 1
     assert notifications[0].target_id == "reviewer-1"
     assert notifications[0].message_class == "system"
+
+
+def test_generation_persists_per_candidate_model_trace(session):
+    event = _create_review(session)
+
+    candidates, error = asyncio.run(generate_review_candidates(session, event.id, TraceFixtureGenerator()))
+
+    traces = session.scalars(
+        select(InteractionTrace).where(
+            InteractionTrace.event_id == event.id,
+            InteractionTrace.payload["source"].as_string() == "r12_review_candidate_generation",
+        )
+    ).all()
+    assert error is None
+    assert len(candidates) == 4
+    assert len(traces) == 4
+    for candidate, trace in zip(candidates, traces, strict=True):
+        assert trace.id == UUID(candidate.generation_parameters["trace_id"])
+        assert trace.payload["candidate_id"] == str(candidate.id)
+        assert trace.payload["provider"] == "fixture-local"
+        assert trace.payload["model_version"] == "fixture-local:fixture-qwen"
+        assert trace.payload["response_sha256"]
+        assert trace.payload["request_messages_sha256"]
+
+
+def test_invalid_model_response_records_attempt_and_releases_generation_lease(session):
+    event = _create_review(session)
+    generator = ProviderRouterReviewCandidateGenerator(InvalidResponseRouter())
+
+    candidates, error = asyncio.run(generate_review_candidates(session, event.id, generator))
+
+    session.refresh(event)
+    trace = session.scalar(
+        select(InteractionTrace).where(
+            InteractionTrace.event_id == event.id,
+            InteractionTrace.payload["source"].as_string() == "r12_review_candidate_generation",
+        )
+    )
+    assert candidates == []
+    assert error == "provider_invalid_response"
+    assert event.status == "generation_failed"
+    assert event.generation_lease_token is None
+    assert trace is not None
+    assert trace.payload["status"] == "failed"
+    assert trace.payload["provider"] == "fixture-local"
+    assert trace.payload["candidate_order"] == 1
+    assert trace.payload["request_messages_sha256"]
 
 
 def test_review_context_uses_only_confirmed_identity_scoped_memory_and_public_knowledge(session):
@@ -348,6 +441,14 @@ def test_preference_effect_requires_two_feedback_and_can_be_rolled_back(session)
     ranked = rank_candidates([long_candidate, concise_candidate], snapshot)
     assert ranked[0].content == short_reply
 
+    new_conversation = _create_review(session, 103)
+    new_conversation.session_id = "synthetic-new-conversation-for-same-group-user"
+    new_conversation_snapshot = preference_snapshot(session, new_conversation)
+    assert any(
+        item["key"] == "verbosity" and item["value"] == "concise"
+        for item in new_conversation_snapshot["signals"]
+    )
+
     scopes = list(session.query(R12PreferenceScope).all())
     assert scopes
     for scope in scopes:
@@ -359,6 +460,88 @@ def test_preference_effect_requires_two_feedback_and_can_be_rolled_back(session)
             actor_user_id=None,
         )
     assert preference_snapshot(session, second)["signals"] == []
+
+
+def test_conflicting_preference_feedback_does_not_activate_a_verbosity_rule(session):
+    _activate_persona(session)
+    _review_mode(session)
+    concise = ["好呀！", "我来帮你看看。", "稍等，我确认一下具体情况。", "好的，我马上处理。"]
+    detailed = [
+        "首先，我会把事情的背景、原因以及接下来可以采取的几个处理步骤都清楚地说明给你。" * 4,
+        "我来帮你看看。",
+        "稍等，我确认一下具体情况。",
+        "好的，我马上处理。",
+    ]
+
+    for message_id, candidates, order in (
+        (201, concise, 1),
+        (202, detailed, 1),
+    ):
+        event = _create_review(session, message_id)
+        asyncio.run(generate_review_candidates(session, event.id, FixtureGenerator(candidates)))
+        decide_review(
+            session,
+            event_id=event.id,
+            decision_kind="candidate",
+            candidate_order=order,
+            final_text=None,
+            send=False,
+        )
+
+    snapshot = preference_snapshot(session, event)
+    assert not any(item["key"] == "verbosity" for item in snapshot["signals"]), snapshot
+
+
+def test_edited_and_rejected_feedback_are_captured_with_confirmation_threshold(session):
+    _activate_persona(session)
+    _review_mode(session)
+    event = _create_review(session, 301)
+    candidates = [
+        "请随时告诉我。",
+        "我来帮你看看。",
+        "稍等，我确认一下具体情况。",
+        "好的，我马上处理。",
+    ]
+    asyncio.run(generate_review_candidates(session, event.id, FixtureGenerator(candidates)))
+    decision, _ = decide_review(
+        session,
+        event_id=event.id,
+        decision_kind="edited",
+        candidate_order=1,
+        final_text="可以。",
+        send=False,
+    )
+    feedback = session.query(R12ReviewFeedback).filter_by(review_event_id=event.id).one()
+    analysis = session.scalar(
+        select(R12PreferenceAnalysis).where(R12PreferenceAnalysis.review_feedback_id == feedback.id)
+    )
+    assert analysis is not None
+    edit_signals = analysis.analysis["signals"]
+    assert any(
+        item["key"] == "closing" and item["value"] == "avoid_customer_service"
+        and item["evidence_type"] == "explicit_edit"
+        for item in edit_signals
+    )
+    assert preference_snapshot(session, event)["signals"] == []
+
+    for message_id in (302, 303):
+        rejected = _create_review(session, message_id)
+        asyncio.run(generate_review_candidates(session, rejected.id, FixtureGenerator(candidates)))
+        decide_review(
+            session,
+            event_id=rejected.id,
+            decision_kind="not_send",
+            candidate_order=None,
+            final_text=None,
+            send=False,
+        )
+
+    rejection_snapshot = preference_snapshot(session, rejected)
+    assert any(
+        item["key"] == "candidate_set" and item["value"] == "rejected_all"
+        for item in rejection_snapshot["signals"]
+    )
+    assert "上一轮候选均被拒绝" in preference_instruction(rejection_snapshot)
 
 
 def test_candidate_shortfall_and_duplicates_do_not_get_filled(session):
@@ -456,6 +639,28 @@ def test_decision_is_idempotent_and_outbox_unknown_is_never_reclaimed(session):
     assert claim_outbox(session, connection_identity="qqbot-staging", limit=10) == []
     assert session.get(R12ReviewOutbox, send_row.id).status == "unknown"
     assert session.get(R12ReviewFeedback, r12_feedback.id).message_sent is False
+
+
+def test_human_not_send_decision_records_review_without_creating_outbox(session):
+    event = _create_review(session)
+    generator = FixtureGenerator(["可以的。", "我来帮你看看。", "稍等，我确认一下具体情况。", "好的，我马上处理。"])
+    asyncio.run(generate_review_candidates(session, event.id, generator))
+
+    decision, created = decide_review(
+        session,
+        event_id=event.id,
+        decision_kind="not_send",
+        candidate_order=None,
+        final_text=None,
+        send=False,
+        reviewer_qq_user_id="reviewer-1",
+    )
+
+    assert created is True
+    assert decision.decision_kind == "not_send"
+    assert decision.send_requested is False
+    assert event.status == "decided"
+    assert session.query(R12ReviewOutbox).filter_by(review_event_id=event.id).count() == 0
 
 
 def test_sent_outbox_updates_r10_compatible_review_feedback(session):

@@ -28,7 +28,7 @@ from packages.persistence.models import (
     SessionRecord,
     TrainingCandidate,
 )
-from packages.providers.base import ProviderFailure, ProviderUnavailableError
+from packages.providers.base import ProviderFailure, ProviderResponseError, ProviderUnavailableError
 from packages.reviews.generation import CandidateGenerationError, ReviewCandidateGenerator
 from packages.reviews.preferences import (
     apply_feedback_preferences,
@@ -439,7 +439,12 @@ async def generate_review_candidates(
         }
     )
 
-    def finish_failed(error_code: str) -> tuple[list[R12ReviewCandidate], str]:
+    def finish_failed(
+        error_code: str,
+        *,
+        failed_trace_id: UUID | None = None,
+        failed_trace_payload: dict[str, object] | None = None,
+    ) -> tuple[list[R12ReviewCandidate], str]:
         current = session.scalar(
             select(R12ReviewEvent)
             .where(R12ReviewEvent.id == event.id)
@@ -454,6 +459,15 @@ async def generate_review_candidates(
             return [], "generation_lease_lost"
         current.status = "generation_failed"
         current.generation_parameters = {"error_code": error_code}
+        if failed_trace_id is not None and failed_trace_payload is not None:
+            current.generation_parameters["failed_trace_id"] = str(failed_trace_id)
+            session.add(
+                InteractionTrace(
+                    id=failed_trace_id,
+                    event_id=current.id,
+                    payload=failed_trace_payload,
+                )
+            )
         current.generation_lease_token = None
         current.generation_lease_expires_at = None
         session.commit()
@@ -516,11 +530,39 @@ async def generate_review_candidates(
             trace_id=str(event.id),
         )
     except CandidateGenerationError as exc:
-        return finish_failed(exc.code)
-    except ProviderUnavailableError:
-        return finish_failed("provider_unavailable")
+        failed_trace_payload = None
+        if exc.trace_id is not None:
+            failed_trace_payload = {
+                "source": "r12_review_candidate_generation",
+                "status": "failed",
+                "trace_id": str(exc.trace_id),
+                "review_event_id": str(event.id),
+                "candidate_generation": generation,
+                "candidate_order": exc.candidate_index,
+                "provider": exc.provider_name,
+                "model_version": exc.model_version,
+                "runtime_mode": exc.runtime_mode,
+                "duration_ms": exc.duration_ms,
+                "chat_template_kwargs": exc.chat_template_kwargs,
+                "persona": generation_context.get("persona"),
+                "memory_refs": generation_context.get("memory_refs", []),
+                "knowledge_refs": generation_context.get("knowledge_retrieval", {}).get("chunks", [])
+                if isinstance(generation_context.get("knowledge_retrieval"), dict)
+                else [],
+                "request_messages_sha256": exc.request_messages_sha256,
+                "error_code": exc.code,
+            }
+        return finish_failed(
+            exc.code,
+            failed_trace_id=exc.trace_id,
+            failed_trace_payload=failed_trace_payload,
+        )
+    except ProviderResponseError:
+        return finish_failed("provider_invalid_response")
     except ProviderFailure:
         return finish_failed("provider_failure")
+    except ProviderUnavailableError:
+        return finish_failed("provider_unavailable")
 
     current = session.scalar(
         select(R12ReviewEvent)
@@ -545,6 +587,17 @@ async def generate_review_candidates(
             reason = "duplicate_or_near_duplicate"
         if content:
             previous.append(content)
+        generation_parameters = dict(draft.generation_parameters)
+        if draft.trace_id is not None:
+            generation_parameters.update(
+                {
+                    "trace_id": str(draft.trace_id),
+                    "provider": draft.provider_name,
+                    "runtime_mode": draft.runtime_mode,
+                    "duration_ms": draft.duration_ms,
+                    "chat_template_kwargs": draft.chat_template_kwargs,
+                }
+            )
         candidate = R12ReviewCandidate(
             review_event_id=event.id,
             generation=generation,
@@ -552,7 +605,7 @@ async def generate_review_candidates(
             display_order=order,
             content=content,
             model_version=draft.model_version,
-            generation_parameters=draft.generation_parameters,
+            generation_parameters=generation_parameters,
             is_valid=reason is None,
             invalid_reason=reason,
         )
@@ -565,6 +618,47 @@ async def generate_review_candidates(
         enabled=bool(preference_config["ranking_enabled"]),
     )
     session.add_all(stored)
+    session.flush()
+    request_messages = generation_context.get("messages")
+    request_fingerprint = hashlib.sha256(
+        json.dumps(request_messages, ensure_ascii=True, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    knowledge_retrieval = generation_context.get("knowledge_retrieval")
+    knowledge_refs = (
+        knowledge_retrieval.get("chunks", [])
+        if isinstance(knowledge_retrieval, dict)
+        else []
+    )
+    memory_refs = generation_context.get("memory_refs", [])
+    drafts_by_order = {index: draft for index, draft in enumerate(drafts[:4], start=1)}
+    for candidate in stored:
+        draft = drafts_by_order[candidate.source_order]
+        if draft.trace_id is None:
+            continue
+        session.add(
+            InteractionTrace(
+                id=draft.trace_id,
+                event_id=event.id,
+                payload={
+                    "source": "r12_review_candidate_generation",
+                    "trace_id": str(draft.trace_id),
+                    "review_event_id": str(event.id),
+                    "candidate_id": str(candidate.id),
+                    "candidate_generation": generation,
+                    "candidate_order": candidate.source_order,
+                    "provider": draft.provider_name,
+                    "model_version": draft.model_version,
+                    "runtime_mode": draft.runtime_mode,
+                    "duration_ms": draft.duration_ms,
+                    "chat_template_kwargs": draft.chat_template_kwargs,
+                    "persona": generation_context.get("persona"),
+                    "memory_refs": memory_refs,
+                    "knowledge_refs": knowledge_refs,
+                    "request_messages_sha256": draft.request_messages_sha256 or request_fingerprint,
+                    "response_sha256": hashlib.sha256(candidate.content.encode("utf-8")).hexdigest(),
+                },
+            )
+        )
     if stored:
         event.model_version = stored[0].model_version
     event.generation_parameters = {
