@@ -22,7 +22,8 @@ from packages.persistence.models import (
     R12ReviewFeedback,
 )
 
-RANKER_VERSION = "r12b-rules-v1"
+RANKER_VERSION = "r12b-rules-v2"
+MIN_PREFERENCE_OBSERVATIONS = 2
 SESSION_PREFERENCE_TTL = timedelta(days=30)
 PROFILE_PREFERENCE_TTL = timedelta(days=180)
 GLOBAL_SCOPE_KEY = sha256(b"r12b:global:approved-persona-rules").hexdigest()
@@ -395,13 +396,16 @@ def preference_snapshot(session: Session, event: R12ReviewEvent) -> dict[str, An
         for topic_key in ("*", topic):
             for signal_key, values in state_topics.get(topic_key, {}).items():
                 for signal_value, record in values.items():
+                    observations = int(record.get("observations", 0))
+                    if observations < MIN_PREFERENCE_OBSERVATIONS:
+                        continue
                     aggregate_key = (signal_key, signal_value, topic_key)
                     item = aggregated.setdefault(
                         aggregate_key,
                         {"weight": 0.0, "observations": 0, "scope_types": set()},
                     )
                     item["weight"] += float(record.get("weight", 0.0)) * scope_weights.get(scope.scope_type, 0.0)
-                    item["observations"] += int(record.get("observations", 0))
+                    item["observations"] += observations
                     item["scope_types"].add(scope.scope_type)
     signals = [
         {
@@ -655,7 +659,7 @@ def config_snapshot(session: Session) -> dict[str, Any]:
     return {
         "ranking_enabled": row.ranking_enabled,
         "prompt_adaptation_enabled": row.prompt_adaptation_enabled,
-        "ranker_version": row.ranker_version,
+        "ranker_version": RANKER_VERSION,
     }
 
 

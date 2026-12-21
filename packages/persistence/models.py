@@ -1095,6 +1095,12 @@ class R12ReviewOutbox(Base):
     __table_args__ = (
         UniqueConstraint("idempotency_key", name="uq_r12_review_outbox_idempotency"),
         UniqueConstraint("decision_id", name="uq_r12_review_outbox_decision"),
+        Index(
+            "uq_r12_review_outbox_external_message",
+            "connection_identity",
+            "external_message_id",
+            unique=True,
+        ),
         CheckConstraint("target_type IN ('private', 'group')", name="ck_r12_review_outbox_target_type"),
         CheckConstraint("message_class IN ('normal', 'system', 'operation')", name="ck_r12_review_outbox_message_class"),
         CheckConstraint(
@@ -1116,6 +1122,7 @@ class R12ReviewOutbox(Base):
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error_code: Mapped[str | None] = mapped_column(String(64))
+    external_message_id: Mapped[str | None] = mapped_column(String(256))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

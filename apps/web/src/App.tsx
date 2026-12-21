@@ -1,0 +1,381 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { ApiClient, ApiError, type ChatMessage, type ChatSession, type User } from './api'
+import { AdminView } from './AdminView'
+import { DialogueLabView } from './DialogueLabView'
+import { LocalModelConsole } from './LocalModelConsole'
+import { R12ReviewView } from './R12ReviewView'
+import { UserManagement } from './UserManagement'
+import './App.css'
+
+const TOKEN_STORAGE_KEY = 'inaba.web.access_token'
+const devLoginAvailable = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_LOGIN !== 'false'
+type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users'
+
+export function viewFromHash(hash = window.location.hash): AppView {
+  return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
+}
+
+function App() {
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
+  const [user, setUser] = useState<User | null>(null)
+  const [sessions, setSessions] = useState<ChatSession[]>([])
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [activeView, setActiveView] = useState<AppView>(viewFromHash)
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('web-dev-user')
+  const [adminLogin, setAdminLogin] = useState(false)
+  const [loginLoading, setLoginLoading] = useState(false)
+  const [sessionsLoading, setSessionsLoading] = useState(false)
+  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const handleUnauthorized = useCallback(() => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY)
+    setToken(null)
+    setUser(null)
+    setSessions([])
+    setSelectedSessionId(null)
+    setMessages([])
+    setActiveView('chat')
+  }, [])
+
+  const api = useMemo(() => new ApiClient(() => token, handleUnauthorized), [token, handleUnauthorized])
+
+  const openView = (view: AppView) => {
+    if (view === 'users') {
+      window.location.hash = '/users'
+    } else if (view === 'local-model') {
+      window.location.hash = '/admin/local-model'
+    } else if (view === 'r12-review') {
+      window.location.hash = '/admin/r12-review'
+    } else if (view === 'dialogue-lab') {
+      window.location.hash = '/dialogue-lab'
+    } else if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+    setActiveView(view)
+  }
+
+  useEffect(() => {
+    const syncViewFromHash = () => setActiveView(viewFromHash())
+    window.addEventListener('hashchange', syncViewFromHash)
+    return () => window.removeEventListener('hashchange', syncViewFromHash)
+  }, [])
+
+  useEffect(() => {
+    if (!token) {
+      return
+    }
+    let cancelled = false
+    const bootstrap = async () => {
+      const bootstrapApi = new ApiClient(() => token, handleUnauthorized)
+      try {
+        const [currentUser, userSessions] = await Promise.all([bootstrapApi.getCurrentUser(), bootstrapApi.listSessions()])
+        if (cancelled) {
+          return
+        }
+        setUser(currentUser)
+        setSessions(userSessions)
+        setSelectedSessionId((current) => current ?? userSessions[0]?.id ?? null)
+      } catch (requestError) {
+        if (!cancelled) {
+          setError(formatError(requestError))
+        }
+      }
+    }
+    void bootstrap()
+    return () => {
+      cancelled = true
+    }
+  }, [token, handleUnauthorized])
+
+  useEffect(() => {
+    if (!selectedSessionId || !token) {
+      return
+    }
+    let cancelled = false
+    const loadMessages = async () => {
+      const messagesApi = new ApiClient(() => token, handleUnauthorized)
+      setMessagesLoading(true)
+      setError(null)
+      try {
+        const history = await messagesApi.listMessages(selectedSessionId)
+        if (!cancelled) {
+          setMessages(history)
+        }
+      } catch (requestError) {
+        if (!cancelled) {
+          if (requestError instanceof ApiError && (requestError.status === 403 || requestError.status === 404)) {
+            setError('会话不可用，已刷新会话列表')
+            setSelectedSessionId(null)
+            try {
+              setSessions(await messagesApi.listSessions())
+            } catch (refreshError) {
+              setError(formatError(refreshError))
+            }
+          } else {
+            setError(formatError(requestError))
+          }
+        }
+      } finally {
+        if (!cancelled) {
+          setMessagesLoading(false)
+        }
+      }
+    }
+    void loadMessages()
+    return () => {
+      cancelled = true
+    }
+  }, [selectedSessionId, token, handleUnauthorized])
+
+  const refreshSessions = async () => {
+    setSessionsLoading(true)
+    try {
+      const userSessions = await api.listSessions()
+      setSessions(userSessions)
+      return userSessions
+    } finally {
+      setSessionsLoading(false)
+    }
+  }
+
+  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const normalizedIdentifier = (devLoginAvailable ? username : identifier).trim()
+    if (!normalizedIdentifier || (!devLoginAvailable && !password)) {
+      setError(devLoginAvailable ? '请输入开发用户名' : '请输入用户名或邮箱和密码')
+      return
+    }
+    setLoginLoading(true)
+    setError(null)
+    try {
+      const result = devLoginAvailable
+        ? await api.devLogin(normalizedIdentifier, undefined, adminLogin)
+        : await api.login({ identifier: normalizedIdentifier, password })
+      localStorage.setItem(TOKEN_STORAGE_KEY, result.access_token)
+      setToken(result.access_token)
+      setUser(result.user)
+    } catch (requestError) {
+      setError(formatError(requestError))
+    } finally {
+      setPassword('')
+      setLoginLoading(false)
+    }
+  }
+
+  const handleCreateSession = async () => {
+    setError(null)
+    try {
+      const created = await api.createSession()
+      setSessions((current) => [created, ...current])
+      setSelectedSessionId(created.id)
+    } catch (requestError) {
+      setError(formatError(requestError))
+    }
+  }
+
+  const handleSendMessage = async () => {
+    const content = draft.trim()
+    if (!selectedSessionId || !content || sending) {
+      return
+    }
+    setSending(true)
+    setError(null)
+    try {
+      const result = await api.sendMessage(selectedSessionId, content)
+      setMessages((current) => [...current, result.user_message, result.assistant_message])
+      setDraft('')
+      const updatedSessions = await refreshSessions()
+      setSessions(updatedSessions)
+    } catch (requestError) {
+      await handleSessionError(requestError)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleDraftKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      void handleSendMessage()
+    }
+  }
+
+  const handleSessionError = async (requestError: unknown) => {
+    if (requestError instanceof ApiError && (requestError.status === 403 || requestError.status === 404)) {
+      setError('会话不可用，已刷新会话列表')
+      setSelectedSessionId(null)
+      try {
+        await refreshSessions()
+      } catch (refreshError) {
+        setError(formatError(refreshError))
+      }
+      return
+    }
+    setError(formatError(requestError))
+  }
+
+  const handleLogout = async () => {
+    try {
+      await api.logout()
+    } catch {
+      // Local cleanup is sufficient when the auth session has already expired.
+    } finally {
+      handleUnauthorized()
+    }
+  }
+
+  if (!token || !user) {
+    return (
+      <main className="login-page">
+        <form className="login-panel" onSubmit={handleLogin}>
+          <p className="eyebrow">Inaba AI</p>
+          <h1>{devLoginAvailable ? '开发登录' : '登录'}</h1>
+          {devLoginAvailable ? <>
+            <p className="login-copy">仅用于已启用 ENABLE_DEV_AUTH 的本地开发环境。</p>
+            <label htmlFor="username">开发用户名</label>
+            <input
+              id="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              maxLength={128}
+              required
+            />
+            <label className="admin-login-option">
+              <input type="checkbox" checked={adminLogin} onChange={(event) => setAdminLogin(event.target.checked)} />
+              管理员开发登录
+            </label>
+          </> : <>
+            <p className="login-copy">使用已获批准的用户名或邮箱登录。</p>
+            <label htmlFor="identifier">用户名或邮箱</label>
+            <input id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)} autoComplete="username" maxLength={320} required />
+            <label htmlFor="password">密码</label>
+            <input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} maxLength={1024} required />
+          </>}
+          {error && <p className="error-banner" role="alert">{error}</p>}
+          <button type="submit" disabled={loginLoading}>
+            {loginLoading ? '登录中...' : devLoginAvailable ? '开发登录' : '登录'}
+          </button>
+        </form>
+      </main>
+    )
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className="session-sidebar">
+        <div className="brand-block">
+          <p className="eyebrow">Inaba AI</p>
+          <h1>对话</h1>
+          <button type="button" className="new-session-button" onClick={() => void handleCreateSession()}>
+            新建会话
+          </button>
+        </div>
+        <nav className="session-list" aria-label="会话列表">
+          {sessionsLoading && <p className="status-copy">正在刷新会话...</p>}
+          {!sessionsLoading && sessions.length === 0 && <p className="status-copy">还没有会话。</p>}
+          {sessions.map((session) => (
+            <button
+              type="button"
+              className={session.id === selectedSessionId ? 'session-item active' : 'session-item'}
+              key={session.id}
+              onClick={() => setSelectedSessionId(session.id)}
+            >
+              <span>{session.title || '新会话'}</span>
+              <time dateTime={session.updated_at}>{formatTimestamp(session.updated_at)}</time>
+            </button>
+          ))}
+        </nav>
+      </aside>
+      <section className="chat-section">
+        <header className="app-header">
+          <div>
+            <strong>{user.display_name}</strong>
+            <span className="user-id">{user.id}</span>
+          </div>
+          <div className="header-actions">
+            <nav className="app-nav" aria-label="应用导航">
+              <button type="button" className={activeView === 'chat' ? 'nav-button active' : 'nav-button'} onClick={() => openView('chat')}>聊天</button>
+              {user.is_admin && <button type="button" className={activeView === 'dialogue-lab' ? 'nav-button active' : 'nav-button'} onClick={() => openView('dialogue-lab')}>对话实验室</button>}
+              {user.is_admin && <button type="button" className={activeView === 'local-model' ? 'nav-button active' : 'nav-button'} onClick={() => openView('local-model')}>本地模型</button>}
+              {user.is_admin && <button type="button" className={activeView === 'admin' ? 'nav-button active' : 'nav-button'} onClick={() => openView('admin')}>管理后台</button>}
+              {user.is_admin && <button type="button" className={activeView === 'r12-review' ? 'nav-button active' : 'nav-button'} onClick={() => openView('r12-review')}>四候选审核</button>}
+              {user.role === 'admin' && <button type="button" className={activeView === 'users' ? 'nav-button active' : 'nav-button'} onClick={() => openView('users')}>用户管理</button>}
+            </nav>
+            <button type="button" className="logout-button" onClick={() => void handleLogout()}>
+              退出登录
+            </button>
+          </div>
+        </header>
+        {error && <p className="error-banner" role="alert">{error}</p>}
+        {activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
+          <div className="empty-chat">
+            <h2>选择或新建会话</h2>
+            <p>会话和消息仅对当前用户可见。</p>
+          </div>
+        ) : (
+          <>
+            <div className="message-list" aria-live="polite">
+              {messagesLoading && <p className="status-copy">正在加载消息...</p>}
+              {!messagesLoading && messages.length === 0 && <p className="status-copy">发送第一条消息，开始对话。</p>}
+              {messages.map((message) => (
+                <article className={`message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`} key={message.id}>
+                  <p className="message-role">{message.role === 'user' ? '你' : '因幡未梦'}</p>
+                  <p className="message-content">{message.content}</p>
+                </article>
+              ))}
+            </div>
+            <div className="composer">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={handleDraftKeyDown}
+                placeholder="输入消息"
+                maxLength={8000}
+                disabled={sending}
+                aria-label="消息内容"
+              />
+              <div className="composer-actions">
+                <span>Enter 发送，Shift+Enter 换行</span>
+                <button type="button" onClick={() => void handleSendMessage()} disabled={sending || !draft.trim()}>
+                  {sending ? '发送中...' : '发送'}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function formatTimestamp(value: string): string {
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value))
+}
+
+function formatError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 0) {
+      return '连接失败，请确认本地 API 正在运行。'
+    }
+    if (error.status >= 500) {
+      return `服务器错误：${error.message}`
+    }
+    return error.message
+  }
+  return '请求未完成，请稍后重试。'
+}
+
+export default App

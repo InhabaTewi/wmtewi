@@ -102,6 +102,7 @@ class ReviewOutboxRead(BaseModel):
     status: str
     attempt_count: int
     error_code: str | None
+    external_message_id: str | None
     created_at: str
 
 
@@ -185,6 +186,14 @@ class ReviewOutboxResultRequest(BaseModel):
     outcome: Literal["sent", "failed", "unknown"]
     error_code: str | None = Field(default=None, max_length=64)
     message_id: str | None = Field(default=None, max_length=256)
+
+    @model_validator(mode="after")
+    def validate_message_id(self) -> "ReviewOutboxResultRequest":
+        if self.outcome == "sent" and not self.message_id:
+            raise ValueError("sent_result_requires_message_id")
+        if self.outcome == "failed" and self.message_id is not None:
+            raise ValueError("failed_result_must_not_include_message_id")
+        return self
 
 
 class PreferenceSignalRead(BaseModel):

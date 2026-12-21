@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from apps.control_api import dependencies
 from apps.control_api.dependencies import get_provider_router, get_session
+from packages.knowledge.service import KnowledgeService
 from packages.persistence.models import (
     R12ReviewCandidate,
     R12ReviewDecision,
@@ -88,6 +89,7 @@ from packages.reviews.service import (
     ingest_onebot_event,
     mark_outbox_result,
     onebot_text,
+    retry_failed_outbox,
     resolve_review_mode,
     set_review_mode,
 )
@@ -114,6 +116,9 @@ def _review_error(error: ReviewError) -> HTTPException:
         "silence_only_valid_for_proactive_event": 409,
         "proactive_review_disabled": 409,
         "outbox_not_in_flight": 409,
+        "outbox_retry_not_safe": 409,
+        "outbox_result_conflict": 409,
+        "outbox_message_id_conflict": 409,
     }.get(error.code, 422)
     return HTTPException(status_code=status_code, detail=error.code)
 
@@ -192,6 +197,7 @@ def _event_read(session: Session, event: R12ReviewEvent, include_context: bool) 
                 "status": outbox.status,
                 "attempt_count": outbox.attempt_count,
                 "error_code": outbox.error_code,
+                "external_message_id": outbox.external_message_id,
                 "created_at": outbox.created_at.isoformat(),
             }
             if outbox
@@ -268,6 +274,7 @@ async def create_proactive_review(
     _: User = Depends(dependencies.require_current_admin_user),
     session: Session = Depends(get_session),
     generator: ReviewCandidateGenerator = Depends(get_review_candidate_generator),
+    knowledge_service: KnowledgeService = Depends(dependencies.get_knowledge_service),
 ) -> ReviewEventRead:
     try:
         event, _, error = create_proactive_review_event(
@@ -279,7 +286,12 @@ async def create_proactive_review(
             intent=request.intent,
         )
         if event.status == "pending":
-            _, error = await generate_review_candidates(session, event.id, generator)
+            _, error = await generate_review_candidates(
+                session,
+                event.id,
+                generator,
+                knowledge_service=knowledge_service,
+            )
     except ReviewError as exc:
         raise _review_error(exc) from exc
     return _event_read(session, event, include_context=True)
@@ -297,18 +309,47 @@ def get_review_event(
     return _event_read(session, event, include_context=True)
 
 
+@router.post("/admin/r12/reviews/outbox/{outbox_id}/retry", response_model=ReviewOutboxRead, status_code=202)
+def retry_review_outbox(
+    outbox_id: UUID,
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> ReviewOutboxRead:
+    try:
+        row = retry_failed_outbox(session, outbox_id=outbox_id)
+    except ReviewError as exc:
+        raise _review_error(exc) from exc
+    return ReviewOutboxRead(
+        id=row.id,
+        target_type=row.target_type,
+        target_id=row.target_id,
+        message_class=row.message_class,
+        status=row.status,
+        attempt_count=row.attempt_count,
+        error_code=row.error_code,
+        external_message_id=row.external_message_id,
+        created_at=row.created_at.isoformat(),
+    )
+
+
 @router.post("/admin/r12/reviews/{event_id}/regenerate", response_model=ReviewEventRead, status_code=202)
 async def regenerate_review_candidates(
     event_id: UUID,
     _: User = Depends(dependencies.require_current_admin_user),
     session: Session = Depends(get_session),
     generator: ReviewCandidateGenerator = Depends(get_review_candidate_generator),
+    knowledge_service: KnowledgeService = Depends(dependencies.get_knowledge_service),
 ) -> ReviewEventRead:
     event = session.get(R12ReviewEvent, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="review_event_not_found")
     try:
-        await generate_review_candidates(session, event.id, generator)
+        await generate_review_candidates(
+            session,
+            event.id,
+            generator,
+            knowledge_service=knowledge_service,
+        )
     except ReviewError as exc:
         raise _review_error(exc) from exc
     return _event_read(session, event, include_context=True)
@@ -420,11 +461,17 @@ async def ingest_review_event(
     _: None = Depends(dependencies.require_qq_channel_authorization),
     session: Session = Depends(get_session),
     generator: ReviewCandidateGenerator = Depends(get_review_candidate_generator),
+    knowledge_service: KnowledgeService = Depends(dependencies.get_knowledge_service),
 ) -> ReviewEventIngestRead:
     try:
         event, action, error = ingest_onebot_event(session, request.connection_identity, request.event)
         if event is not None and event.status in {"pending", "generating"}:
-            _, error = await generate_review_candidates(session, event.id, generator)
+            _, error = await generate_review_candidates(
+                session,
+                event.id,
+                generator,
+                knowledge_service=knowledge_service,
+            )
     except ReviewError as exc:
         raise _review_error(exc) from exc
     except IntegrityError as exc:
@@ -721,6 +768,7 @@ def review_outbox_result(
         status=row.status,
         attempt_count=row.attempt_count,
         error_code=row.error_code,
+        external_message_id=row.external_message_id,
         created_at=row.created_at.isoformat(),
     )
 
@@ -894,7 +942,7 @@ def get_preference_config(
     return PreferenceConfigRead(
         ranking_enabled=row.ranking_enabled if row else True,
         prompt_adaptation_enabled=row.prompt_adaptation_enabled if row else True,
-        ranker_version=row.ranker_version if row else RANKER_VERSION,
+        ranker_version=RANKER_VERSION,
     )
 
 

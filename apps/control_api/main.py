@@ -345,7 +345,12 @@ async def receive_qq_onebot_event(
             try:
                 review_event, _, _ = ingest_onebot_event(session, str(event.self_id), event)
                 if review_event is not None and review_event.status in {"pending", "generating"}:
-                    await generate_review_candidates(session, review_event.id, review_generator)
+                    await generate_review_candidates(
+                        session,
+                        review_event.id,
+                        review_generator,
+                        knowledge_service=knowledge_service,
+                    )
             except ReviewError as exc:
                 raise HTTPException(status_code=422, detail=exc.code) from exc
         return ChannelWebhookResponse(action="ignored")
