@@ -4,8 +4,11 @@
   "branch": "feature/wmtewi-r12c-desktop-agent",
   "starting_head": "185c2829792e63241d10b119a6f3c4ef612d9c5d",
   "results": {
-    "GITHUB_DESKTOP01_02_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified c03120ee9bd6dd3d01dc21992ed4173859c5f0b1, containing both commits."},
-    "GITHUB_DESKTOP03_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified c03120ee9bd6dd3d01dc21992ed4173859c5f0b1, containing Desktop 03 implementation commits."},
+    "DESKTOP03_CORE_PHASE_COMPLETE": {"status": "PASS", "evidence": "Real Qwen completed the four-action approval-gated synthetic Windows task; phase closed with limitations, not production readiness."},
+    "DESKTOP03_PRODUCTION_READINESS": {"status": "PARTIAL", "evidence": "Original evaluator cause, robust focus/late-control recovery, independent human semantic review, and client-disconnect handling remain unresolved; autonomous tasks are disabled."},
+    "CURRENT_C20_WORKER_RUNTIME": {"status": "NOT_TESTED", "evidence": "No new remote runtime check was performed during final acceptance; this does not assert current state or other users' activity."},
+    "GITHUB_DESKTOP01_02_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified 7522b8c1d3efe3bc6022c145301e46e97fc7deae, containing the Desktop 01/02 commits."},
+    "GITHUB_DESKTOP03_SYNC": {"status": "PASS", "evidence": "Normal push succeeded; ls-remote verified 7522b8c1d3efe3bc6022c145301e46e97fc7deae, containing the Desktop 03 implementation and sanitized evidence."},
     "MODEL_CREDENTIAL_SECURE": {"status": "PASS", "evidence": "Existing protected local key file reused; key content not printed, uploaded, or committed."},
     "EVALUATOR_ROOT_CAUSE_CONFIRMED": {"status": "PARTIAL", "evidence": "Original D02 error not reproduced; a later independent task failed with invalid structured schema, HTTP 200 and no truncation, but its raw response was not captured."},
     "EVALUATOR_RECOVERY": {"status": "PARTIAL", "evidence": "Several real tasks completed; other correct-action tasks returned model_blocked or invalid structured schema, and the original D02 cause remains unknown."},

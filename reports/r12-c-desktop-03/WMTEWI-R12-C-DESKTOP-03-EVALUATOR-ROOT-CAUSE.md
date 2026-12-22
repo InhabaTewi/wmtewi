@@ -12,7 +12,7 @@ The original Desktop 02 post-action evaluator failure cannot be diagnosed from i
 - Subsequent owner-only traced movement tests independently recorded one valid `blocked` response after a correct action, followed by a separate successful `complete` response after another correct action. Failed cases were retained, not converted to successes.
 - A delayed-control test also exposed an initial-planning API error that hid a safe planner failure code behind `desktop_task_start_failed`. A focused regression reproduced that masking; the API now returns the safe `PlannerUnavailable.code` at HTTP 503. A second real delayed-control test returned `local_qwen_text_target_not_editable` and dispatched no input.
 
-The latter trace rules out a transport failure, invalid structured JSON, and output truncation for that particular failure. It does not establish why the model selected `blocked`; raw response text was intentionally not retained. This is a separate observed failure, not proof of the original D02 cause.
+The corrected task `9d0e7250-8e1b-4569-b524-a065536490b5` rules out a transport failure, invalid structured JSON, and output truncation for that particular failure. It does not establish why the model selected `blocked`; that task's raw response was not retained. This is a separate observed failure, not proof of the original D02 cause.
 
 ## Result
 

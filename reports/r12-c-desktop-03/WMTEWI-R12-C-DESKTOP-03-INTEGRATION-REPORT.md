@@ -1,6 +1,8 @@
 # WMTEWI R12-C Desktop 03 — Integration Report
 
-## Result: PARTIAL
+## Final acceptance: COMPLETE (core loop); remaining gaps PARTIAL
+
+The Desktop 03 phase is complete for the requested isolated, approval-gated core-loop milestone. This is not a production-readiness or unrestricted autonomous-control acceptance. The evidence below is from the prior execution; final acceptance did not rerun tests.
 
 Branch: `feature/wmtewi-r12c-desktop-agent`
 
@@ -33,3 +35,21 @@ AB-02 base: `c90384bad1bcf7c9d01e22fa1aa41455d8b29c29`
 - Desktop 01/02/03 implementation commits were normally pushed and remote HEAD was verified. No PR was created; see the GitHub sync report.
 
 No C20 Core, production, R12-B, real QQ, training, or external provider operation was performed. The browser development-login endpoint was stubbed only; the Web UI, Desktop Agent API, local Qwen, and Windows test form were real.
+
+### Final acceptance matrix
+
+| Item | Status | Evidence and limits |
+|---|---|---|
+| Original evaluator failure | PARTIAL | The original error code was lost and its cause remains unknown. A later untruncated response failed schema validation; safe error diagnostics and a separate initial-planner API error-code fix were verified. See [root-cause report](./WMTEWI-R12-C-DESKTOP-03-EVALUATOR-ROOT-CAUSE.md). |
+| Real Qwen multi-step loop | PASS | Task `47e81112-32ac-48da-8336-1b85ced1a278`: four individually approved, UIA-verified actions; three `model_replanned` events and final `model_evaluation=complete` at four steps. Independent UIA checks verified final form state. See [real-agent evidence](./WMTEWI-R12-C-DESKTOP-03-REAL-AGENT-E2E.md). |
+| Dynamic state and correction | PARTIAL | Real window movement recovered to completion and corrected-goal task `a4d47dbe-15b6-46f2-ad48-7eb0e4efd78b` completed. Hidden/disabled controls and focus loss safely stopped or refused input; same-task completion after reappearance or focus loss remains unverified. Real DPI change was not tested. See [recovery report](./WMTEWI-R12-C-DESKTOP-03-DYNAMIC-UI-RECOVERY.md). |
+| Observe, pause, takeover, emergency stop | PASS | Live browser observations and task `504b8fed-9cbf-4452-a40b-5c869e742e0d` show zero dispatched actions, takeover authorization revocation and stop; Observe task `022b3d91-6f01-4686-9c5c-8ca1d34632ed` also dispatched none. The interruption trace records the empty action log; browser control-state observations are documented in the [real-agent report](./WMTEWI-R12-C-DESKTOP-03-REAL-AGENT-E2E.md). Autonomous task creation is now disabled; collaborative control still lacks a client-disconnect heartbeat. |
+| AB-02 original-context regression | PASS | All seven exact 21-message frozen snapshots were recovered and replayed with real Qwen: 7/7 schema- and string-distinctness-valid. This used the current one-call strategy, not an identical replay of the original four calls. See [candidate evidence](./WMTEWI-R12-C-DESKTOP-03-CANDIDATE-REGRESSION.md). |
+| Candidate semantic diversity | PARTIAL | Actual synthetic outputs were qualitatively reviewed and duplication, instruction-following and safety concerns were documented. The recovered original-context outputs have not received an independent human semantic/Persona review. See [candidate evidence](./WMTEWI-R12-C-DESKTOP-03-CANDIDATE-REGRESSION.md). |
+| Real Chromium and model | PASS | Task `47e81112-32ac-48da-8336-1b85ced1a278` used actual Chromium, the local API, Qwen and WinForms; only the development-login boundary was stubbed. In-memory history is not restart persistence. The final code revision was not re-exercised in Chromium during this document-only acceptance. |
+| GitHub synchronization | PASS | Before this final documentation update, `ls-remote` verified `7522b8c1d3efe3bc6022c145301e46e97fc7deae`; Desktop 01/02 and prior Desktop 03 commits are ancestors. See [synchronization report](./WMTEWI-R12-C-DESKTOP-03-GITHUB-SYNC.md). |
+| C20, Worker, production, QQ | PARTIAL | Evidence records no C20/production deployment, Worker re-registration or token rotation, or real QQ send during this work. No new remote production check was performed for final acceptance, so the current live state and changes by others are not independently established. |
+
+### Desktop 04 handoff
+
+Reuse the existing UIA observation, structured action executor, permission gates and local Qwen planner. Limit future work to explicitly authorized browser and office test windows; do not enable autonomous control until test-window attestation and control-client disconnect handling are enforced and verified. Preserve per-action confirmation, stale-state invalidation, bounded execution, safe stop, and evaluator-failure handling. Human review of candidate semantics, true DPI changes, and focus/late-control recovery remain separate unresolved checks.
