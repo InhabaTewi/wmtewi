@@ -21,6 +21,7 @@ from packages.channels import QQChannelService, QQOutboundSender, onebot_to_chan
 from packages.chat.service import ChatService
 from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, InferenceJobLeaseError, InferenceJobNotFoundError, InferenceJobService
 from packages.knowledge.service import KnowledgeNotFoundError, KnowledgeService
+from packages.knowledge.maintenance import GTEGateUnavailable, GTEMaintenanceError
 from packages.local_model.service import LocalModelNotFoundError, LocalModelService, LocalModelValidationError
 from packages.operations.provider_diagnostic import probe_cloud_provider
 from packages.operations.alerts import AlertNotFoundError, AlertService
@@ -216,6 +217,18 @@ from packages.reviews.service import (
 
 configure_production_graph_runtime()
 app = FastAPI(title="Inaba AI Control API", version="0.1.0")
+
+
+@app.exception_handler(GTEMaintenanceError)
+async def gte_maintenance_error(_: Request, __: GTEMaintenanceError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "GTE_MAINTENANCE"})
+
+
+@app.exception_handler(GTEGateUnavailable)
+async def gte_gate_unavailable(_: Request, __: GTEGateUnavailable) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": "GTE_GATE_UNAVAILABLE"})
+
+
 app.include_router(isolated_control_router)
 app.include_router(r12c13_identity_router)
 app.include_router(r12c13_requests_router)

@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from packages.context_builder.builder import SAFETY_TOOL_POLICY
+from packages.knowledge.maintenance import GTEGateUnavailable, GTEMaintenanceError
 from packages.knowledge.service import KnowledgeService
 from packages.memory.service import MemoryService
 from packages.persistence.models import (
@@ -484,6 +485,10 @@ async def generate_review_candidates(
                     event.input_text,
                     limit=5,
                 )
+            except GTEMaintenanceError:
+                return finish_failed("GTE_MAINTENANCE")
+            except GTEGateUnavailable:
+                return finish_failed("GTE_GATE_UNAVAILABLE")
             except ProviderUnavailableError:
                 return finish_failed("knowledge_retrieval_unavailable")
             except ProviderFailure:

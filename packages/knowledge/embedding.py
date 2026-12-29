@@ -8,6 +8,7 @@ import httpx
 
 from pydantic import SecretStr
 
+from packages.knowledge.maintenance import GTEGate, GTEGateUnavailable, GTEMaintenanceError
 from packages.persistence.config import DEFAULT_EMBEDDING_DIMENSION
 from packages.providers.base import (
     ProviderAuthenticationError,
@@ -45,6 +46,7 @@ class ExternalOpenAIEmbeddingProvider:
         transport: httpx.AsyncBaseTransport | None = None,
         client: httpx.AsyncClient | None = None,
         retry_base_delay: float = 0.1,
+        gate: GTEGate | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/") if base_url else None
         self.api_key = api_key.get_secret_value() if isinstance(api_key, SecretStr) else api_key
@@ -54,6 +56,7 @@ class ExternalOpenAIEmbeddingProvider:
         self.max_retries = max_retries
         self.transport = transport
         self.retry_base_delay = retry_base_delay
+        self.gate = gate
         self._client = client
         self._owns_client = client is None
 
@@ -83,6 +86,14 @@ class ExternalOpenAIEmbeddingProvider:
         return ProviderResponseError(f"Embedding provider returned HTTP {status_code}")
 
     async def _request(
+        self, method: str, path: str, *, allowed_statuses: set[int] | None = None, **kwargs
+    ) -> httpx.Response:
+        if self.gate is not None:
+            async with self.gate.request():
+                return await self._request_admitted(method, path, allowed_statuses=allowed_statuses, **kwargs)
+        return await self._request_admitted(method, path, allowed_statuses=allowed_statuses, **kwargs)
+
+    async def _request_admitted(
         self, method: str, path: str, *, allowed_statuses: set[int] | None = None, **kwargs
     ) -> httpx.Response:
         self._require_configuration()
@@ -116,6 +127,10 @@ class ExternalOpenAIEmbeddingProvider:
                 allowed_statuses={404},
                 headers={"Authorization": f"Bearer {self.api_key}"},
             )
+        except GTEMaintenanceError:
+            return ProviderHealth("unavailable", "GTE_MAINTENANCE")
+        except GTEGateUnavailable:
+            return ProviderHealth("unavailable", "GTE_GATE_UNAVAILABLE")
         except ProviderConfigurationError:
             return ProviderHealth("unavailable", "not configured")
         except ProviderAuthenticationError:
@@ -140,6 +155,10 @@ class ExternalOpenAIEmbeddingProvider:
 
         try:
             await self.aembed(["R12-C readiness probe"])
+        except GTEMaintenanceError:
+            return ProviderHealth("unavailable", "GTE_MAINTENANCE")
+        except GTEGateUnavailable:
+            return ProviderHealth("unavailable", "GTE_GATE_UNAVAILABLE")
         except ProviderConfigurationError:
             return ProviderHealth("unavailable", "not configured")
         except ProviderAuthenticationError:

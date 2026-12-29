@@ -21,6 +21,7 @@ from packages.channels.outbound import (
 from packages.persistence.config import settings
 from packages.persistence.models import AuthSession, User
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
+from packages.knowledge.maintenance import GTEGate
 from packages.knowledge.service import KnowledgeService
 from packages.operations import OperationsService, SafeOperationsRunner
 from packages.qq_login import HttpQQLoginBroker, QQLoginService, SafeQQLoginBroker
@@ -55,6 +56,7 @@ def create_database_engine(database_url: str | None = None):
 
 
 engine = create_database_engine()
+gate_engine = create_database_engine()
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
@@ -299,6 +301,7 @@ def create_knowledge_service(session: Session) -> KnowledgeService:
             connect_timeout=settings.embedding_connect_timeout,
             read_timeout=settings.embedding_read_timeout,
             max_retries=settings.embedding_max_retries,
+            gate=GTEGate(gate_engine) if settings.embedding_model == KnowledgeService.GTE_INSTRUCT_MODEL else None,
         ),
     )
 

@@ -16,6 +16,7 @@ from apps.control_api import dependencies
 from packages.auth import hash_auth_token
 from packages.chat.request_reservations import AuthenticatedPrincipal
 from packages.knowledge.service import KnowledgeNotFoundError, KnowledgeService
+from packages.knowledge.maintenance import GTEGateUnavailable, GTEMaintenanceError
 from packages.persistence.models import (
     AuthSession,
     KnowledgeChunk,
@@ -170,6 +171,10 @@ def _document_read(session: Session, document: KnowledgeDocument) -> CollectionD
 
 def _provider_http_error(session: Session, error: ProviderError) -> HTTPException:
     session.rollback()
+    if isinstance(error, GTEMaintenanceError):
+        return HTTPException(status_code=503, detail="GTE_MAINTENANCE")
+    if isinstance(error, GTEGateUnavailable):
+        return HTTPException(status_code=503, detail="GTE_GATE_UNAVAILABLE")
     if isinstance(error, ProviderResponseError):
         return HTTPException(status_code=502, detail="Embedding provider response is invalid")
     return HTTPException(status_code=503, detail="Embedding provider is unavailable")

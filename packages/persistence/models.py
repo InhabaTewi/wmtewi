@@ -14,6 +14,21 @@ class Base(DeclarativeBase):
     pass
 
 
+class GTEMaintenanceGate(Base):
+    __tablename__ = "gte_maintenance_gate"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_gte_maintenance_singleton"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False)
+
+
+class GTEMaintenanceRequest(Base):
+    __tablename__ = "gte_maintenance_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class TimestampedModel:
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
