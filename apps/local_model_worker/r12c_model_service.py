@@ -30,6 +30,7 @@ class ModelServiceConfig(BaseModel):
     port: int = Field(ge=1024, le=65535)
     startup_timeout_seconds: float = Field(default=180, gt=0, le=600)
     max_restarts: int = Field(default=2, ge=0, le=10)
+    router_child: bool = False
 
     @field_validator("executable", "model", "api_key_file", "identity_directory")
     @classmethod
@@ -101,6 +102,9 @@ class ModelServiceManager:
                     "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
                     "--verbose",
                 ],
+                stdin=subprocess.PIPE if self.config.router_child else None,
+                env=({**os.environ, "LLAMA_SERVER_ROUTER_PORT": "0", "LLAMA_SERVER_CHILD_MODE": "normal"}
+                     if self.config.router_child else None),
                 cwd=self.config.executable.parent, stdout=self._log, stderr=subprocess.STDOUT,
                 creationflags=flags,
             )
@@ -128,6 +132,37 @@ class ModelServiceManager:
             base_url=f"http://127.0.0.1:{self.config.port}",
             headers={"Authorization": f"Bearer {key}"}, timeout=5, trust_env=False,
         )
+
+    @property
+    def pid(self) -> int | None:
+        process = self._process
+        return process.pid if process is not None and process.poll() is None else None
+
+    def complete(self, text: str) -> str:
+        if self.pid is None or self.pid != self._verified_pid:
+            raise ModelServiceError("MODEL_NOT_READY")
+        with self._client() as client:
+            response = client.post("/v1/chat/completions", json={
+                "model": self.config.alias, "messages": [{"role": "user", "content": text}],
+                "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
+                "max_tokens": 128,
+            }, timeout=90)
+            content = response.raise_for_status().json()["choices"][0]["message"]["content"]
+            if not isinstance(content, str) or not content.strip():
+                raise ModelServiceError("MODEL_EMPTY_RESPONSE")
+            return content
+
+    def wait_idle(self, timeout: float = 30) -> None:
+        deadline = time.monotonic() + timeout
+        with self._client() as client:
+            while time.monotonic() < deadline:
+                slots = client.get("/slots").raise_for_status().json()
+                if isinstance(slots, list) and slots and all(
+                    slot.get("is_processing") is False for slot in slots
+                ):
+                    return
+                time.sleep(0.2)
+        raise ModelServiceError("MODEL_DRAIN_UNCONFIRMED")
 
     def is_ready(self) -> bool:
         process = self._process
@@ -173,7 +208,7 @@ class ModelServiceManager:
                         raise ModelServiceError("MODEL_LOG_MISSING")
                     self._log.flush()
                     log_text = Path(self._log.name).read_text(encoding="utf-8", errors="replace")
-                    if not re.search(r"offloaded [1-9]\d*/\d+ layers to GPU", log_text, re.I):
+                    if not re.search(r"offloaded [1-9]\d*/\d+ layers to GPU", log_text, re.IGNORECASE):
                         time.sleep(0.5)
                         continue
                     response = client.post(
@@ -238,13 +273,22 @@ class ModelServiceManager:
             self._log = None
         self._release_lock()
 
-    @staticmethod
-    def _stop_process(process: subprocess.Popen, timeout: float) -> None:
-        process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
+    def _stop_process(self, process: subprocess.Popen, timeout: float) -> None:
+        if self.config.router_child:
+            # llama.cpp b11146 acknowledges its router's exit command over private stdin.
+            if process.stdin is None:
+                raise ModelServiceError("MODEL_CONTROL_PIPE_MISSING")
+            if not process.stdin.closed:
+                process.stdin.write(b"cmd_router_to_child:exit\n")
+                process.stdin.close()
+        else:
+            process.send_signal(signal.CTRL_BREAK_EVENT if os.name == "nt" else signal.SIGINT)
         try:
-            process.wait(timeout=timeout)
+            code = process.wait(timeout=timeout)
         except subprocess.TimeoutExpired as exc:
             raise ModelServiceError("MODEL_GRACEFUL_STOP_TIMEOUT") from exc
+        if self.config.router_child and code != 0:
+            raise ModelServiceError("MODEL_CHILD_EXIT_FAILED")
 
     def _release_lock(self) -> None:
         if self._lock_held:

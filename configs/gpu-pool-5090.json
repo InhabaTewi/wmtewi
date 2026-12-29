@@ -1,0 +1,56 @@
+[
+  {
+    "model_id": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+    "model_type": "embedding",
+    "model_instance_id": "gte-test",
+    "provider": "gte-manager",
+    "weights": "D:\\AIGC\\models\\R12-C-10-gte-Qwen2-1.5B-instruct-a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
+    "launch": {"template": "gpu-manager-admin-gte.example.json"},
+    "port": 25111,
+    "budget_mib": 8192,
+    "priority": 30
+  },
+  {
+    "model_id": "Qwen/Qwen3.5-9B",
+    "model_type": "llm",
+    "model_instance_id": "qwen-test",
+    "provider": "llama.cpp",
+    "weights": "D:\\AIGC\\models\\Qwen3.5-9B\\gguf\\c202236235762e1c871ad0ccb60c8ee5ba337b9a\\Qwen3.5-9B-F16.gguf",
+    "launch": {
+      "executable": "D:\\AIGC\\runtimes\\llama.cpp\\b11146\\llama-server.exe",
+      "model_sha256": "88fbfd78c7e5e74b01ad7868e93f7779feff3101b02dabc5e33e23a7fa2b78ff",
+      "alias": "r13-qwen35-9b"
+    },
+    "port": 25112,
+    "budget_mib": 20480,
+    "priority": 50
+  },
+  {
+    "model_id": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+    "model_type": "tts",
+    "model_instance_id": "tts-test",
+    "provider": "qwen3-tts",
+    "weights": "Z:\\vscproject\\tts\\models\\Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+    "launch": {
+      "python": "C:\\Program Files\\WMTEWI\\Python312\\python.exe",
+      "site_packages": "Z:\\vscproject\\tts\\.venv\\Lib\\site-packages",
+      "voice_index": "Z:\\vscproject\\tts\\Qwen3-TTS-JP\\generated_results\\voice_design\\index.json",
+      "voice_history_id": "c031105ad0134a47a718d55bfdb0a4e1",
+      "voice_sha256": "23d73da7cd643733197b02aa6338b12c1d8a095cc55a3529aa86520eb4c9441d"
+    },
+    "budget_mib": 10240,
+    "priority": 40
+  },
+  {
+    "model_id": "LumineResearch/Lumine2",
+    "model_type": "vision",
+    "model_instance_id": "lumine2-test",
+    "provider": "sash",
+    "weights": "D:\\AIGC\\wmtewi-lumine2-04d\\model",
+    "launch": {"python": "D:\\AIGC\\wmtewi-lumine2-04d\\venv\\Scripts\\python.exe", "module": "sash.server", "host": "127.0.0.1", "health": "/health", "inference": "/v1/chat/completions"},
+    "port": 25114,
+    "budget_mib": 22528,
+    "priority": 10,
+    "disabled_reason": "VISION_STARTUP_PEAK_NOT_VERIFIED"
+  }
+]

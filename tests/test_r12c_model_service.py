@@ -1,11 +1,16 @@
 import hashlib
+import io
 import subprocess
 
 import httpx
 import pytest
 
 from apps.local_model_worker import r12c_model_service as module
-from apps.local_model_worker.r12c_model_service import ModelServiceConfig, ModelServiceError, ModelServiceManager
+from apps.local_model_worker.r12c_model_service import (
+    ModelServiceConfig,
+    ModelServiceError,
+    ModelServiceManager,
+)
 
 
 class FakeProcess:
@@ -85,6 +90,27 @@ def test_model_requires_gpu_probe_and_becomes_unready_when_api_fails(setup_manag
         assert not manager.is_ready()
     finally:
         manager.stop()
+
+
+def test_router_child_uses_private_stop_command_and_rejects_unverified_requests(setup_manager):
+    manager, processes, _ = setup_manager
+    manager.config.router_child = True
+    manager.start()
+    child = processes[0]
+    with pytest.raises(ModelServiceError, match="MODEL_NOT_READY"):
+        manager.complete("test")
+    manager.verify_loaded()
+    assert manager.complete("test") == "OK"
+
+    class ControlPipe(io.BytesIO):
+        def close(self):
+            assert self.getvalue() == b"cmd_router_to_child:exit\n"
+            child.returncode = 0
+            super().close()
+
+    child.stdin = ControlPipe()
+    manager.stop()
+    assert not child.signals and child.stdin.closed and manager.pid is None
 
 
 def test_model_restart_is_bounded_and_stop_targets_owned_process(setup_manager):

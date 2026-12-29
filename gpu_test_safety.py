@@ -18,6 +18,8 @@ import pytest
 
 _SAFE_MODULES = {
     "test_gpu_manager.py": "mocked",
+    "test_gpu_pool.py": "mocked",
+    "test_gpu_tts_provider.py": "mocked",
     "test_gpu_gte_adapter.py": "mocked",
     "test_gpu_manager_pipe_process.py": "mocked",
     "test_gpu_supervisor_control_process.py": "mocked",
