@@ -1,7 +1,7 @@
 # WMTEWI R13-03 第十节 — 最终交付总结（11 项）
 
 - 分支：`fix/wmtewi-r13-03-runtime-stability`（基于 `feature/wmtewi-r13-03-integration` @ `471d89e`）
-- 本轮提交 SHA：`<pending>`（提交后回填）
+- 本轮提交 SHA：`ed8f28088b41d61d1b1b18aa878867a9934adebb`（已推送）
 - 原则：全程真实执行，无 Mock/拼接/伪造验收。
 
 ## 1. 代码修改清单
@@ -55,7 +55,7 @@ A 项不得整体认定 PASS；修订后真实验收见 `WMTEWI-R13-03-ACCEPTANC
 ## 10. GitHub 分支 + SHA
 
 - 分支：`fix/wmtewi-r13-03-runtime-stability`（不合并 main）。
-- 本轮提交 SHA：`<pending>`。
+- 本轮提交 SHA：`ed8f28088b41d61d1b1b18aa878867a9934adebb`。
 
 ## 11. Aliyun 配合事项
 

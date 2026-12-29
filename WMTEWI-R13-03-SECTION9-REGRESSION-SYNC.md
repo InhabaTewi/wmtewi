@@ -37,5 +37,5 @@ Playwright 说明：`e2e/` 11 个 spec 覆盖 chat-runtime / dialogue-lab / qq-l
 ## 五、GitHub 同步
 
 - 提交：`fix/wmtewi-r13-03-runtime-stability`（不合并 main，不覆盖云就绪修复分支）。
-- 提交 SHA：见 `git log`（本轮提交）。
+- 提交 SHA：`ed8f28088b41d61d1b1b18aa878867a9934adebb`（已推送，本地与 `origin/fix/wmtewi-r13-03-runtime-stability` 一致）。
 - 已排除：`*.wav`、`_r13_*` 脚本、`_inspect_*.py`。
