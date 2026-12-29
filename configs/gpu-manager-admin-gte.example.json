@@ -1,0 +1,21 @@
+{
+  "supervisor_python_executable": "C:\\Program Files\\WMTEWI\\GPUManager\\runtime\\manager-venv\\Scripts\\python.exe",
+  "service_python_executable": "C:\\Program Files\\WMTEWI\\GPUManager\\runtime\\gte-venv\\Scripts\\python.exe",
+  "project_root": "C:\\Program Files\\WMTEWI\\GPUManager\\app",
+  "model_directory": "D:\\AIGC\\models\\R12-C-10-gte-Qwen2-1.5B-instruct-a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
+  "api_key_file": "C:\\ProgramData\\WMTEWI\\GPUManager\\gte-identity\\embedding-api.key",
+  "identity_directory": "C:\\ProgramData\\WMTEWI\\GPUManager\\gte-identity",
+  "dependency_paths": [],
+  "port": 25111,
+  "startup_timeout_seconds": 240,
+  "poll_interval_seconds": 2,
+  "health_interval_seconds": 30,
+  "restart_delay_seconds": 5,
+  "max_restarts": 0,
+  "drain_timeout_seconds": 30,
+  "start_in_maintenance": true,
+  "probe_key_file": "C:\\ProgramData\\WMTEWI\\GPUManager\\gte-identity\\embedding-probe.key",
+  "allow_real_managed": true,
+  "worker_id": "gpu-manager-admin-REPLACE",
+  "claim_admission_file": "C:\\ProgramData\\WMTEWI\\GPUManager\\gte-identity\\worker-claim-admission.json"
+}

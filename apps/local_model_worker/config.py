@@ -19,6 +19,7 @@ class WorkerConfig(BaseModel):
     r12c_exact_only: bool = False
     r12c_worker_token_file: Path | None = None
     r12c_bootstrap_token_file: Path | None = None
+    r12c_claim_admission_file: Path | None = None
     local_inference_base_url: str = "http://127.0.0.1:18081/v1"
     local_inference_api_key_file: Path | None = None
     local_model_alias: str = "inaba-local-qwen"
@@ -73,6 +74,8 @@ class WorkerConfig(BaseModel):
     def validate_r12c_identity(self) -> "WorkerConfig":
         if self.r12c_exact_only and self.auth_mode != "r12c":
             raise ValueError("R12C_EXACT_ONLY_REQUIRES_R12C_IDENTITY")
+        if self.r12c_exact_only and self.r12c_claim_admission_file is None:
+            raise ValueError("R12C_EXACT_ONLY_CLAIM_ADMISSION_PATH_REQUIRED")
         if self.auth_mode == "r12c":
             allowed_url = (
                 "http://127.0.0.1:25095" if self.r12c_isolated_claim_tunnel else "http://127.0.0.1:25094"
@@ -127,6 +130,7 @@ def load_config(path: Path) -> WorkerConfig:
         raw["local_inference_base_url"] = local_inference_url
     config = WorkerConfig.model_validate(raw)
     for field in ("worker_token_file", "r12c_worker_token_file", "r12c_bootstrap_token_file",
+                  "r12c_claim_admission_file",
                   "local_inference_api_key_file", "artifact_root", "log_root"):
         value = getattr(config, field)
         if value is not None and not value.is_absolute():
@@ -177,6 +181,93 @@ def r12c_registration_marker(worker_path: Path) -> Path:
     return worker_path.with_name(worker_path.name + ".registration-pending")
 
 
+def _windows_acl_check(command: str, env_key: str, path: Path, error: str) -> subprocess.CompletedProcess:
+    for attempt in range(2):
+        try:
+            return subprocess.run(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
+                env={**os.environ, env_key: str(path)},
+                capture_output=True,
+                timeout=10,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as exc:
+            if attempt == 1:
+                raise ValueError(error) from exc
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(error) from exc
+    raise AssertionError("ACL_CHECK_RETRY_EXHAUSTED")
+
+
+def require_machine_protected_file(path: Path, authorized_sid: str, *, error_prefix: str = "R12C_MACHINE") -> None:
+    if os.name != "nt" or not path.is_file() or path.is_symlink():
+        raise ValueError(f"{error_prefix}_PROTECTED_FILE_REQUIRED")
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ValueError(f"{error_prefix}_PROTECTED_FILE_REQUIRED")
+    system_root_value = os.environ.get("SystemRoot")
+    if not system_root_value:
+        raise ValueError(f"{error_prefix}_SYSTEM_ROOT_UNAVAILABLE")
+    system_root = Path(system_root_value)
+    if not system_root.is_absolute() or not system_root.is_dir():
+        raise ValueError(f"{error_prefix}_SYSTEM_ROOT_INVALID")
+    system32 = system_root / "System32"
+    if not system32.is_dir():
+        raise ValueError(f"{error_prefix}_SUBPROCESS_CWD_UNAVAILABLE")
+    powershell = system32 / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    if not powershell.is_file():
+        raise ValueError(f"{error_prefix}_POWERSHELL_UNAVAILABLE")
+    system32 = system32.resolve()
+    powershell = powershell.resolve()
+    command = (
+        "$ErrorActionPreference='Stop';"
+        "$acl=Get-Acl -LiteralPath $env:WMTEWI_PROTECTED_FILE;"
+        "$rules=@($acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier]));"
+        "$admin='S-1-5-32-544';$system='S-1-5-18';$user=$env:WMTEWI_AUTHORIZED_SID;"
+        "$owner=$acl.GetOwner([Security.Principal.SecurityIdentifier]);"
+        "if(-not $acl.AreAccessRulesProtected -or $owner.Value -ne $admin -or $rules.Count -ne 3){exit 1};"
+        "foreach($rule in $rules){if($rule.AccessControlType -ne 'Allow' -or $rule.IsInherited){exit 1}};"
+        "$a=@($rules|Where-Object {$_.IdentityReference.Value -eq $admin});"
+        "$s=@($rules|Where-Object {$_.IdentityReference.Value -eq $system});"
+        "$u=@($rules|Where-Object {$_.IdentityReference.Value -eq $user});"
+        "if($a.Count -ne 1 -or $s.Count -ne 1 -or $u.Count -ne 1 -or "
+        "($a[0].FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) "
+        "-ne [Security.AccessControl.FileSystemRights]::FullControl -or "
+        "($s[0].FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) "
+        "-ne [Security.AccessControl.FileSystemRights]::FullControl -or "
+        "($u[0].FileSystemRights -band [Security.AccessControl.FileSystemRights]::ReadAndExecute) "
+        "-ne [Security.AccessControl.FileSystemRights]::ReadAndExecute -or "
+        "($u[0].FileSystemRights -band [Security.AccessControl.FileSystemRights]::Write) -ne 0){exit 1}"
+    )
+    env = os.environ.copy()
+    env["SystemRoot"] = str(system_root.resolve())
+    env["WMTEWI_PROTECTED_FILE"] = str(path)
+    env["WMTEWI_AUTHORIZED_SID"] = authorized_sid
+    env["PATH"] = os.pathsep.join(
+        value for value in (str(system32), str(powershell.parent), env.get("PATH", "")) if value
+    )
+    try:
+        result = subprocess.run(
+            [str(powershell), "-NoProfile", "-NonInteractive", "-Command", command],
+            capture_output=True, text=True, encoding="utf-8", errors="strict", timeout=10,
+            env=env, cwd=str(system32), check=False,
+        )
+    except FileNotFoundError as exc:
+        if not powershell.is_file():
+            raise ValueError(f"{error_prefix}_POWERSHELL_UNAVAILABLE") from exc
+        if not system32.is_dir():
+            raise ValueError(f"{error_prefix}_SUBPROCESS_CWD_UNAVAILABLE") from exc
+        raise ValueError(f"{error_prefix}_POWERSHELL_START_FAILED") from exc
+    except PermissionError as exc:
+        raise ValueError(f"{error_prefix}_POWERSHELL_ACCESS_DENIED") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError(f"{error_prefix}_POWERSHELL_TIMEOUT") from exc
+    except subprocess.SubprocessError as exc:
+        raise ValueError(f"{error_prefix}_POWERSHELL_START_FAILED") from exc
+    if result.returncode:
+        raise ValueError(f"{error_prefix}_PROTECTED_FILE_ACL_INVALID")
+
+
 def _require_private_file(path: Path) -> None:
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
@@ -194,16 +285,8 @@ def _require_private_file(path: Path) -> None:
             "($rules[0].FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) "
             "-ne [Security.AccessControl.FileSystemRights]::FullControl){exit 1}"
         )
-        try:
-            result = subprocess.run(
-                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
-                env={**os.environ, "R12C_ACL_FILE": str(path.absolute())},
-                capture_output=True,
-                timeout=10,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError("R12C_PRIVATE_FILE_CHECK_FAILED") from exc
+        result = _windows_acl_check(command, "R12C_ACL_FILE", path.absolute(),
+                                    "R12C_PRIVATE_FILE_CHECK_FAILED")
         if result.returncode:
             raise ValueError("R12C_PRIVATE_FILE_ACL_INVALID")
     elif info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
@@ -230,16 +313,8 @@ def _require_private_directory(path: Path) -> None:
             "($rules[0].InheritanceFlags -band [Security.AccessControl.InheritanceFlags]::ContainerInherit) "
             "-eq 0){exit 1}"
         )
-        try:
-            result = subprocess.run(
-                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
-                env={**os.environ, "R12C_ACL_DIRECTORY": str(path.resolve())},
-                capture_output=True,
-                timeout=10,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError) as exc:
-            raise ValueError("R12C_PRIVATE_DIRECTORY_CHECK_FAILED") from exc
+        result = _windows_acl_check(command, "R12C_ACL_DIRECTORY", path.resolve(),
+                                    "R12C_PRIVATE_DIRECTORY_CHECK_FAILED")
         if result.returncode:
             raise ValueError("R12C_PRIVATE_DIRECTORY_ACL_INVALID")
     else:

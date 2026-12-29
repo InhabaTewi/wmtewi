@@ -3,23 +3,35 @@
 import argparse
 import hashlib
 import hmac
+import json
 import logging
 import math
 import os
 import socket
+import stat
 import subprocess
+import sys
 import threading
+import time
+import uuid
+from collections import deque
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from apps.local_model_worker.config import _require_private_directory, _require_private_file
-from scripts.windows_worker_heartbeat import SingleInstanceLock
+from apps.local_model_worker.private_file import PrivateSingleInstanceLock, open_private
+
+if TYPE_CHECKING:
+    import uvicorn
 
 MODEL_ID = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
 DIMENSION = 1536
+MAINTENANCE_FILE = "r12c21-embedding-maintenance.stop"
+INFERENCE_FAILURE_WINDOW_SECONDS = 120.0
 ASSET_HASHES = {
     "config.json": "6be8440493f63c39e989842d4747127a71b1d680839af44dc105245e06a333d1",
     "modeling_qwen.py": "99ba535c53fb52c61067ddbc7f70e0b877ec3a2aa53bd89a559432a3efc7f0a7",
@@ -36,6 +48,14 @@ ASSET_HASHES = {
 }
 
 
+def asset_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 class EmbeddingRequest(BaseModel):
     model: str
     input: str | list[str]
@@ -46,9 +66,217 @@ class EmbeddingProvider(Protocol):
     def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
+class ShutdownServer(Protocol):
+    should_exit: bool
+
+
+def _register_managed_service(identity_directory: Path, model_instance_id: str) -> None:
+    supervisor_instance_id = os.environ.get("R12C_MANAGER_SUPERVISOR_INSTANCE_ID")
+    generation = os.environ.get("R12C_MANAGER_GENERATION")
+    if supervisor_instance_id is None and generation is None:
+        return
+    for value in (model_instance_id, supervisor_instance_id, generation):
+        try:
+            if not isinstance(value, str) or uuid.UUID(value).hex != value:
+                raise ValueError("EMBEDDING_SERVICE_REGISTRATION_INVALID")
+        except (ValueError, AttributeError) as exc:
+            raise ValueError("EMBEDDING_SERVICE_REGISTRATION_INVALID") from exc
+    from apps.local_model_worker.gpu_gte_adapter import windows_process_identity
+    from apps.local_model_worker.gpu_supervisor_control import SupervisorClient, SupervisorIdentity
+
+    raw_identity = os.environ.get("R12C_MANAGER_SUPERVISOR_IDENTITY")
+    if raw_identity is None:
+        raise ValueError("EMBEDDING_SERVICE_SUPERVISOR_IDENTITY_MISSING")
+    try:
+        supervisor = SupervisorIdentity(**json.loads(raw_identity))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("EMBEDDING_SERVICE_SUPERVISOR_IDENTITY_INVALID") from exc
+    if supervisor.instance_id != supervisor_instance_id or supervisor.generation != generation:
+        raise ValueError("EMBEDDING_SERVICE_SUPERVISOR_IDENTITY_MISMATCH")
+
+    _require_private_directory(identity_directory)
+    pid = os.getpid()
+    image, created = windows_process_identity(pid)
+    path = identity_directory / f"r12c21-embedding-service-{model_instance_id}.json"
+    record = {"model_instance_id": model_instance_id, "supervisor_instance_id": supervisor_instance_id,
+              "generation": generation, "pid": pid, "image": image, "created": created,
+              "launcher_pid": pid, "registered_utc": datetime.now(UTC).isoformat()}
+    temporary = identity_directory / f".svc-{uuid.uuid4().hex}.tmp"
+    created_temporary = False
+    try:
+        with open_private(temporary, "x", encoding="utf-8") as stream:
+            created_temporary = True
+            stream.write(json.dumps(record, ensure_ascii=True, separators=(",", ":")) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        _require_private_file(temporary)
+        os.link(temporary, path)
+    finally:
+        if created_temporary:
+            temporary.unlink()
+    _require_private_file(path)
+    client = SupervisorClient(supervisor)
+    deadline = time.monotonic() + 30
+    while True:
+        response = client.request("REGISTER_SERVICE", registration=record)
+        if response.get("ok") is True:
+            break
+        if response.get("error") != "REGISTRATION_PENDING" or time.monotonic() >= deadline:
+            raise RuntimeError("EMBEDDING_SERVICE_REGISTRATION_UNCONFIRMED:" + str(response.get("error")))
+        time.sleep(0.05)
+
+
+class StartupProgress:
+    def __init__(self, identity_directory: Path | None = None, instance_id: str | None = None,
+                 stop_requested: threading.Event | None = None) -> None:
+        self.instance_id = instance_id
+        self.stop_requested = stop_requested
+        self._lock = threading.Lock()
+        self.path = (identity_directory / f"r12c21-embedding-startup-{instance_id}.jsonl"
+                     if identity_directory is not None and instance_id is not None else None)
+        self.started = time.monotonic()
+        self.last_completed = "NONE"
+        if self.path is not None:
+            with open_private(self.path, "x", encoding="utf-8"):
+                pass
+
+    def emit(self, event: str, **resources: int) -> None:
+        with self._lock:
+            if event.endswith(("_DONE", "_READY")):
+                self.last_completed = event
+            record = {
+                "event": event, "time_utc": datetime.now(UTC).isoformat(), "pid": os.getpid(),
+                "instance_id": self.instance_id, "elapsed_ms": round((time.monotonic() - self.started) * 1000),
+                "last_completed": self.last_completed, **resources,
+            }
+            text = json.dumps(record, ensure_ascii=True)
+            print(text, flush=True)
+            if self.path is not None:
+                with open_private(self.path, "a", encoding="utf-8") as output:
+                    output.write(text + "\n")
+        if event.endswith("_START") and self.stop_requested is not None and self.stop_requested.is_set():
+            raise RuntimeError("EMBEDDING_STOP_REQUESTED_DURING_STARTUP")
+
+
+def _startup_logging_server(config: "uvicorn.Config", progress: StartupProgress,
+                            lifecycle: "EmbeddingLifecycle | None" = None) -> "uvicorn.Server":
+    import uvicorn
+
+    class StartupLoggingServer(uvicorn.Server):
+        async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+            await super().startup(sockets=sockets)
+            if self.started:
+                if lifecycle is not None:
+                    lifecycle.http_ready()
+                progress.emit("HTTP_BIND_READY")
+
+    return StartupLoggingServer(config)
+
+
+class EmbeddingLifecycle:
+    def __init__(self, maintenance_file: Path | None = None, *, warmup_required: bool = False) -> None:
+        self.maintenance_file = maintenance_file
+        self._condition = threading.Condition()
+        self._active = 0
+        self._supervisor_lost = False
+        self.stop_requested = threading.Event()
+        self._model_ready = False
+        self._http_ready = False
+        self._warmup_required = warmup_required
+        self._last_inference = "UNKNOWN"
+        self._failures: deque[float] = deque(maxlen=3)
+
+    def _maintenance_marker(self) -> bool:
+        if self.maintenance_file is None:
+            return False
+        try:
+            info = self.maintenance_file.lstat()
+        except FileNotFoundError:
+            return False
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError("EMBEDDING_MAINTENANCE_MARKER_INVALID")
+        return True
+
+    def _maintenance(self) -> bool:
+        marker_present = self._maintenance_marker()
+        return self._supervisor_lost or self._warmup_required or marker_present
+
+    def maintenance_marker_present(self) -> bool:
+        with self._condition:
+            return self._maintenance_marker()
+
+    def status(self) -> dict[str, bool | int | str]:
+        with self._condition:
+            maintenance = self._maintenance()
+            while self._failures and time.monotonic() - self._failures[0] > INFERENCE_FAILURE_WINDOW_SECONDS:
+                self._failures.popleft()
+            if self._supervisor_lost:
+                state = "DRAINING" if self._active else "STOPPING"
+            elif maintenance:
+                state = "DRAINING" if self._active else "MAINTENANCE"
+            else:
+                state = "HTTP_READY" if self._http_ready else "STARTING"
+            return {"maintenance": maintenance, "active_requests": self._active, "state": state,
+                    "model_ready": self._model_ready, "last_inference": self._last_inference,
+                    "recent_inference_failures": len(self._failures), "warmup_pending": self._warmup_required}
+
+    def model_ready(self) -> None:
+        with self._condition:
+            self._model_ready = True
+
+    def http_ready(self) -> None:
+        with self._condition:
+            self._http_ready = True
+
+    def begin(self) -> bool:
+        with self._condition:
+            if self._maintenance():
+                return False
+            self._active += 1
+            return True
+
+    def begin_probe(self) -> bool:
+        with self._condition:
+            if (self._supervisor_lost or not self._warmup_required or self._active != 0
+                    or not self._maintenance_marker()):
+                return False
+            self._active += 1
+            return True
+
+    def complete_warmup(self) -> bool:
+        with self._condition:
+            if (self._supervisor_lost or not self._warmup_required or self._active != 0
+                    or self._last_inference != "PASS" or not self._maintenance_marker()):
+                return False
+            self._warmup_required = False
+            return True
+
+    def finish(self, success: bool | None = None) -> None:
+        with self._condition:
+            if success is not None:
+                self._last_inference = "PASS" if success else "FAIL"
+                if success:
+                    self._failures.clear()
+                else:
+                    self._failures.append(time.monotonic())
+            self._active -= 1
+            self._condition.notify_all()
+
+    def supervisor_lost(self) -> None:
+        with self._condition:
+            self._supervisor_lost = True
+            self.stop_requested.set()
+            self._condition.notify_all()
+
+    def wait_drained(self, timeout: float) -> bool:
+        with self._condition:
+            return self._condition.wait_for(lambda: self._active == 0, timeout=timeout)
+
+
 class EmbeddingEngine:
-    def __init__(self, model_directory: Path) -> None:
+    def __init__(self, model_directory: Path, progress: StartupProgress | None = None) -> None:
         self.model_directory = model_directory
+        self.progress = progress or StartupProgress()
         self._lock = threading.Lock()
         self._model = None
         self._tokenizer = None
@@ -57,20 +285,21 @@ class EmbeddingEngine:
     def load(self) -> None:
         if self._model is not None:
             raise RuntimeError("EMBEDDING_ALREADY_LOADED")
+        self.progress.emit("ASSET_VERIFY_START")
         for name, expected in ASSET_HASHES.items():
             path = self.model_directory / name
-            digest = hashlib.sha256()
-            with path.open("rb") as source:
-                for block in iter(lambda: source.read(1024 * 1024), b""):
-                    digest.update(block)
-            if digest.hexdigest() != expected:
+            if asset_sha256(path) != expected:
                 raise RuntimeError(f"EMBEDDING_ASSET_HASH_MISMATCH:{name}")
+        self.progress.emit("ASSET_VERIFY_DONE")
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["TRANSFORMERS_OFFLINE"] = "1"
         os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"] = "1"
+        self.progress.emit("TORCH_IMPORT_START")
         import torch
         from transformers import AutoModel, AutoTokenizer
+        self.progress.emit("TORCH_IMPORT_DONE")
 
+        self.progress.emit("GPU_CHECK_START")
         free = int(subprocess.check_output(
             ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
             text=True, timeout=10,
@@ -78,22 +307,37 @@ class EmbeddingEngine:
         if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported() or free < 8192:
             raise RuntimeError("EMBEDDING_GPU_UNAVAILABLE_OR_LOW_MEMORY")
         torch.cuda.set_per_process_memory_fraction(0.20, 0)
+        self.progress.emit("GPU_CHECK_DONE", gpu_free_mib=free)
+        self.progress.emit("TOKENIZER_LOAD_START")
         tokenizer = AutoTokenizer.from_pretrained(self.model_directory, trust_remote_code=True, local_files_only=True)
+        self.progress.emit("TOKENIZER_LOAD_DONE")
+        self.progress.emit("MODEL_LOAD_START")
         model = AutoModel.from_pretrained(
             self.model_directory, trust_remote_code=True, local_files_only=True,
             torch_dtype=torch.bfloat16, attn_implementation="eager",
-        ).to("cuda").eval()
+        )
+        self.progress.emit("MODEL_LOAD_DONE")
+        self.progress.emit("CUDA_TRANSFER_START")
+        model = model.to("cuda").eval()
+        self.progress.emit("CUDA_TRANSFER_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
+                           cuda_reserved_bytes=torch.cuda.memory_reserved())
         self._torch, self._tokenizer, self._model = torch, tokenizer, model
+        self.progress.emit("EMBEDDING_PROBE_START")
         probe = self.embed(["ready probe"])[0]
+        if len(probe) != DIMENSION or not all(math.isfinite(value) for value in probe):
+            raise RuntimeError("EMBEDDING_GPU_PROBE_FAILED")
+        self.progress.emit("EMBEDDING_PROBE_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
+                           cuda_reserved_bytes=torch.cuda.memory_reserved())
+        self.progress.emit("GPU_PID_VERIFY_START")
         gpu_processes = subprocess.check_output(
             ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader,nounits"],
             text=True, timeout=10,
         ).splitlines()
         if (
             next(model.parameters()).device.type != "cuda" or str(os.getpid()) not in [pid.strip() for pid in gpu_processes]
-            or len(probe) != DIMENSION or not all(math.isfinite(value) for value in probe)
         ):
             raise RuntimeError("EMBEDDING_GPU_PROBE_FAILED")
+        self.progress.emit("GPU_PID_VERIFY_DONE")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if self._model is None or self._tokenizer is None or self._torch is None:
@@ -102,7 +346,8 @@ class EmbeddingEngine:
         with self._lock, torch.inference_mode():
             inputs = self._tokenizer(texts, max_length=512, padding=True, truncation=True, return_tensors="pt")
             inputs = {key: value.to("cuda") for key, value in inputs.items()}
-            hidden = self._model(**inputs).last_hidden_state
+            # Full-sequence embeddings never reuse the decoder's generation cache.
+            hidden = self._model(**inputs, use_cache=False).last_hidden_state
             mask = inputs["attention_mask"]
             if bool((mask[:, -1].sum() == mask.shape[0]).item()):
                 pooled = hidden[:, -1]
@@ -112,12 +357,18 @@ class EmbeddingEngine:
             return torch.nn.functional.normalize(pooled.float(), p=2, dim=1).cpu().tolist()
 
 
-def create_app(engine: EmbeddingProvider, api_key: str) -> FastAPI:
+def create_app(
+    engine: EmbeddingProvider, api_key: str, lifecycle: EmbeddingLifecycle | None = None,
+    instance_id: str | None = None, probe_key: str | None = None,
+) -> FastAPI:
     if len(api_key) < 32:
         raise ValueError("An embedding API key of at least 32 characters is required")
+    if probe_key is not None and (len(probe_key) < 32 or hmac.compare_digest(probe_key, api_key)):
+        raise ValueError("A distinct embedding probe key of at least 32 characters is required")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    lifecycle = lifecycle or EmbeddingLifecycle()
 
-    def authorize(authorization: str | None = Header(default=None)) -> None:
+    async def authorize(authorization: str | None = Header(default=None)) -> None:
         prefix = "Bearer "
         if authorization is None or not authorization.startswith(prefix) or not hmac.compare_digest(
             authorization[len(prefix):], api_key
@@ -125,8 +376,35 @@ def create_app(engine: EmbeddingProvider, api_key: str) -> FastAPI:
             raise HTTPException(status_code=401, detail="Unauthorized")
 
     @app.get("/v1/models", dependencies=[Depends(authorize)])
-    def models() -> dict:
+    async def models() -> dict:
         return {"object": "list", "data": [{"id": MODEL_ID, "object": "model"}]}
+
+    @app.get("/v1/status", dependencies=[Depends(authorize)])
+    async def status() -> dict[str, bool | int | str | None]:
+        try:
+            return {**lifecycle.status(), "instance_id": instance_id}
+        except (OSError, ValueError) as exc:
+            logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+            raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+
+    def run_embedding(texts: list[str]) -> list[list[float]]:
+        success = False
+        try:
+            try:
+                vectors = engine.embed(texts)
+            except RuntimeError as exc:
+                logging.error("Embedding inference failed: %s", type(exc).__name__)
+                raise HTTPException(status_code=503, detail="Embedding inference unavailable") from exc
+            if len(vectors) != len(texts) or any(
+                len(vector) != DIMENSION or any(not math.isfinite(value) for value in vector)
+                for vector in vectors
+            ):
+                logging.error("Embedding inference returned invalid vectors")
+                raise HTTPException(status_code=503, detail="Embedding inference unavailable")
+            success = True
+            return vectors
+        finally:
+            lifecycle.finish(success)
 
     @app.post("/v1/embeddings", dependencies=[Depends(authorize)])
     def embeddings(request: EmbeddingRequest) -> dict:
@@ -138,22 +416,83 @@ def create_app(engine: EmbeddingProvider, api_key: str) -> FastAPI:
         ):
             raise HTTPException(status_code=400, detail="Invalid embedding request")
         try:
-            vectors = engine.embed(texts)
-        except RuntimeError as exc:
-            logging.error("Embedding inference failed: %s", type(exc).__name__)
-            raise HTTPException(status_code=503, detail="Embedding inference unavailable") from exc
-        if len(vectors) != len(texts) or any(
-            len(vector) != DIMENSION or any(not math.isfinite(value) for value in vector)
-            for vector in vectors
-        ):
-            logging.error("Embedding inference returned invalid vectors")
-            raise HTTPException(status_code=503, detail="Embedding inference unavailable")
+            admitted = lifecycle.begin()
+        except (OSError, ValueError) as exc:
+            logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+            raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+        if not admitted:
+            raise HTTPException(status_code=503, detail="Embedding service in maintenance")
+        vectors = run_embedding(texts)
         return {
             "object": "list", "model": MODEL_ID,
             "data": [{"object": "embedding", "index": index, "embedding": vector} for index, vector in enumerate(vectors)],
         }
 
+    if probe_key is not None:
+        def authorize_probe(authorization: str | None) -> None:
+            prefix = "Bearer "
+            if (authorization is None or not authorization.startswith(prefix)
+                    or not hmac.compare_digest(authorization[len(prefix):], probe_key)):
+                raise HTTPException(status_code=401, detail="Unauthorized")
+
+        @app.post("/internal/embedding-probe")
+        def embedding_probe(authorization: str | None = Header(default=None)) -> dict[str, str | int]:
+            authorize_probe(authorization)
+            try:
+                admitted = lifecycle.begin_probe()
+            except (OSError, ValueError) as exc:
+                logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+                raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+            if not admitted:
+                raise HTTPException(status_code=409, detail="Embedding probe requires idle maintenance")
+            run_embedding(["synthetic readiness probe"])
+            return {"status": "PASS", "model": MODEL_ID, "dimensions": DIMENSION}
+
+        @app.post("/internal/embedding-warmup-complete")
+        def complete_warmup(authorization: str | None = Header(default=None)) -> dict[str, str]:
+            authorize_probe(authorization)
+            try:
+                completed = lifecycle.complete_warmup()
+            except (OSError, ValueError) as exc:
+                logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+                raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+            if not completed:
+                raise HTTPException(status_code=409, detail="Embedding warmup not verified")
+            return {"status": "PASS"}
+
     return app
+
+
+def watch_supervisor(lifecycle: EmbeddingLifecycle, timeout: float, server_ready: threading.Event,
+                     servers: list[ShutdownServer], progress: StartupProgress | None = None) -> None:
+    def record(event: str) -> None:
+        if progress is not None:
+            try:
+                progress.emit(event)
+            except OSError as exc:
+                logging.error("Embedding shutdown event could not be recorded: %s", type(exc).__name__)
+
+    while True:
+        try:
+            command = sys.stdin.buffer.read(1)
+        except OSError as exc:
+            logging.error("Embedding supervisor pipe failed: %s", type(exc).__name__)
+            break
+        if command in (b"", b"S"):
+            break
+    lifecycle.supervisor_lost()
+    record("CHILD_STOP_REQUESTED")
+    logging.info("Embedding supervisor requested shutdown or disconnected; draining requests")
+    if not lifecycle.wait_drained(timeout):
+        record("DRAIN_TIMEOUT")
+        logging.error("Embedding supervisor-loss drain timed out; service remains in maintenance")
+        return
+    if not server_ready.wait(timeout):
+        record("SERVER_WAIT_TIMEOUT")
+        logging.error("Embedding server did not become ready for shutdown; initialization remains unconfirmed")
+        return
+    servers[0].should_exit = True
+    record("SERVER_STOP_REQUESTED")
 
 
 def main() -> None:
@@ -161,32 +500,84 @@ def main() -> None:
     parser.add_argument("--model-directory", type=Path, required=True)
     parser.add_argument("--api-key-file", type=Path, required=True)
     parser.add_argument("--port", type=int, default=25110)
+    parser.add_argument("--supervised", action="store_true")
+    parser.add_argument("--drain-timeout", type=float, default=30)
+    parser.add_argument("--start-in-maintenance", action="store_true")
+    parser.add_argument("--probe-key-file", type=Path)
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         raise ValueError("Port must be between 1024 and 65535")
+    if not 0 < args.drain_timeout <= 600:
+        raise ValueError("Drain timeout must be between 0 and 600 seconds")
+    if args.start_in_maintenance != (args.probe_key_file is not None) or (
+        args.start_in_maintenance and not args.supervised
+    ):
+        raise ValueError("Maintenance startup requires supervision and a probe key")
     _require_private_directory(args.api_key_file.parent)
     _require_private_file(args.api_key_file)
     key = args.api_key_file.read_text(encoding="utf-8").strip()
     if len(key) < 32:
         raise ValueError("An embedding API key of at least 32 characters is required")
+    probe_key = None
+    if args.probe_key_file is not None:
+        if args.probe_key_file.parent != args.api_key_file.parent:
+            raise ValueError("Embedding probe key must be in the identity directory")
+        _require_private_file(args.probe_key_file)
+        probe_key = args.probe_key_file.read_text(encoding="utf-8").strip()
+        if len(probe_key) < 32 or hmac.compare_digest(probe_key, key):
+            raise ValueError("A distinct embedding probe key of at least 32 characters is required")
     lock_path = args.api_key_file.parent / "embedding-service.lock"
     if lock_path.is_symlink():
         raise ValueError("Embedding lock must not be a symlink")
     if lock_path.exists():
         _require_private_file(lock_path)
-    lock = SingleInstanceLock(lock_path)
+    lock = PrivateSingleInstanceLock(lock_path)
     if not lock.acquire():
         raise RuntimeError("EMBEDDING_SERVICE_ALREADY_RUNNING")
+    progress: StartupProgress | None = None
     try:
+        lifecycle = EmbeddingLifecycle(args.api_key_file.parent / MAINTENANCE_FILE,
+                                       warmup_required=args.start_in_maintenance)
+        if args.start_in_maintenance and not lifecycle.maintenance_marker_present():
+            raise RuntimeError("EMBEDDING_MAINTENANCE_REQUIRED_DURING_STARTUP")
+        server_ready = threading.Event()
+        servers: list[ShutdownServer] = []
+        instance_id = os.environ.get("R12C_EMBEDDING_INSTANCE_ID")
+        if args.supervised and (instance_id is None or len(instance_id) != 32
+                                or any(ch not in "0123456789abcdef" for ch in instance_id)):
+            raise ValueError("EMBEDDING_INSTANCE_ID_INVALID")
+        if args.supervised:
+            _register_managed_service(args.api_key_file.parent, instance_id)
+        progress = StartupProgress(args.api_key_file.parent if args.supervised else None, instance_id,
+                                   lifecycle.stop_requested)
+        if args.supervised:
+            threading.Thread(target=watch_supervisor,
+                             args=(lifecycle, args.drain_timeout, server_ready, servers, progress),
+                             daemon=True).start()
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", args.port))
-        engine = EmbeddingEngine(args.model_directory)
+        engine = EmbeddingEngine(args.model_directory, progress)
         engine.load()
+        lifecycle.model_ready()
+        if lifecycle.stop_requested.is_set() or (
+            lifecycle.maintenance_marker_present() != args.start_in_maintenance
+        ):
+            raise RuntimeError("EMBEDDING_MAINTENANCE_ACTIVE_DURING_STARTUP")
         import uvicorn
 
-        uvicorn.run(create_app(engine, key), host="127.0.0.1", port=args.port, access_log=False)
+        progress.emit("HTTP_BIND_START")
+        server = _startup_logging_server(uvicorn.Config(create_app(engine, key, lifecycle, instance_id, probe_key),
+                                                        host="127.0.0.1", port=args.port, access_log=False),
+                                         progress, lifecycle)
+        servers.append(server)
+        server_ready.set()
+        server.run()
     finally:
-        lock.release()
+        try:
+            if progress is not None:
+                progress.emit("SERVICE_EXITING")
+        finally:
+            lock.release()
 
 
 if __name__ == "__main__":
