@@ -106,7 +106,7 @@ class ChatService:
             debug_observer(context, model_messages)
         try:
             response, route = await self.router.generate(
-                model_messages, AgentResponse, str(trace_id), route
+                model_messages, AgentResponse, str(trace_id), route, session_id=request.session_id
             )
         except ProviderError as exc:
             trace_metadata = getattr(exc, "failover_trace_metadata", None)

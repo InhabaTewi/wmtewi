@@ -9,7 +9,12 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, R12C10_TEST_MODE, InferenceJobService
+from packages.inference_jobs.service import (
+    EXACT_ONLY_JOB_TYPE,
+    R12C10_TEST_MODE,
+    InferenceJobNotFoundError,
+    InferenceJobService,
+)
 from packages.persistence.models import InferenceJob
 from packages.providers.base import ProviderFailure, ProviderFailureKind
 from packages.schemas.inference import InferenceErrorCode, InferenceJobPayload, InferenceJobStatus
@@ -83,6 +88,8 @@ class LocalWorkerProvider:
         messages: list[dict[str, str]],
         response_schema: type[BaseModel],
         trace_id: str,
+        *,
+        session_id: str | None = None,
     ) -> LocalWorkerExecution:
         provider_started = perf_counter()
         selection_started = perf_counter()
@@ -108,6 +115,7 @@ class LocalWorkerProvider:
                 trace_id,
                 messages,
                 response_schema,
+                session_id,
             )
         except SQLAlchemyError as exc:
             raise self._failure(
@@ -131,38 +139,51 @@ class LocalWorkerProvider:
             "local_inference_ms": None,
             "local_result_commit_ms": None,
         }
-        while True:
-            try:
-                job = await asyncio.to_thread(self._get_job, job_id)
-            except SQLAlchemyError as exc:
-                raise self._failure(ProviderFailureKind.STORAGE_ERROR, "Local Worker provider is unavailable", exc) from exc
-            if job.status == InferenceJobStatus.SUCCEEDED:
-                assert job.result is not None
-                if job.result.inference_ms is not None:
-                    timing_metadata["local_inference_ms"] = job.result.inference_ms
-                timing_metadata["total_provider_ms"] = self._elapsed_ms(provider_started)
+        try:
+            while True:
                 try:
-                    return LocalWorkerExecution(
-                        response=response_schema.model_validate(job.result.structured_output),
+                    job = await asyncio.to_thread(self._get_job, job_id)
+                except SQLAlchemyError as exc:
+                    raise self._failure(ProviderFailureKind.STORAGE_ERROR, "Local Worker provider is unavailable", exc) from exc
+                if job.status == InferenceJobStatus.SUCCEEDED:
+                    assert job.result is not None
+                    if job.result.inference_ms is not None:
+                        timing_metadata["local_inference_ms"] = job.result.inference_ms
+                    timing_metadata["total_provider_ms"] = self._elapsed_ms(provider_started)
+                    try:
+                        return LocalWorkerExecution(
+                            response=response_schema.model_validate(job.result.structured_output),
+                            timing_metadata=timing_metadata,
+                        )
+                    except ValidationError as exc:
+                        raise self._failure(
+                            ProviderFailureKind.INVALID_STRUCTURED_RESULT,
+                            "Local Worker returned invalid structured output",
+                            exc,
+                            timing_metadata=timing_metadata,
+                        ) from exc
+                if job.status in {InferenceJobStatus.FAILED, InferenceJobStatus.EXPIRED}:
+                    raise self._failure_for_job(job.error_code, job.error_message, timing_metadata)
+                if job.status == InferenceJobStatus.CANCELLED:
+                    raise self._failure(
+                        ProviderFailureKind.GENERATION_CANCELLED,
+                        "Generation was cancelled",
                         timing_metadata=timing_metadata,
                     )
-                except ValidationError as exc:
-                    raise self._failure(
-                        ProviderFailureKind.INVALID_STRUCTURED_RESULT,
-                        "Local Worker returned invalid structured output",
-                        exc,
-                        timing_metadata=timing_metadata,
-                    ) from exc
-            if job.status in {InferenceJobStatus.FAILED, InferenceJobStatus.EXPIRED}:
-                raise self._failure_for_job(job.error_code, job.error_message, timing_metadata)
-            if job.status == InferenceJobStatus.CLAIMED and inference_started is None:
-                inference_started = perf_counter()
-                timing_metadata["job_queue_ms"] = self._elapsed_ms(claim_started)
-            timeout_seconds = self.inference_timeout_seconds if inference_started is not None else self.claim_timeout_seconds
-            started = inference_started if inference_started is not None else claim_started
-            if perf_counter() - started >= timeout_seconds:
-                break
-            await asyncio.sleep(self.result_poll_interval_seconds)
+                if job.status == InferenceJobStatus.CLAIMED and inference_started is None:
+                    inference_started = perf_counter()
+                    timing_metadata["job_queue_ms"] = self._elapsed_ms(claim_started)
+                timeout_seconds = self.inference_timeout_seconds if inference_started is not None else self.claim_timeout_seconds
+                started = inference_started if inference_started is not None else claim_started
+                if perf_counter() - started >= timeout_seconds:
+                    break
+                await asyncio.sleep(self.result_poll_interval_seconds)
+        except asyncio.CancelledError:
+            try:
+                await asyncio.to_thread(self._cancel_job, job_id)
+            except (SQLAlchemyError, InferenceJobNotFoundError):
+                pass
+            raise
         try:
             await asyncio.to_thread(self._expire_job, job_id)
         except SQLAlchemyError as exc:
@@ -238,6 +259,7 @@ class LocalWorkerProvider:
         trace_id: str,
         messages: list[dict[str, str]],
         response_schema: type[BaseModel],
+        session_id: str | None = None,
     ):
         with self.session_factory() as session:
             exact = self.exact_test_worker_id is not None
@@ -249,6 +271,7 @@ class LocalWorkerProvider:
                 response_schema={"name": response_schema.__name__, "schema": response_schema.model_json_schema()},
                 job_type=EXACT_ONLY_JOB_TYPE if exact else "local_inference",
                 evaluation_mode=R12C10_TEST_MODE if exact else None,
+                session_id=session_id,
             )
             if exact:
                 if session.get_bind().dialect.name == "postgresql":
@@ -306,3 +329,15 @@ class LocalWorkerProvider:
                 job.error_message = "Local inference job timed out"
                 job.failed_at = datetime.now(UTC)
                 session.commit()
+
+    def _cancel_job(self, job_id) -> None:
+        with self.session_factory() as session:
+            InferenceJobService(session).cancel(job_id)
+            session.commit()
+
+    def cancel(self, session_id: str) -> bool:
+        """Cancel the in-flight generation(s) for a session (Core-side, local-only)."""
+        if not session_id:
+            return False
+        with self.session_factory() as session:
+            return InferenceJobService(session).cancel_by_session(session_id)

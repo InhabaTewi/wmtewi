@@ -57,6 +57,7 @@ class ProviderFailureKind(str, Enum):
     PROVIDER_CONFIGURATION_ERROR = "PROVIDER_CONFIGURATION_ERROR"
     INVALID_REQUEST = "INVALID_REQUEST"
     STORAGE_ERROR = "STORAGE_ERROR"
+    GENERATION_CANCELLED = "GENERATION_CANCELLED"
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ FAILURE_PROFILES: dict[ProviderFailureKind, ProviderFailureProfile] = {
     ProviderFailureKind.PROVIDER_CONFIGURATION_ERROR: ProviderFailureProfile(False, False),
     ProviderFailureKind.INVALID_REQUEST: ProviderFailureProfile(False, False),
     ProviderFailureKind.STORAGE_ERROR: ProviderFailureProfile(False, False),
+    ProviderFailureKind.GENERATION_CANCELLED: ProviderFailureProfile(False, False),
 }
 
 

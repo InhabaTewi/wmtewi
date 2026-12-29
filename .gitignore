@@ -12,3 +12,12 @@ mlruns/
 data/
 *.log
 evidence/c22/
+
+# R13-03 local inference evidence & scratch (audio / probes with test creds — not committed to GitHub)
+*.wav
+_inspect_*.py
+_r13_e_*.py
+_r13_a2_context.py
+_r13_a2_context.json
+_r13_openapi_probe.py
+_r13_audio_index_gen.py

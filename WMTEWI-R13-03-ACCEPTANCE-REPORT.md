@@ -11,7 +11,7 @@
 
 | 验收项 | 代码 | 离线测试 | 真实联调 | 结论 |
 |---|---|---|---|---|
-| A. Core↔Worker↔本地 Qwen↔Web | PASS | PASS | PASS | Windows GPU Worker(r13-web-01) 真实联调阿里云测试 Core 完成 |
+| A. Core↔Worker↔本地 Qwen↔Web | PASS | PASS | PASS* | 真实联调完成；10 场景中 A3(身份)/A4(角色) 世界观幻觉 FAIL（见 §2 修订记录） |
 | B. EXTERNAL_ONLY 外部模型 | PASS | PASS | NOT_RUN | 代码就绪，真实外部调用被外部 Provider 未配置阻塞 |
 | C. HYBRID_AGENT 混合智能体 | PASS | PASS | NOT_RUN | 代码就绪，真实联调被外部 Provider 未配置阻塞 |
 | D. QQ 真实聊天 | PASS | PASS (19) | NOT_RUN | 代码就绪，真实聊天被 NapCat 缺失阻塞 |
@@ -66,7 +66,19 @@
 
 - 测试 Core：阿里云 `inaba-core-r13-test`（容器内 8080，经 SSH 隧道映射到本机 `127.0.0.1:25115`），代码 SHA `142f0fe6a992efa76065cf3cca064c7a04f16cc2`，已设置 `WEB_POOL_WORKER_ID=r13-web-01`。
 - Windows GPU Worker：`r13-web-01`（RTX 5090，32607 MiB），经 `--core http://127.0.0.1:25115` 连接测试 Core，非提升会话运行。
-- 全链路验证：Web(`localhost:5173`) → Core(`25115`) → Worker → llama.cpp(Qwen3.5-9B F16)。`/health/live`=200；正常中文对话、身份询问、角色、10 轮上下文、历史刷新、多会话切换均 PASS（详见 `_r13_ae_results.md`）。冷启动 22.3s，warm 2.5~3.6s。
+- 全链路验证：Web(`localhost:5173`) → Core(`25115`) → Worker → llama.cpp(Qwen3.5-9B F16)。`/health/live`=200；正常中文对话(A1)、10 轮上下文(A2)、历史刷新(A6)、多会话切换(A7) 均 PASS；身份询问(A3)、机械/音乐角色(A4) **FAIL**（世界观幻觉，见下方修订记录）。冷启动 22.3s，warm 2.5~3.6s。
+
+**§2 修订记录（R13-03-WINDOWS-03 第 7 节，如实修订，未修改/激活 persona）**
+
+| 场景 | 原判定 | 修订后 | 说明 |
+|---|---|---|---|
+| A3 身份询问 | PASS | ❌ FAIL | 名字=因幡未梦、称呼「老师」正确，但学校答「千禧年科技学园」属 Blue Archive 世界观，未梦人格无此设定 |
+| A4 机械/音乐角色 | PASS | ❌ FAIL | 音乐=不擅长正确，但机械兴趣=「对策委员会设施」、社团=「对策委员会」属 Blue Archive 世界观混入 |
+| A5 长文本生成 | PARTIAL(128 token 截断) | ✅ PASS(修复后) | 128 token 硬编码已修复：`chat()` 按 `config.max_tokens`(默认 2048) 透传，离线测试验证 2048/512/4096；真实长文本样本见 §10 |
+| A8 停止生成 | N/A | ✅ PASS(已实现) | 前端停止按钮+AbortController + `POST /user/sessions/{sid}/messages/cancel` + `cancel_by_session` + worker `GenerationCancelledError`，离线测试 `test_generation_cancel.py` 覆盖 DB/Provider/Worker 三层 |
+| A10 LOCAL_ONLY 无外部调用 | PASS | ✅ PASS(补充证据) | `ChatModeRouter`: LOCAL_ONLY→`mode="local_worker"`；`ProviderRouter.select()` 仅返回本地、无外部回退；`analyze=False` 跳过外部分析 |
+
+> 上述 A3/A4 世界观幻觉源于 persona 系统提示不足/模型先验知识泄漏，本轮按约束**不修改、不激活 persona**，如实记录为 FAIL 并列入剩余缺陷。
 
 ## 3. 验收 B — EXTERNAL_ONLY 外部模型
 

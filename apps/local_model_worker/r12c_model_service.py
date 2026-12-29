@@ -7,6 +7,7 @@ import signal
 import socket
 import subprocess
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
@@ -20,6 +21,15 @@ class ModelServiceError(RuntimeError):
     pass
 
 
+@dataclass(frozen=True)
+class ChatResult:
+    content: str
+    finish_reason: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    total_tokens: int | None = None
+
+
 class ModelServiceConfig(BaseModel):
     executable: Path
     model: Path
@@ -31,6 +41,9 @@ class ModelServiceConfig(BaseModel):
     startup_timeout_seconds: float = Field(default=180, gt=0, le=600)
     max_restarts: int = Field(default=2, ge=0, le=10)
     router_child: bool = False
+    max_tokens: int = Field(default=2048, ge=1, le=32768)
+    ctx_size: int = Field(default=4096, ge=1024, le=131072)
+    generation_timeout_seconds: float = Field(default=300, gt=0, le=3600)
 
     @field_validator("executable", "model", "api_key_file", "identity_directory")
     @classmethod
@@ -49,6 +62,7 @@ class ModelServiceManager:
         self._log = None
         self._verified_pid: int | None = None
         self._restart_count = 0
+        self._active_client: httpx.Client | None = None
 
     def _verify_inputs(self) -> None:
         _require_private_directory(self.config.identity_directory)
@@ -98,7 +112,8 @@ class ModelServiceManager:
                 [
                     str(self.config.executable), "--model", str(self.config.model),
                     "--host", "127.0.0.1", "--port", str(self.config.port),
-                    "--n-gpu-layers", "99", "--ctx-size", "2048", "--alias", self.config.alias,
+                    "--n-gpu-layers", "99", "--ctx-size", str(self.config.ctx_size),
+                    "--alias", self.config.alias,
                     "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
                     "--verbose",
                 ],
@@ -141,19 +156,54 @@ class ModelServiceManager:
     def complete(self, text: str) -> str:
         return self.chat([{"role": "user", "content": text}])
 
-    def chat(self, messages: list[dict[str, str]]) -> str:
+    def chat(self, messages: list[dict[str, str]], max_tokens: int | None = None) -> str:
+        return self.chat_detailed(messages, max_tokens).content
+
+    def chat_detailed(
+        self, messages: list[dict[str, str]], max_tokens: int | None = None
+    ) -> ChatResult:
         if self.pid is None or self.pid != self._verified_pid:
             raise ModelServiceError("MODEL_NOT_READY")
-        with self._client() as client:
+        token_budget = self.config.max_tokens if max_tokens is None else max_tokens
+        if not isinstance(token_budget, int) or not 1 <= token_budget <= 32768:
+            raise ModelServiceError("MODEL_MAX_TOKENS_INVALID")
+        client = self._client()
+        self._active_client = client
+        try:
             response = client.post("/v1/chat/completions", json={
                 "model": self.config.alias, "messages": messages,
                 "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
-                "max_tokens": 128,
-            }, timeout=90)
-            content = response.raise_for_status().json()["choices"][0]["message"]["content"]
+                "max_tokens": token_budget,
+            }, timeout=self.config.generation_timeout_seconds)
+            body = response.raise_for_status().json()
+            choice = body["choices"][0]
+            content = choice["message"]["content"]
             if not isinstance(content, str) or not content.strip():
                 raise ModelServiceError("MODEL_EMPTY_RESPONSE")
-            return content
+            usage = body.get("usage") or {}
+            return ChatResult(
+                content=content,
+                finish_reason=choice.get("finish_reason"),
+                prompt_tokens=usage.get("prompt_tokens"),
+                completion_tokens=usage.get("completion_tokens"),
+                total_tokens=usage.get("total_tokens"),
+            )
+        except httpx.HTTPError:
+            if self._active_client is client and client.is_closed:
+                raise ModelServiceError("MODEL_GENERATION_CANCELLED")
+            raise
+        finally:
+            if self._active_client is client:
+                self._active_client = None
+            client.close()
+
+    def cancel_active(self) -> None:
+        client = self._active_client
+        if client is not None:
+            try:
+                client.close()
+            except Exception:
+                pass
 
     def wait_idle(self, timeout: float = 30) -> None:
         deadline = time.monotonic() + timeout

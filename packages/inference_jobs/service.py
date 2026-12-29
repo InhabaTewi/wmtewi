@@ -233,6 +233,45 @@ class InferenceJobService:
             raise InferenceJobNotFoundError(job_id)
         return self._to_info(job)
 
+    def cancel(self, job_id: UUID, *, reason: str = "User cancelled generation") -> InferenceJobInfo:
+        """Transition an in-flight job to CANCELLED; terminal jobs are left unchanged."""
+        job = self._lock_job(job_id)
+        if job is None:
+            raise InferenceJobNotFoundError(job_id)
+        if job.status not in {InferenceJobStatus.QUEUED.value, InferenceJobStatus.CLAIMED.value}:
+            return self._to_info(job)
+        timestamp = datetime.now(UTC)
+        job.status = InferenceJobStatus.CANCELLED.value
+        job.error_code = InferenceErrorCode.JOB_CANCELLED.value
+        job.error_message = reason
+        job.failed_at = timestamp
+        execution = self._r12c13_execution(job)
+        if execution is not None:
+            self._finish_r12c13_trace(job, execution)
+        self.session.flush()
+        return self._to_info(job)
+
+    def cancel_by_session(self, session_id: str) -> bool:
+        """Cancel every QUEUED/CLAIMED job whose payload names the given session."""
+        if not session_id:
+            return False
+        jobs = self.session.scalars(
+            select(InferenceJob).where(
+                InferenceJob.status.in_(
+                    [InferenceJobStatus.QUEUED.value, InferenceJobStatus.CLAIMED.value]
+                )
+            )
+        ).all()
+        cancelled = False
+        for job in jobs:
+            payload = job.request_payload or {}
+            if payload.get("session_id") == session_id:
+                self.cancel(job.id)
+                cancelled = True
+        if cancelled:
+            self.session.commit()
+        return cancelled
+
     def expire_due(
         self, now: datetime | None = None, *, job_id: UUID | None = None, worker_id: str | None = None,
         exclude_exact_only: bool = False, only_exact_only: bool = False,
@@ -275,6 +314,7 @@ class InferenceJobService:
             InferenceJobStatus.SUCCEEDED.value,
             InferenceJobStatus.FAILED.value,
             InferenceJobStatus.EXPIRED.value,
+            InferenceJobStatus.CANCELLED.value,
         }
         jobs = self.session.scalars(
             select(InferenceJob).where(

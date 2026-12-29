@@ -64,6 +64,7 @@ class ProviderRouter:
         route: RoutedProvider | None = None,
         *,
         chat_template_kwargs: dict[str, object] | None = None,
+        session_id: str | None = None,
     ) -> tuple[BaseModel, RoutedProvider]:
         route = route or await self.select()
         if chat_template_kwargs is not None and isinstance(route.provider, ChatTemplateOptionsProvider):
@@ -84,7 +85,9 @@ class ProviderRouter:
                 trace_metadata=execution.trace_metadata,
             )
         if isinstance(route.provider, LocalWorkerProvider):
-            execution = await route.provider.generate_with_timing(messages, response_schema, trace_id)
+            execution = await route.provider.generate_with_timing(
+                messages, response_schema, trace_id, session_id=session_id
+            )
             return execution.response, RoutedProvider(
                 provider=route.provider,
                 runtime_mode=route.runtime_mode,

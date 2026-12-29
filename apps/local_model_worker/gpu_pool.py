@@ -27,6 +27,7 @@ class ModelSpec(BaseModel):
     budget_mib: int = Field(gt=0, strict=True)
     priority: int = Field(default=0, ge=0, le=100)
     retention: Literal["evictable", "pinned"] = "evictable"
+    idle_unload_seconds: int | None = Field(default=None, ge=0)
     disabled_reason: str | None = None
 
     @model_validator(mode="after")
@@ -305,3 +306,11 @@ class MultiModelManager:
     def infer(self, instance: str, text: str, *, timeout: float = 300) -> object:
         with self.lease(instance, timeout=timeout) as provider:
             return provider.infer(text)
+
+    def cancel(self, instance: str) -> None:
+        """Interrupt an in-flight generation for a leased model (abort, not release)."""
+        with self.condition:
+            slot = self.slots[instance]
+            provider = slot.runtime
+        if provider is not None and hasattr(provider, "cancel_active"):
+            provider.cancel_active()

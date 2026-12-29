@@ -53,6 +53,11 @@ class ChatResult(BaseModel):
     response: "AgentResponse"
 
 
+class CancelGenerationResult(BaseModel):
+    session_id: str
+    cancelled: bool
+
+
 class AgentContext(BaseModel):
     persona_version: str
     persona_system_prompt: str

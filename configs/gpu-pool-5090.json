@@ -19,11 +19,14 @@
     "launch": {
       "executable": "D:\\AIGC\\runtimes\\llama.cpp\\b11146\\llama-server.exe",
       "model_sha256": "88fbfd78c7e5e74b01ad7868e93f7779feff3101b02dabc5e33e23a7fa2b78ff",
-      "alias": "r13-qwen35-9b"
+      "alias": "r13-qwen35-9b",
+      "max_tokens": 2048,
+      "ctx_size": 4096
     },
     "port": 25112,
     "budget_mib": 20480,
-    "priority": 50
+    "priority": 50,
+    "idle_unload_seconds": 3600
   },
   {
     "model_id": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
@@ -38,8 +41,9 @@
       "voice_history_id": "c031105ad0134a47a718d55bfdb0a4e1",
       "voice_sha256": "23d73da7cd643733197b02aa6338b12c1d8a095cc55a3529aa86520eb4c9441d"
     },
-    "budget_mib": 10240,
-    "priority": 40
+    "budget_mib": 5120,
+    "priority": 40,
+    "idle_unload_seconds": 90
   },
   {
     "model_id": "LumineResearch/Lumine2",

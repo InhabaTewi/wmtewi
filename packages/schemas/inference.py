@@ -14,6 +14,7 @@ class InferenceJobStatus(str, Enum):
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
     EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
 
 
 class InferenceErrorCode(str, Enum):
@@ -24,6 +25,7 @@ class InferenceErrorCode(str, Enum):
     INFERENCE_ERROR = "INFERENCE_ERROR"
     INVALID_RESULT = "INVALID_RESULT"
     MODEL_MISMATCH = "MODEL_MISMATCH"
+    JOB_CANCELLED = "JOB_CANCELLED"
 
 
 class InferenceJobPayload(BaseModel):
@@ -31,6 +33,7 @@ class InferenceJobPayload(BaseModel):
     response_schema: dict[str, Any]
     job_type: str = Field(default="local_inference", max_length=32)
     max_tokens: int | None = Field(default=None, ge=1, le=16384)
+    session_id: str | None = Field(default=None, max_length=128)
     evaluation_mode: str | None = Field(default=None, max_length=32)
     requested_model: str | None = Field(default=None, max_length=256)
     character_card_id: str | None = Field(default=None, max_length=128)

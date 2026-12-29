@@ -20,7 +20,7 @@ from apps.local_model_worker.r12c_embedding_supervisor import (
     EmbeddingSupervisorConfig,
     _windows_loopback_listeners,
 )
-from apps.local_model_worker.r12c_model_service import ModelServiceConfig, ModelServiceManager
+from apps.local_model_worker.r12c_model_service import ChatResult, ModelServiceConfig, ModelServiceManager
 
 
 def private_directory(path: Path) -> Path:
@@ -76,9 +76,17 @@ class QwenProvider:
     def infer(self, text: str) -> str:
         return self.chat([{"role": "user", "content": text}])
 
-    def chat(self, messages: list[dict[str, str]]) -> str:
+    def chat(self, messages: list[dict[str, str]], max_tokens: int | None = None) -> str:
+        return self.chat_detailed(messages, max_tokens).content
+
+    def chat_detailed(
+        self, messages: list[dict[str, str]], max_tokens: int | None = None
+    ) -> ChatResult:
         _check_listener(self.service.config.port, self.pid)
-        return self.service.chat(messages)
+        return self.service.chat_detailed(messages, max_tokens)
+
+    def cancel_active(self) -> None:
+        self.service.cancel_active()
 
     def drain(self) -> None:
         _check_listener(self.service.config.port, self.pid)

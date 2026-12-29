@@ -215,6 +215,17 @@ class WorkerCloudClient:
         response = await self._request("POST", path, request)
         return self._validate(response, EvalBatchActivationRead)
 
+    async def get_inference_job(self, worker_id: str, job_id: UUID) -> InferenceJobInfo:
+        self._require_r12c_kind("worker")
+        self._require_r12c_identity(worker_id)
+        response = await self._request(
+            "GET", f"inference/jobs/{job_id}", params={"worker_id": worker_id}
+        )
+        job = self._validate(response, InferenceJobInfo)
+        if job.id != job_id or job.target_worker_id != worker_id:
+            raise CloudProtocolError("Cloud returned a job for a different ID or worker")
+        return job
+
     async def complete_inference_job(self, job_id: str, request: InferenceJobCompleteRequest) -> InferenceJobInfo:
         self._require_r12c_kind("worker")
         self._require_r12c_identity(request.worker_id)

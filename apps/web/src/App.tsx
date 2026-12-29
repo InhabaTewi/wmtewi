@@ -38,6 +38,7 @@ function App() {
   const [error, setError] = useState<string | null>(null)
 
   const currentSession = useRef<string | null>(null)
+  const sendController = useRef<AbortController | null>(null)
   const selectSession = (id: string) => {
     if (selectedSessionId === id) return
     setSelectedSessionId(id)
@@ -195,23 +196,41 @@ function App() {
     }
   }
 
+  const handleStopGeneration = async () => {
+    const sessionId = selectedSessionId
+    sendController.current?.abort()
+    if (!sessionId) {
+      return
+    }
+    try {
+      await api.cancelGeneration(sessionId)
+    } catch (requestError) {
+      if (currentSession.current === sessionId) setError(formatError(requestError))
+    }
+  }
+
   const handleSendMessage = async () => {
     const content = draft.trim()
     if (!selectedSessionId || sendDisabled) {
       return
     }
+    const controller = new AbortController()
+    sendController.current = controller
     setSending(true)
     setError(null)
     try {
-      const result = await api.sendMessage(selectedSessionId, content, chat?.options)
+      const result = await api.sendMessage(selectedSessionId, content, chat?.options, controller.signal)
       if (currentSession.current !== selectedSessionId) return
       setDraft('')
       setMessages((current) => [...current, result.user_message, result.assistant_message])
       const updatedSessions = await refreshSessions()
       setSessions(updatedSessions)
     } catch (requestError) {
-      if (currentSession.current === selectedSessionId) await handleSessionError(requestError)
+      if (!controller.signal.aborted && currentSession.current === selectedSessionId) {
+        await handleSessionError(requestError)
+      }
     } finally {
+      if (sendController.current === controller) sendController.current = null
       setSending(false)
     }
   }
@@ -370,9 +389,15 @@ function App() {
               />
               <div className="composer-actions">
                 <span>Enter 发送，Shift+Enter 换行</span>
-                <button type="button" onClick={() => void handleSendMessage()} disabled={sendDisabled}>
-                  {sending ? '发送中...' : '发送'}
-                </button>
+                {sending ? (
+                  <button type="button" className="stop-button" onClick={() => void handleStopGeneration()}>
+                    停止生成
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => void handleSendMessage()} disabled={sendDisabled}>
+                    发送
+                  </button>
+                )}
               </div>
             </div>
           </>

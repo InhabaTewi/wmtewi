@@ -120,3 +120,20 @@ def test_rejects_reserved_and_duplicate_ports():
     register(pool, device, "a", 1, port=25112)
     with pytest.raises(ValueError, match="DUPLICATE"):
         register(pool, device, "b", 2, port=25112)
+
+
+def test_idle_unload_seconds_defaults_to_none_and_is_reported():
+    device = Device()
+    pool = MultiModelManager(device.inventory)
+    register(pool, device, "inherit", 1)
+    register(pool, device, "resident", 2, idle_unload_seconds=3600)
+    rows = {m["model_instance_id"]: m for m in pool.status()["models"]}
+    assert rows["inherit"]["idle_unload_seconds"] is None
+    assert rows["resident"]["idle_unload_seconds"] == 3600
+
+
+def test_idle_unload_seconds_rejects_negative():
+    device = Device()
+    pool = MultiModelManager(device.inventory)
+    with pytest.raises(ValueError):
+        register(pool, device, "bad", 1, idle_unload_seconds=-1)

@@ -3,21 +3,24 @@
 import asyncio
 import base64
 import logging
+import random
 import subprocess
 import time
 from datetime import UTC, datetime
 
 import httpx
 
-from apps.local_model_worker.client import WorkerCloudClient
+from apps.local_model_worker.client import CloudProtocolError, CloudUnavailableError, WorkerCloudClient
 from apps.local_model_worker.gpu_local_providers import QwenProvider
 from apps.local_model_worker.gpu_pool import MultiModelManager
+from apps.local_model_worker.r12c_model_service import ModelServiceError
 from packages.schemas.inference import (
     InferenceErrorCode,
     InferenceJobClaim,
     InferenceJobCompleteRequest,
     InferenceJobFailRequest,
     InferenceJobResult,
+    InferenceJobStatus,
 )
 from packages.schemas.worker import (
     GPU_POOL_VERSION,
@@ -28,6 +31,39 @@ from packages.schemas.worker import (
 
 CAPABILITIES = {"qwen-test": WorkerCapability.LLM_INFERENCE, "tts-test": WorkerCapability.TTS}
 logger = logging.getLogger(__name__)
+
+HEARTBEAT_ATTEMPTS = 6
+HEARTBEAT_BASE_DELAY = 0.5
+HEARTBEAT_MAX_DELAY = 30.0
+
+
+class GenerationCancelledError(Exception):
+    """A job was cancelled while it was executing in the local GPU pool."""
+
+
+async def _retry_transient(operation, *, base_delay=HEARTBEAT_BASE_DELAY,
+                           max_delay=HEARTBEAT_MAX_DELAY, max_attempts=HEARTBEAT_ATTEMPTS):
+    """Retry a transient Cloud failure with exponential backoff + jitter.
+
+    Only ``CloudUnavailableError`` is retried. Authentication (401/403) and
+    protocol failures propagate immediately so a misconfigured credential can
+    never cause an infinite retry loop.
+    """
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            return await operation()
+        except CloudUnavailableError as exc:
+            if attempt >= max_attempts:
+                raise
+            delay = min(max_delay, base_delay * (2 ** (attempt - 1)))
+            delay *= 0.5 + random.random()
+            logger.warning(
+                "transient cloud failure (attempt %d/%d), retrying in %.2fs: %s",
+                attempt, max_attempts, delay, exc,
+            )
+            await asyncio.sleep(delay)
 
 
 class PoolWorker:
@@ -60,7 +96,9 @@ class PoolWorker:
         )
 
     async def heartbeat(self) -> None:
-        await self.cloud.heartbeat(self.worker_id, self.metadata())
+        async def send():
+            return await self.cloud.heartbeat(self.worker_id, self.metadata())
+        await _retry_transient(send)
 
     def execute(self, claim: InferenceJobClaim) -> InferenceJobResult:
         name = claim.model_alias
@@ -84,43 +122,103 @@ class PoolWorker:
         with self.pool.lease(name, timeout=min(60, remaining)) as provider:
             if datetime.now(UTC) >= deadline:
                 raise TimeoutError("LEASE_EXPIRED")
+            finish_reason = None
+            prompt_tokens = None
+            completion_tokens = None
+            total_tokens = None
             if name == "qwen-test":
                 if not isinstance(provider, QwenProvider):
                     raise ValueError("WRONG_CHAT_PROVIDER")
-                output = {"speech": provider.chat(messages)}
+                try:
+                    chat_result = provider.chat_detailed(messages, max_tokens=payload.max_tokens)
+                except ModelServiceError as exc:
+                    if str(exc) == "MODEL_GENERATION_CANCELLED":
+                        raise GenerationCancelledError() from exc
+                    raise
+                output = {"speech": chat_result.content}
+                finish_reason = chat_result.finish_reason
+                prompt_tokens = chat_result.prompt_tokens
+                completion_tokens = chat_result.completion_tokens
+                total_tokens = chat_result.total_tokens
             else:
                 audio = provider.infer(messages[0]["content"])
                 if not isinstance(audio, bytes):
                     raise ValueError("INVALID_AUDIO")
                 output = {"wav": base64.b64encode(audio).decode("ascii")}
         spec = self.pool.slots[name].spec
-        return InferenceJobResult(structured_output=output, model=spec.model_id, engine=spec.provider,
-                                  inference_ms=round((time.monotonic() - started) * 1000))
+        return InferenceJobResult(
+            structured_output=output, model=spec.model_id, engine=spec.provider,
+            inference_ms=round((time.monotonic() - started) * 1000),
+            finish_reason=finish_reason, prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens, total_tokens=total_tokens,
+        )
 
     async def process(self, claim: InferenceJobClaim) -> None:
         self.current_job = str(claim.id)
         try:
             await self.heartbeat()
             try:
-                result = await asyncio.to_thread(self.execute, claim)
+                result = await self._execute_with_cancel(claim)
+            except GenerationCancelledError:
+                logger.info("GPU job %s cancelled mid-generation", claim.id)
             except (KeyError, ValueError, OSError, RuntimeError, httpx.HTTPError, subprocess.SubprocessError) as exc:
                 logger.warning("GPU job %s failed: %s", claim.id, type(exc).__name__)
-                await self.cloud.fail_inference_job(str(claim.id), InferenceJobFailRequest(
-                    worker_id=self.worker_id, claim_token=claim.claim_token,
-                    error_code=InferenceErrorCode.INFERENCE_ERROR, error_message="GPU pool inference failed"))
+                await self._report_failure(claim)
             else:
-                await self.cloud.complete_inference_job(str(claim.id), InferenceJobCompleteRequest(
-                    worker_id=self.worker_id, claim_token=claim.claim_token, result=result))
+                await self._report_success(claim, result)
         finally:
             self.current_job = None
-            await self.heartbeat()
+            try:
+                await self.heartbeat()
+            except CloudUnavailableError as exc:
+                logger.warning("post-job heartbeat failed: %s", exc)
+
+    async def _execute_with_cancel(self, claim: InferenceJobClaim) -> InferenceJobResult:
+        task = asyncio.create_task(asyncio.to_thread(self.execute, claim))
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=0.5)
+            if task in done:
+                return task.result()
+            if await self._job_cancelled(claim):
+                self.pool.cancel(claim.model_alias)
+                break
+        return await task
+
+    async def _job_cancelled(self, claim: InferenceJobClaim) -> bool:
+        try:
+            job = await self.cloud.get_inference_job(self.worker_id, claim.id)
+        except CloudUnavailableError:
+            return False
+        return job.status == InferenceJobStatus.CANCELLED
+
+    async def _report_failure(self, claim: InferenceJobClaim) -> None:
+        async def send():
+            return await self.cloud.fail_inference_job(str(claim.id), InferenceJobFailRequest(
+                worker_id=self.worker_id, claim_token=claim.claim_token,
+                error_code=InferenceErrorCode.INFERENCE_ERROR, error_message="GPU pool inference failed"))
+        try:
+            await _retry_transient(send, max_attempts=3)
+        except (CloudUnavailableError, CloudProtocolError) as exc:
+            logger.warning("fail_inference_job rejected or lost, lease will expire and requeue: %s", exc)
+
+    async def _report_success(self, claim: InferenceJobClaim, result: InferenceJobResult) -> None:
+        async def send():
+            return await self.cloud.complete_inference_job(str(claim.id), InferenceJobCompleteRequest(
+                worker_id=self.worker_id, claim_token=claim.claim_token, result=result))
+        try:
+            await _retry_transient(send, max_attempts=3)
+        except (CloudUnavailableError, CloudProtocolError) as exc:
+            logger.warning("complete_inference_job rejected or lost, lease will expire and requeue: %s", exc)
 
     async def serve(self, *, idle_seconds: int, max_jobs: int = 0) -> None:
         async def report():
             while True:
                 await asyncio.sleep(1.5 if self.current_job else 5)
                 await asyncio.to_thread(self.pool.refresh)
-                await self.heartbeat()
+                try:
+                    await self.heartbeat()
+                except CloudUnavailableError as exc:
+                    logger.warning("heartbeat failed, will retry on next cycle: %s", exc)
 
         completed = 0
         await self.heartbeat()
@@ -129,15 +227,23 @@ class PoolWorker:
             while not max_jobs or completed < max_jobs:
                 if reporter.done():
                     await reporter
-                claim = await self.cloud.claim_inference_job(self.worker_id)
+                try:
+                    claim = await self.cloud.claim_inference_job(self.worker_id)
+                except CloudUnavailableError as exc:
+                    logger.warning("claim failed, will retry: %s", exc)
+                    await asyncio.sleep(1.0)
+                    continue
                 if claim is not None:
                     await self.process(claim)
                     completed += 1
                     continue
                 for model in self.pool.status()["models"]:
+                    threshold = model.get("idle_unload_seconds")
+                    if threshold is None:
+                        threshold = idle_seconds
                     if (model["state"] == "READY" and not model["active_requests"]
                             and model["retention"] == "evictable" and model["last_used"] is not None
-                            and time.time() - model["last_used"] >= idle_seconds):
+                            and time.time() - model["last_used"] >= threshold):
                         await asyncio.to_thread(self.pool.release, model["model_instance_id"])
                 await asyncio.sleep(0.5)
         finally:
@@ -147,4 +253,7 @@ class PoolWorker:
                 if model["state"] == "READY":
                     await asyncio.to_thread(self.pool.release, model["model_instance_id"])
             offline = self.metadata().model_copy(update={"status": WorkerStatus.OFFLINE})
-            await self.cloud.heartbeat(self.worker_id, offline)
+            try:
+                await self.cloud.heartbeat(self.worker_id, offline)
+            except CloudUnavailableError as exc:
+                logger.warning("offline heartbeat failed during shutdown: %s", exc)

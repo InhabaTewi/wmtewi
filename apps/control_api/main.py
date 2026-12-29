@@ -115,7 +115,7 @@ from packages.schemas.memory_workspace_edit import MemoryWorkspaceAuditRead, Mem
 from packages.schemas.channel import ChannelOutboundRead, ChannelWebhookResponse
 from packages.schemas.character_card import CCv3ImportRequest, CharacterCardDetailRead, CharacterCardPatch, CharacterCardRead, CharacterCardWrite, CharacterGroupBindingWrite, CharacterScopeBindingRead, CharacterScopeBindingWrite, ConfirmRequest, RollbackRequest
 from packages.schemas.shared_config import ProfilePatch, ProfileRead, ProfileWrite, ProviderConfigPatch, ProviderConfigRead, SharedConfigPatch, SharedConfigRead
-from packages.schemas.chat import ChatRequest, ChatResult
+from packages.schemas.chat import CancelGenerationResult, ChatRequest, ChatResult
 from packages.schemas.inference import (
     InferenceJobClaim,
     InferenceJobClaimRequest,
@@ -793,6 +793,17 @@ def list_user_session_messages(
     _owned_session(session_id, current_user, session)
     messages = session.scalars(select(Message).where(Message.session_id == session_id).order_by(Message.created_at)).all()
     return [UserMessageRead.model_validate(message) for message in messages]
+
+
+@app.post("/user/sessions/{session_id}/messages/cancel", response_model=CancelGenerationResult)
+def cancel_user_session_generation(
+    session_id: str,
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> CancelGenerationResult:
+    _owned_session(session_id, current_user, session)
+    cancelled = InferenceJobService(session).cancel_by_session(session_id)
+    return CancelGenerationResult(session_id=session_id, cancelled=cancelled)
 
 
 def _preview(value: str, limit: int = 160) -> str:
@@ -3048,6 +3059,21 @@ def read_exact_only_inference_job(
     _require_bound_worker(authorization, worker_id, session, require_bound_identity=True)
     job = session.get(InferenceJob, job_id)
     if job is None or job.target_worker_id != worker_id or job.job_type != EXACT_ONLY_JOB_TYPE:
+        raise HTTPException(status_code=404, detail="Inference job not found")
+    return InferenceJobService(session).get(job_id)
+
+
+@app.get("/api/inference/jobs/{job_id}", response_model=InferenceJobInfo)
+def read_inference_job(
+    job_id: UUID,
+    worker_id: str = Query(min_length=1, max_length=128),
+    authorization: str | None = Header(default=None),
+    session: Session = Depends(get_session),
+) -> InferenceJobInfo:
+    """Worker status poll used to detect job cancellation mid-generation."""
+    _require_bound_worker(authorization, worker_id, session, require_bound_identity=True)
+    job = session.get(InferenceJob, job_id)
+    if job is None or job.target_worker_id != worker_id:
         raise HTTPException(status_code=404, detail="Inference job not found")
     return InferenceJobService(session).get(job_id)
 

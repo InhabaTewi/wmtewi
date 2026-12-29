@@ -1,0 +1,470 @@
+{
+  "baseline": {
+    "total_mib": 32607,
+    "used_mib": 8613,
+    "free_mib": 23489
+  },
+  "reserve_mib": 2048,
+  "soak_seconds": 1800,
+  "events": [
+    {
+      "step": "A_llm_alone",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 24666,
+        "free_mib": 7436
+      },
+      "gpu_util_pct": 4,
+      "free_mib": 7436,
+      "content_preview": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 26,
+      "completion_tokens": 3,
+      "total_s": 0.419,
+      "tok_s": 7.16,
+      "ttft_s": 0.402,
+      "stream_finish": "stop",
+      "load_s": 18.935,
+      "precision": "F16 (GGUF)",
+      "ctx_size": 4096
+    },
+    {
+      "step": "B_tts_alone",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 13434,
+        "free_mib": 18668
+      },
+      "gpu_util_pct": 30,
+      "free_mib": 18668,
+      "sample_rate": 24000,
+      "channels": 1,
+      "frames": 105045,
+      "duration_s": 4.377,
+      "sha256": "7143d58c1c3d25c4d448acea0338c7b7190b78a33a730953f3fb3b3159d87cd7",
+      "synthesis_s": 9.856,
+      "rtf": 0.444,
+      "load_s": 7.804,
+      "precision": "bfloat16"
+    },
+    {
+      "step": "C_coresident",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 29254,
+        "free_mib": 2848
+      },
+      "gpu_util_pct": 68,
+      "free_mib": 2848,
+      "qwen_state": "READY",
+      "tts_state": "READY",
+      "coresident": true,
+      "qwen_load_s": 19.848,
+      "tts_load_s": 7.558,
+      "qwen_evicted_by_tts": {
+        "pid": 37348,
+        "generation": "ae455787a3aa4a0c8d00a6ca7f3ed8e9",
+        "before_mib": 24667,
+        "after_mib": 8598,
+        "delta_mib": 16069,
+        "gpu_pid_absent": true,
+        "gpu_release": "CONSISTENT"
+      }
+    },
+    {
+      "step": "D_llm_then_tts",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 29458,
+        "free_mib": 2644
+      },
+      "gpu_util_pct": 31,
+      "free_mib": 2644,
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.236,
+        "tok_s": 67.05,
+        "ttft_s": 0.433,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 68565,
+        "duration_s": 2.857,
+        "sha256": "4909f761bfcf89863b88fc817757f092e74f120fd5bff5833c13728721158340",
+        "synthesis_s": 5.824,
+        "rtf": 0.491
+      },
+      "total_s": 9.06
+    },
+    {
+      "step": "E_llm_tts_concurrent",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 29428,
+        "free_mib": 2674
+      },
+      "gpu_util_pct": 13,
+      "free_mib": 2674,
+      "concurrent_total_s": 32.676,
+      "qwen_state": "READY",
+      "tts_state": "READY",
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.231,
+        "tok_s": 67.16,
+        "ttft_s": 0.422,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 45525,
+        "duration_s": 1.897,
+        "sha256": "5cb7fac806dc419e9a045a94b4b31ad4192b12d101a4ad40543f39f62d5bf52e",
+        "synthesis_s": 32.675
+      }
+    },
+    {
+      "step": "F_long_multiseg",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 29432,
+        "free_mib": 2670
+      },
+      "gpu_util_pct": 31,
+      "free_mib": 2670,
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.226,
+        "tok_s": 67.26,
+        "ttft_s": 0.4,
+        "stream_finish": "stop"
+      },
+      "tts_segments": [
+        {
+          "text": "第一段：欢迎使用本地推理。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 55125,
+          "duration_s": 2.297,
+          "sha256": "9858050d7c375b125c353561462a13b271a588148e42511445591f92b47926dc",
+          "synthesis_s": 3.036,
+          "rtf": 0.757
+        },
+        {
+          "text": "第二段：这是多段语音合成。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 62805,
+          "duration_s": 2.617,
+          "sha256": "38a4f5aea06e78e5cda2500093b7b62876266fa5e847f80c64e3026c81c2ec4c",
+          "synthesis_s": 3.416,
+          "rtf": 0.766
+        },
+        {
+          "text": "第三段：测试到此结束。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 45525,
+          "duration_s": 1.897,
+          "sha256": "72851f5da6e41ef03d8bbb405e8f39637b6a64fcde0ff373b09cdcc033e18576",
+          "synthesis_s": 2.49,
+          "rtf": 0.762
+        }
+      ],
+      "total_s": 12.168
+    },
+    {
+      "step": "G_multiturn",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 29432,
+        "free_mib": 2670
+      },
+      "gpu_util_pct": 31,
+      "free_mib": 2670,
+      "llm": {
+        "content_preview": "你叫**小明**。",
+        "finish_reason": "stop",
+        "prompt_tokens": 34,
+        "completion_tokens": 6,
+        "total_s": 0.446,
+        "tok_s": 13.44,
+        "ttft_s": 0.382,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 35925,
+        "duration_s": 1.497,
+        "sha256": "7ddf93afab1e2df0ee55c755eb3595c72a08746e838ca0678877712bc736cd29",
+        "synthesis_s": 2.002,
+        "rtf": 0.748
+      }
+    },
+    {
+      "step": "H_idle_unload_reload",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 24574,
+        "free_mib": 7528
+      },
+      "gpu_util_pct": 33,
+      "free_mib": 7528,
+      "states_after_unload": {
+        "qwen-test": "SUSPENDED",
+        "tts-test": "SUSPENDED"
+      },
+      "qwen_reload_s": 19.204
+    },
+    {
+      "step": "I_switch_reclaim",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 24566,
+        "free_mib": 7536
+      },
+      "gpu_util_pct": 4,
+      "free_mib": 7536,
+      "tts_state_before_qwen": "READY",
+      "tts_state_after_qwen": "SUSPENDED",
+      "qwen_state": "READY",
+      "tts_eviction_evidence": {
+        "pid": 40492,
+        "generation": "fc19edcc37af4adab99f7ec1aa9eacf8",
+        "before_mib": 13286,
+        "after_mib": 8597,
+        "delta_mib": 4689,
+        "gpu_pid_absent": true,
+        "gpu_release": "CONSISTENT"
+      }
+    },
+    {
+      "step": "J_budget_rejection",
+      "gpu": {
+        "total_mib": 32607,
+        "used_mib": 8600,
+        "free_mib": 23502
+      },
+      "gpu_util_pct": 4,
+      "free_mib": 23502,
+      "budget_mib": 40000,
+      "total_mib": 32607,
+      "reserve_mib": 2048,
+      "result": "REJECTED:RuntimeError:GPU_BUDGET_IMPOSSIBLE",
+      "oom": false
+    }
+  ],
+  "items": {
+    "A_llm_alone": {
+      "content_preview": "42",
+      "finish_reason": "stop",
+      "prompt_tokens": 26,
+      "completion_tokens": 3,
+      "total_s": 0.419,
+      "tok_s": 7.16,
+      "ttft_s": 0.402,
+      "stream_finish": "stop",
+      "load_s": 18.935,
+      "precision": "F16 (GGUF)",
+      "ctx_size": 4096
+    },
+    "B_tts_alone": {
+      "sample_rate": 24000,
+      "channels": 1,
+      "frames": 105045,
+      "duration_s": 4.377,
+      "sha256": "7143d58c1c3d25c4d448acea0338c7b7190b78a33a730953f3fb3b3159d87cd7",
+      "synthesis_s": 9.856,
+      "rtf": 0.444,
+      "load_s": 7.804,
+      "precision": "bfloat16"
+    },
+    "C_coresident": {
+      "qwen_state": "READY",
+      "tts_state": "READY",
+      "coresident": true,
+      "qwen_load_s": 19.848,
+      "tts_load_s": 7.558,
+      "qwen_evicted_by_tts": {
+        "pid": 37348,
+        "generation": "ae455787a3aa4a0c8d00a6ca7f3ed8e9",
+        "before_mib": 24667,
+        "after_mib": 8598,
+        "delta_mib": 16069,
+        "gpu_pid_absent": true,
+        "gpu_release": "CONSISTENT"
+      }
+    },
+    "D_llm_then_tts": {
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.236,
+        "tok_s": 67.05,
+        "ttft_s": 0.433,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 68565,
+        "duration_s": 2.857,
+        "sha256": "4909f761bfcf89863b88fc817757f092e74f120fd5bff5833c13728721158340",
+        "synthesis_s": 5.824,
+        "rtf": 0.491
+      },
+      "total_s": 9.06
+    },
+    "E_llm_tts_concurrent": {
+      "concurrent_total_s": 32.676,
+      "qwen_state": "READY",
+      "tts_state": "READY",
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.231,
+        "tok_s": 67.16,
+        "ttft_s": 0.422,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 45525,
+        "duration_s": 1.897,
+        "sha256": "5cb7fac806dc419e9a045a94b4b31ad4192b12d101a4ad40543f39f62d5bf52e",
+        "synthesis_s": 32.675
+      }
+    },
+    "F_long_multiseg": {
+      "llm": {
+        "content_preview": "人工智能的发展历程是一部从理论萌芽到深度赋能的壮丽史诗，其演进脉络清晰且充满变革。\n\n首先，人工智能的起源可追溯至 20 世纪 50 年代，当时科学家们首次提出",
+        "finish_reason": "stop",
+        "prompt_tokens": 41,
+        "completion_tokens": 217,
+        "total_s": 3.226,
+        "tok_s": 67.26,
+        "ttft_s": 0.4,
+        "stream_finish": "stop"
+      },
+      "tts_segments": [
+        {
+          "text": "第一段：欢迎使用本地推理。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 55125,
+          "duration_s": 2.297,
+          "sha256": "9858050d7c375b125c353561462a13b271a588148e42511445591f92b47926dc",
+          "synthesis_s": 3.036,
+          "rtf": 0.757
+        },
+        {
+          "text": "第二段：这是多段语音合成。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 62805,
+          "duration_s": 2.617,
+          "sha256": "38a4f5aea06e78e5cda2500093b7b62876266fa5e847f80c64e3026c81c2ec4c",
+          "synthesis_s": 3.416,
+          "rtf": 0.766
+        },
+        {
+          "text": "第三段：测试到此结束。",
+          "sample_rate": 24000,
+          "channels": 1,
+          "frames": 45525,
+          "duration_s": 1.897,
+          "sha256": "72851f5da6e41ef03d8bbb405e8f39637b6a64fcde0ff373b09cdcc033e18576",
+          "synthesis_s": 2.49,
+          "rtf": 0.762
+        }
+      ],
+      "total_s": 12.168
+    },
+    "G_multiturn": {
+      "llm": {
+        "content_preview": "你叫**小明**。",
+        "finish_reason": "stop",
+        "prompt_tokens": 34,
+        "completion_tokens": 6,
+        "total_s": 0.446,
+        "tok_s": 13.44,
+        "ttft_s": 0.382,
+        "stream_finish": "stop"
+      },
+      "tts": {
+        "sample_rate": 24000,
+        "channels": 1,
+        "frames": 35925,
+        "duration_s": 1.497,
+        "sha256": "7ddf93afab1e2df0ee55c755eb3595c72a08746e838ca0678877712bc736cd29",
+        "synthesis_s": 2.002,
+        "rtf": 0.748
+      }
+    },
+    "H_idle_unload_reload": {
+      "states_after_unload": {
+        "qwen-test": "SUSPENDED",
+        "tts-test": "SUSPENDED"
+      },
+      "qwen_reload_s": 19.204
+    },
+    "I_switch_reclaim": {
+      "tts_state_before_qwen": "READY",
+      "tts_state_after_qwen": "SUSPENDED",
+      "qwen_state": "READY",
+      "tts_eviction_evidence": {
+        "pid": 40492,
+        "generation": "fc19edcc37af4adab99f7ec1aa9eacf8",
+        "before_mib": 13286,
+        "after_mib": 8597,
+        "delta_mib": 4689,
+        "gpu_pid_absent": true,
+        "gpu_release": "CONSISTENT"
+      }
+    },
+    "J_budget_rejection": {
+      "budget_mib": 40000,
+      "total_mib": 32607,
+      "reserve_mib": 2048,
+      "result": "REJECTED:RuntimeError:GPU_BUDGET_IMPOSSIBLE",
+      "oom": false,
+      "free_mib": 23502
+    },
+    "K_soak": {
+      "skipped": true
+    }
+  },
+  "released_at_end": [],
+  "final_gpu": {
+    "total_mib": 32607,
+    "used_mib": 8600,
+    "free_mib": 23502
+  },
+  "final_delta_mib": -13,
+  "peak_vram": {
+    "total_mib": 32607,
+    "used_mib": 29458,
+    "free_mib": 2644,
+    "peak_at": "D_llm_then_tts"
+  },
+  "pool_run_id": "fb7f9c48b5ac4ee7bd2b49a172923ea7",
+  "oom_any": false
+}

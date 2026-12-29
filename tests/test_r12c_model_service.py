@@ -1,5 +1,6 @@
 import hashlib
 import io
+import json
 import subprocess
 
 import httpx
@@ -165,3 +166,34 @@ def test_bad_model_hash_does_not_start_a_process(setup_manager):
     with pytest.raises(ModelServiceError, match="HASH_MISMATCH"):
         manager.start()
     assert not processes
+
+
+def test_chat_max_tokens_is_configurable_and_metadata_captured(setup_manager, monkeypatch):
+    manager, processes, _healthy = setup_manager
+    manager.start()
+    manager.verify_loaded()
+    captured = []
+
+    def handler(request):
+        captured.append(json.loads(request.read()))
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": "hello"}, "finish_reason": "length"}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 4, "total_tokens": 11},
+        })
+
+    monkeypatch.setattr(manager, "_client", lambda: httpx.Client(
+        base_url="http://127.0.0.1:29187", transport=httpx.MockTransport(handler)
+    ))
+    try:
+        result = manager.chat_detailed([{"role": "user", "content": "hi"}])
+        assert result.content == "hello"
+        assert result.finish_reason == "length"
+        assert result.completion_tokens == 4
+        assert result.total_tokens == 11
+        assert captured[-1]["max_tokens"] == 2048
+        manager.chat([{"role": "user", "content": "hi"}], max_tokens=512)
+        assert captured[-1]["max_tokens"] == 512
+        manager.chat_detailed([{"role": "user", "content": "hi"}], max_tokens=4096)
+        assert captured[-1]["max_tokens"] == 4096
+    finally:
+        manager.stop()
