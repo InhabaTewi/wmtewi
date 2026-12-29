@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError, type ApiClient, type ChatModelOptions, type ModelRuntime } from './api'
 
-type Speech = { messageId: string; audio?: Blob; error?: string }
+type Speech = { messageId: string; audio?: Blob[]; error?: string }
+
+function base64ToBlob(base64: string, mime = 'audio/wav'): Blob {
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
+  return new Blob([bytes], { type: mime })
+}
 
 function useMessageSpeech(api: ApiClient, sessionId: string | null) {
   const [speech, setSpeech] = useState<Speech | null>(null)
@@ -19,8 +26,10 @@ function useMessageSpeech(api: ApiClient, sessionId: string | null) {
     request.current = controller
     setSpeech({ messageId })
     try {
-      const audio = await api.messageSpeech(sessionId, messageId, controller.signal)
-      if (!controller.signal.aborted) setSpeech({ messageId, audio })
+      const result = await api.messageSpeech(sessionId, messageId, controller.signal)
+      if (controller.signal.aborted) return
+      const audio = result.segments.map((segment) => base64ToBlob(segment.audio_base64))
+      setSpeech({ messageId, audio })
     } catch (error) {
       if (!controller.signal.aborted) {
         setSpeech({ messageId, error: error instanceof ApiError ? error.message : '请稍后重试' })

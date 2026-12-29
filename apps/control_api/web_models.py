@@ -1,10 +1,12 @@
 """Opt-in Web Chat dispatch to one registered GPU pool Worker."""
 
+import base64
 from datetime import UTC, datetime
 from typing import Annotated, get_args
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -73,8 +75,83 @@ def model_runtime(_: CurrentUser, session: Database) -> dict:
     return result
 
 
-@router.post("/sessions/{session_id}/messages/{message_id}/speech")
-async def speech(session_id: str, message_id: UUID, user: CurrentUser, session: Database) -> Response:
+SPEECH_MAX_SEGMENT_CHARS = 100
+SPEECH_SEGMENT_RETRIES = 2
+
+_SENTENCE_END = "。！？!?；;\n"
+_SOFT_BREAK = "，,、：:"
+
+
+class SpeechSegmentRead(BaseModel):
+    index: int
+    audio_base64: str = Field(min_length=1)
+
+
+class SpeechSegmentsResponse(BaseModel):
+    segments: list[SpeechSegmentRead]
+    count: int
+
+
+def _split_units(text: str, delimiters: str) -> list[str]:
+    units: list[str] = []
+    buffer = ""
+    for char in text:
+        buffer += char
+        if char in delimiters:
+            units.append(buffer)
+            buffer = ""
+    if buffer:
+        units.append(buffer)
+    return units
+
+
+def _hard_split(text: str, size: int) -> list[str]:
+    return [text[i:i + size] for i in range(0, len(text), size)]
+
+
+def segment_speech_text(text: str, max_chars: int = SPEECH_MAX_SEGMENT_CHARS) -> list[str]:
+    """Split speech text into ordered segments no longer than ``max_chars``.
+
+    Preserves character order and punctuation. Long runs are broken at
+    sentence-ending punctuation first, then at soft (clause) punctuation, and
+    only hard-split when a single clause still exceeds ``max_chars``.
+    """
+    text = text.strip()
+    if not text:
+        return []
+    if len(text) <= max_chars:
+        return [text]
+    segments: list[str] = []
+    current = ""
+    for unit in _split_units(text, _SENTENCE_END):
+        if len(unit) > max_chars:
+            if current:
+                segments.append(current)
+                current = ""
+            for clause in _split_units(unit, _SOFT_BREAK):
+                if len(clause) > max_chars:
+                    if current:
+                        segments.append(current)
+                        current = ""
+                    segments.extend(_hard_split(clause, max_chars))
+                elif len(current) + len(clause) <= max_chars:
+                    current += clause
+                else:
+                    segments.append(current)
+                    current = clause
+            continue
+        if len(current) + len(unit) <= max_chars:
+            current += unit
+        else:
+            segments.append(current)
+            current = unit
+    if current:
+        segments.append(current)
+    return [segment for segment in segments if segment]
+
+
+@router.post("/sessions/{session_id}/messages/{message_id}/speech", response_model=SpeechSegmentsResponse)
+async def speech(session_id: str, message_id: UUID, user: CurrentUser, session: Database) -> SpeechSegmentsResponse:
     target = settings.web_pool_worker_id
     if not target:
         raise HTTPException(404, "未启用本地语音")
@@ -83,11 +160,24 @@ async def speech(session_id: str, message_id: UUID, user: CurrentUser, session: 
         SessionRecord.owner_user_id == user.id, SessionRecord.channel == "web"))
     if not text:
         raise HTTPException(404, "未找到可朗读的回复")
-    if len(text) > 100:
-        raise HTTPException(422, "当前语音仅支持 100 字以内的回复")
+    segments = segment_speech_text(text)
+    if not segments:
+        raise HTTPException(422, "没有可朗读的内容")
     provider = PoolProvider(dependencies.SessionLocal, target, WorkerCapability.TTS)
-    try:
-        audio = await provider.synthesize(text)
-    except ProviderError as exc:
-        raise HTTPException(503, "本地语音合成失败，请检查模型状态") from exc
-    return Response(audio, media_type="audio/wav", headers={"Cache-Control": "private, no-store"})
+    rendered: list[SpeechSegmentRead] = []
+    for index, segment in enumerate(segments):
+        audio: bytes | None = None
+        for attempt in range(SPEECH_SEGMENT_RETRIES + 1):
+            try:
+                audio = await provider.synthesize(segment)
+                break
+            except ProviderError:
+                if attempt == SPEECH_SEGMENT_RETRIES:
+                    raise HTTPException(503, "本地语音合成失败，请检查模型状态")
+        if audio is None:
+            raise HTTPException(503, "本地语音合成失败，请检查模型状态")
+        rendered.append(SpeechSegmentRead(
+            index=index,
+            audio_base64=base64.b64encode(audio).decode("ascii"),
+        ))
+    return SpeechSegmentsResponse(segments=rendered, count=len(rendered))

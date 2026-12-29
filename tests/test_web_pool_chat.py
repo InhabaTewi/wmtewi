@@ -1,3 +1,4 @@
+import base64
 from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
@@ -92,7 +93,62 @@ async def test_speech_is_bound_to_owned_assistant_message(session, monkeypatch):
     voice.assert_not_awaited()
     result = await web_models.speech("web", reply.id, owner, session)
     voice.assert_awaited_once_with("你好")
-    assert result.media_type == "audio/wav" and "no-store" in result.headers["cache-control"]
+    assert result.count == 1 and len(result.segments) == 1
+    assert result.segments[0].index == 0
+    assert result.segments[0].audio_base64 == base64.b64encode(b"validated wav").decode("ascii")
+
+
+def test_segment_speech_text_keeps_short_text_intact():
+    assert web_models.segment_speech_text("你好") == ["你好"]
+    assert web_models.segment_speech_text("你好。" * 30) == ["你好。" * 30]
+
+
+def test_segment_speech_text_splits_long_text_at_sentence_boundaries():
+    text = "短句。" * 40
+    segments = web_models.segment_speech_text(text)
+    assert "".join(segments) == text
+    assert len(segments) == 2
+    assert all(len(segment) <= 100 for segment in segments)
+
+
+def test_segment_speech_text_hard_splits_when_no_punctuation():
+    text = "啊" * 150
+    segments = web_models.segment_speech_text(text)
+    assert "".join(segments) == text
+    assert segments == ["啊" * 100, "啊" * 50]
+
+
+def test_segment_speech_text_preserves_order_and_punctuation():
+    text = "第一句。第二句！第三句？" * 10
+    segments = web_models.segment_speech_text(text)
+    assert "".join(segments) == text
+    assert all(len(segment) <= 100 for segment in segments)
+
+
+@pytest.mark.asyncio
+async def test_speech_retries_only_failed_segment(session, monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    owner = User(id=uuid4(), display_name="a")
+    thread = SessionRecord(id="web", owner_user_id=owner.id, channel="web", user_id=str(owner.id))
+    reply = Message(session_id="web", role="assistant", content="短句。" * 40)
+    session.add_all([owner, thread, reply])
+    session.flush()
+    calls: list[str] = []
+
+    async def fake_synthesize(self, text: str) -> bytes:
+        calls.append(text)
+        if len(calls) == 2:
+            raise ProviderUnavailableError("transient")
+        return b"audio"
+
+    monkeypatch.setattr(PoolProvider, "synthesize", fake_synthesize)
+    result = await web_models.speech("web", reply.id, owner, session)
+    assert result.count == 2
+    assert len(calls) == 3
+    assert calls[0] == "短句。" * 33
+    assert calls[1] == "短句。" * 7
+    assert calls[2] == "短句。" * 7
+    assert all(segment.audio_base64 == base64.b64encode(b"audio").decode("ascii") for segment in result.segments)
 
 
 def test_pool_refuses_wrong_job_schema_before_lease():

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ModelMode, ModelRuntime } from './api'
 import type { ChatRuntime } from './useChatRuntime'
 
@@ -51,24 +51,38 @@ export function MessageSpeech({ chat, messageId }: { chat: ChatRuntime; messageI
   )
 }
 
-function SpeechPlayer({ audio }: { audio: Blob }) {
+function SpeechPlayer({ audio }: { audio: Blob[] }) {
   const player = useRef<HTMLAudioElement>(null)
+  const [index, setIndex] = useState(0)
   const [hint, setHint] = useState('')
+  const urls = useMemo(() => audio.map((blob) => URL.createObjectURL(blob)), [audio])
+
+  useEffect(() => () => urls.forEach((url) => URL.revokeObjectURL(url)), [urls])
+
   useEffect(() => {
-    const element = player.current!
-    const url = URL.createObjectURL(audio)
-    element.src = url
+    const element = player.current
+    if (!element || !urls.length) return
+    element.src = urls[0]
+    setIndex(0)
     void element.play().catch(() => {
-      if (element.src === url) setHint('未能自动播放，请手动播放')
+      if (element.src === urls[0]) setHint('未能自动播放，请手动播放')
     })
-    return () => {
-      element.pause()
-      element.removeAttribute('src')
-      URL.revokeObjectURL(url)
+  }, [urls])
+
+  const advance = () => {
+    const element = player.current
+    if (!element) return
+    const next = index + 1
+    if (next < urls.length) {
+      setIndex(next)
+      element.src = urls[next]
+      void element.play().catch(() => setHint('未能自动播放，请手动播放'))
     }
-  }, [audio])
+  }
+
   return <>
-    <audio ref={player} controls aria-label="播放语音" onPlaying={() => setHint('')} />
+    <audio ref={player} controls aria-label="播放语音" onEnded={advance} onPlaying={() => setHint('')} />
+    {urls.length > 1 && <span role="status">语音进度：第 {index + 1} / {urls.length} 段</span>}
     {hint && <span>{hint}</span>}
   </>
 }

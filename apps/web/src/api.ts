@@ -76,6 +76,11 @@ export type SendMessageResult = {
   runtime_mode: 'local' | 'api'
 }
 
+export type SpeechSegments = {
+  segments: { index: number; audio_base64: string }[]
+  count: number
+}
+
 export type R12ReviewMode = {
   scope_type: 'global' | 'group' | 'private'
   scope_id: string | null
@@ -504,14 +509,9 @@ export class ApiClient {
     })
   }
 
-  async messageSpeech(sessionId: string, messageId: string, signal?: AbortSignal): Promise<Blob> {
+  async messageSpeech(sessionId: string, messageId: string, signal?: AbortSignal): Promise<SpeechSegments> {
     const path = `/user/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/speech`
-    const response = await this.requestResponse(path, { method: 'POST', signal })
-    const audio = await response.blob()
-    if (!audio.size || audio.type.split(';')[0] !== 'audio/wav') {
-      throw new ApiError(response.status, '未收到有效的 WAV 音频')
-    }
-    return audio
+    return this.request<SpeechSegments>(path, { method: 'POST', signal })
   }
 
   getAdminOverview(): Promise<AdminOverview> {

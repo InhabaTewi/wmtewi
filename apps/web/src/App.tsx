@@ -394,7 +394,7 @@ function formatTimestamp(value: string): string {
 function formatError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.status === 0) {
-      return '连接失败，请确认本地 API 正在运行。'
+      return '连接失败：无法访问对话服务。请确认后端 Core 已启动、网络可达，且跨域(CORS)已允许当前站点。'
     }
     if (error.status >= 500) {
       return `服务器错误：${error.message}`
