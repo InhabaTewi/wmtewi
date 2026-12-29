@@ -38,7 +38,7 @@
 | 位置 | 地址 | 含义 |
 |---|---|---|
 | Aliyun 宿主机 | `127.0.0.1:<R13_TEST_CORE_HOST_PORT>` | 测试 Core 容器发布到宿主机的端口 |
-| Aliyun 测试 Core 容器内部 | `0.0.0.0:8000`（FastAPI） | Core 进程实际监听端口 |
+| Aliyun 测试 Core 容器内部 | `0.0.0.0:8080`（按分支内 `Containerfile`） | Core 进程实际监听端口（生产 `inaba-core` 为 8000，由主工作区另一 Dockerfile 构建，不在本分支） |
 | Aliyun 宿主机（生产，禁触） | `127.0.0.1:1515` | 生产 `inaba-core`，**联调绝不使用** |
 | Windows 本机 | `127.0.0.1:25115` | SSH 本地转发端口 → 测试 Core |
 | Windows 本机 | `127.0.0.1:3000` | NapCat OneBot HTTP |
