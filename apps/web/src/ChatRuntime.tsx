@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ModelMode, ModelRuntime } from './api'
 import type { ChatRuntime } from './useChatRuntime'
 
@@ -55,9 +55,13 @@ function SpeechPlayer({ audio }: { audio: Blob[] }) {
   const player = useRef<HTMLAudioElement>(null)
   const [index, setIndex] = useState(0)
   const [hint, setHint] = useState('')
-  const urls = useMemo(() => audio.map((blob) => URL.createObjectURL(blob)), [audio])
+  const [urls, setUrls] = useState<string[]>([])
 
-  useEffect(() => () => urls.forEach((url) => URL.revokeObjectURL(url)), [urls])
+  useEffect(() => {
+    const created = audio.map((blob) => URL.createObjectURL(blob))
+    setUrls(created)
+    return () => created.forEach((url) => URL.revokeObjectURL(url))
+  }, [audio])
 
   useEffect(() => {
     const element = player.current
