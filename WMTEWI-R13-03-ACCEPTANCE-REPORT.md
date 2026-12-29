@@ -19,14 +19,19 @@
 
 **重要说明**：本报告严格遵守“不得以 MOCK 冒充 PASS”的原则。所有“真实联调”项均因**可明确列举的基础设施阻塞**而标记为 `NOT_RUN`，不包含任何伪造的本地/外部模型结果。代码实现与离线测试均已通过真实断言验证（见下文证据）。
 
-## 1. 代码与离线测试基线（全部 PASS）
+## 1. 代码与离线测试基线（按范围统计，不宣称“全部 PASS”）
 
-### 后端测试
+> 口径约定：`PASS` = 本范围断言真实执行且通过；`FAIL` = 本范围断言执行失败；`NOT_RUN` = 未执行。环境缺口导致的失败**如实记 `FAIL`**，不通过缩小统计范围或 skip 来转为 `PASS`。
 
-- 运行方式：`D:/AIGC/wmtewi/.venv/Scripts/python.exe -m pytest`
-- 结果：`256 passed, 30 failed`
-- 30 个失败**全部**集中在 `test_r12c_*` 与 `test_windows_desktop_agent.py`，失败原因为工作区 venv 缺少 `pywinauto` / `pywin32`（`ntsecuritycon`）等 Windows 桌面自动化依赖（`ModuleNotFoundError`），与 R13-03 改动**无关**，属既存环境缺口。
-- R13-03 相关测试（`test_web_pool_chat.py`、`test_qq_channel.py`、`test_gpu_tts_provider.py`）**37 passed**，全部通过。
+### 后端测试（两个环境，Windows，2026-12-29 实测）
+
+| 范围 | 结果 | 口径 |
+|---|---|---|
+| 后端全量（共享工作区 venv，无桌面自动化依赖） | `266 passed, 30 failed` | 30 个失败记 `FAIL`；其中 3 个为缺 `pywinauto`/`ntsecuritycon` 的环境缺口，另 27 个为既存代码/测试漂移（见第 9 节），**均与 R13-03 无关** |
+| 后端全量（独立 Windows 测试 venv，补齐 `pywinauto`/`pywin32`/`ntsecuritycon`） | `269 passed, 27 failed` | 3 个环境缺口转 `PASS`；剩余 27 个失败与基线 `df9f208` **完全一致**（见第 9 节） |
+| R13-03 相关定向（`test_web_pool_chat.py`、`test_qq_channel.py`、`test_gpu_tts_provider.py`） | `PASS` | 真实断言执行且通过 |
+
+- 运行方式：`D:/AIGC/wmtewi/.venv/Scripts/python.exe -m pytest`（共享 venv）；`D:/AIGC/wmtewi-r13-01-sync-a67cee7/.venv-win/Scripts/python.exe -m pytest`（独立 Windows 测试 venv）。
 
 ### 前端测试
 
@@ -37,19 +42,23 @@
 ### 本次改动范围
 
 ```
- apps/control_api/web_models.py | 110 ++++++++----   # 长文本分段语音端点
- apps/web/src/App.tsx           |   2 +-             # 跨主机错误提示
- apps/web/src/ChatRuntime.tsx   |  38 ++++++----      # 分段播放/进度
- apps/web/src/api.ts            |  14 +++++--        # 分段响应类型
- apps/web/src/api.test.ts       |   9 ++---
- apps/web/src/useChatRuntime.ts |  15 +++++--        # 分段状态机
- tests/test_web_pool_chat.py    |  58 +++++++++++++-- # 分段/重试测试
- tests/test_qq_channel.py       | (新增) 19 测试      # QQ 通道全链路
+ apps/control_api/web_models.py        | 显式三模式路由 + qq_chat_router + 分段语音端点
+ apps/control_api/main.py              | QQ Webhook 接入 qq_chat_router
+ packages/providers/pool_chat.py       | WebChatRouter → ChatModeRouter（Web/QQ 共用）
+ packages/persistence/config.py        | 新增 qq_chat_mode / qq_allow_external_analysis
+ apps/web/e2e/chat-runtime.spec.ts     | 语音返回 JSON 分段 + 新增第 5 条多段播放测试
+ apps/web/src/App.tsx                  | 跨主机错误提示
+ apps/web/src/ChatRuntime.tsx          | 分段播放/进度
+ apps/web/src/api.ts                   | 分段响应类型
+ apps/web/src/api.test.ts              | 分段类型测试
+ apps/web/src/useChatRuntime.ts        | 分段状态机
+ tests/test_web_pool_chat.py           | QQ 三模式路由/授权/作用域/离线测试 + 分段/重试
+ tests/test_qq_channel.py              | (新增) QQ 通道全链路
 ```
 
 ## 2. 验收 A — Core ↔ Worker ↔ 本地 Qwen ↔ Web
 
-**代码状态：PASS**。R13-02 基线已实现“鉴权 Web Chat 与语音经按需 GPU Worker 路由”（`web_models.py`、`pool_chat.py` 的 `WebChatRouter`、`pool_worker.py`、`scripts/gpu_chat_worker.py`）。R13-03 在其上扩展长文本分段语音与前端能力。
+**代码状态：PASS**。R13-02 基线已实现“鉴权 Web Chat 与语音经按需 GPU Worker 路由”（`web_models.py`、`pool_chat.py` 的 `ChatModeRouter`、`pool_worker.py`、`scripts/gpu_chat_worker.py`）。R13-03 在其上扩展长文本分段语音与前端能力。
 
 **离线测试：PASS**。`tests/test_web_pool_chat.py` 覆盖三模式路由、Worker 心跳/队列/显存摘要、语音端点鉴权与本人会话边界。
 
@@ -60,7 +69,7 @@
 
 ## 3. 验收 B — EXTERNAL_ONLY 外部模型
 
-**代码状态：PASS**。`WebChatRouter`（`packages/providers/pool_chat.py`）的 `EXTERNAL_ONLY` 模式仅使用 Core 已有外部 Provider；`web_allow_external_analysis` 门控与外部密钥读取路径齐全（`packages/persistence/config.py` 的 `external_llm_api_key` / `external_llm_base_url` / `external_llm_model`）。
+**代码状态：PASS**。`ChatModeRouter`（`packages/providers/pool_chat.py`）的 `EXTERNAL_ONLY` 模式仅使用 Core 已有外部 Provider；`web_allow_external_analysis` 门控与外部密钥读取路径齐全（`packages/persistence/config.py` 的 `external_llm_api_key` / `external_llm_base_url` / `external_llm_model`）。
 
 **离线测试：PASS**。路由选择、未授权外部分析返回 403、其他用户点播返回 404 等均有定向测试覆盖。
 
@@ -82,7 +91,7 @@
 - 适配：`onebot_to_channel_message`（忽略非消息/无 group_id 群消息；拒绝 `[CQ:` 与混合非文本段；构建 `private:{user}` / `group:{gid}:user:{uid}` 会话键）。
 - 处理：`QQChannelService.process`（ChannelEvent 去重、未知用户落库、`qq:` 会话、`qq-default` 人格绑定、`ChatService` 调用、出站发送）。
 - 出站：`NapCatHttpQQOutboundSender`（`send_private_msg` / `send_group_msg`，超时/HTTP/连接错误映射）。
-- 三模式路由：走服务端全局 `LLM_PROVIDER_MODE`（`cloud` / `local_worker` / `prefer_local_with_cloud_fallback`），与 Web 每请求 `ChatMode` 不同。
+- 三模式路由：走显式配置 `QQ_CHAT_MODE`（`LOCAL_ONLY` / `EXTERNAL_ONLY` / `HYBRID_AGENT`）+ `QQ_ALLOW_EXTERNAL_ANALYSIS`，由 `ChatModeRouter`（`packages/providers/pool_chat.py`）与 `web_models.qq_chat_router` 统一执行；**不再**使用全局 `LLM_PROVIDER_MODE`（`prefer_local_with_cloud_fallback` 不再作为 QQ 最终回复路径）。Web 与 QQ 现共享同一显式三模式路由实现。
 
 **离线测试：PASS**。新增 `tests/test_qq_channel.py` **19/19 通过**，覆盖适配器（私聊/群聊/名片/CQ 拒绝/空白/拼接/混合段拒绝）、出站（成功/超时/HTTP/连接错误）、鉴权（未配置/缺头/服务令牌/不匹配/匹配）、端到端+去重。
 
@@ -113,4 +122,45 @@
 
 - 本报告：`WMTEWI-R13-03-ACCEPTANCE-REPORT.md`
 - 待验证清单与解除手册：`WMTEWI-R13-03-PENDING-VERIFICATION.md`
-- 代码改动：`apps/control_api/web_models.py`、`apps/web/src/*`、`tests/test_web_pool_chat.py`、`tests/test_qq_channel.py`
+- 代码改动：`apps/control_api/web_models.py`、`apps/control_api/main.py`、`packages/providers/pool_chat.py`、`packages/persistence/config.py`、`apps/web/src/*`、`apps/web/e2e/chat-runtime.spec.ts`、`tests/test_web_pool_chat.py`、`tests/test_qq_channel.py`
+
+## 9. 独立 Windows 测试 venv 与基线对比（R13-02 `df9f208` vs R13-03 `85e4517`）
+
+### 9.1 环境
+
+- 独立测试 venv：`D:/AIGC/wmtewi-r13-01-sync-a67cee7/.venv-win`（`uv venv --python 3.13`，CPython 3.13.14）。
+- 依赖安装：`uv pip install -e ".[desktop,dev]"`，补齐桌面自动化依赖：`pywinauto==0.6.9`、`pywin32==312`（提供 `ntsecuritycon`）、`Pillow==12.3.0`。
+- 基线工作树：`git worktree add D:/AIGC/wmtewi-r13-02-baseline df9f20889cd312c1563b0b8df704ad4454fe8455`（R13-02）。
+- 对比方法：同一 `.venv-win`、同一测试命令，仅切换工作树（cwd 决定 `apps`/`packages` 解析到对应提交的代码）。
+
+### 9.2 对比结论
+
+| | 基线 `df9f208`（R13-02） | HEAD `85e4517`（R13-03） |
+|---|---|---|
+| 10 个 r12c/desktop 测试文件失败数 | 27 FAILED | 27 FAILED |
+| 失败测试清单 | 27 项 | **与基线完全相同（无差异）** |
+
+**结论**：27 个失败在 R13-02 基线即已存在；R13-03（HEAD）既未引入、也未修复任何一项，与本轮改动无关。
+
+### 9.3 原 30 个失败的去向（补齐桌面依赖后）
+
+原共享工作区 venv 的 30 个失败中，3 个属环境缺口，补齐依赖后转 `PASS`：
+
+| 测试 | 原失败原因 | 补齐依赖后 |
+|---|---|---|
+| `test_windows_desktop_agent.py::test_api_reports_autonomous_mode_unavailable` | `ModuleNotFoundError: pywinauto` | PASS |
+| `test_windows_desktop_agent.py::test_api_reports_initial_planner_failure_code` | `ModuleNotFoundError: pywinauto` | PASS |
+| `test_r12c_embedding_supervisor.py::test_exited_owned_process_is_restarted_with_a_bounded_budget` | `ModuleNotFoundError: ntsecuritycon` | PASS |
+
+### 9.4 剩余 27 个失败（基线 = HEAD，均非 R13-03 引入）
+
+按根因归类：
+
+1. **`R12C_EXACT_ONLY_CLAIM_ADMISSION_PATH_REQUIRED`（23 个）** — 测试夹具直接构造 `WorkerConfig(r12c_exact_only=True, ...)` 而未提供 `r12c_claim_admission_file`，触发 `apps/local_model_worker/config.py` 的 `validate_r12c_identity`。属测试与当前 `WorkerConfig` 模式漂移（既存）。
+   - `tests/test_r12c_supervisor.py`（9）：`test_supervisor_rejects_mismatched_model_and_bootstrap`、`test_supervisor_stops_owned_model_when_cloud_remains_unavailable`、`test_supervisor_rejects_existing_stop_marker`、`test_supervisor_discovers_only_explicit_c10_test_jobs[none|verified|wrong_worker|not_terminal|explicit]`、`test_http_events_have_timestamps_and_never_log_credentials`。
+   - `tests/test_r12c_worker_compatibility.py`（14）：`test_exact_only_requires_verified_model_before_any_claim`、`test_lost_exact_claim_response_is_queried_but_never_reclaimed`、`test_lost_complete_response_queries_before_replay[True|False]`、`test_complete_recovery_never_repeats_model_generation`、`test_uncertain_complete_never_accepts_mismatch_or_expired_lease[result|worker|expired]`、`test_exact_only_client_never_falls_back_to_unscoped_or_old_route`、`test_c10_test_discovery_is_bound_to_the_exact_worker`、`test_c10_test_discovery_rejects_malformed_job_lists[body0|body1|body2|body3]`。
+2. **`R12C_PRIVATE_DIRECTORY_ACL_INVALID`（1 个）** — `test_windows_private_file_acl_and_broad_grant_rejection`：`_require_private_directory` 的严格 ACL 校验（禁用继承、单一当前用户 FullControl 规则）未通过（`config.py:319`）。
+3. **`CloudProtocolError: R12C registration recovery or private storage required`（1 个）** — `test_real_private_store_persists_dummy_and_reloads_after_restart`（`runtime.py:261`）。
+4. **嵌入健康断言失败（2 个）** — `test_r12c_embedding_supervisor.py` 的 `test_ready_probe_requires_expected_model_and_finite_1536_vector`、`test_unhealthy_service_is_gracefully_stopped_before_restart`：`is_ready()` / `recover_if_unhealthy()` 返回 `False`（健康检查 `ConnectError`，嵌入服务不可达）。
+
+> 上述 27 项为既存问题，不属 R13-03 交付范围；按“未完成项如实保留”原则记 `FAIL`，不通过 skip 或缩小统计范围转为 `PASS`。

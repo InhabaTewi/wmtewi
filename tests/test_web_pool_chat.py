@@ -9,7 +9,7 @@ from apps.control_api import web_models
 from apps.local_model_worker.pool_worker import PoolWorker
 from packages.persistence.models import Message, SessionRecord, User
 from packages.providers.base import ProviderUnavailableError
-from packages.providers.pool_chat import Analysis, PoolProvider, WebChatRouter
+from packages.providers.pool_chat import Analysis, ChatModeRouter, PoolProvider
 from packages.providers.router import ProviderRouter
 from packages.schemas.chat import AgentResponse
 from packages.schemas.user import UserChatMessageCreate
@@ -28,7 +28,7 @@ async def test_local_failure_never_delegates_final_speech(mode):
     external, local = provider("api"), provider("local")
     local.generate.side_effect = ProviderUnavailableError("offline")
     with pytest.raises(ProviderUnavailableError):
-        await WebChatRouter(mode, local, external).generate([], AgentResponse, "trace")
+        await ChatModeRouter(mode, local, external).generate([], AgentResponse, "trace")
     external.health.assert_not_called()
     external.generate.assert_not_called()
 
@@ -37,7 +37,7 @@ async def test_local_failure_never_delegates_final_speech(mode):
 async def test_external_only_uses_context_without_local_health_check():
     external, local = provider("api"), provider("local")
     messages = [{"role": "system", "content": "persona and knowledge"}]
-    response, route = await WebChatRouter("EXTERNAL_ONLY", local, external).generate(
+    response, route = await ChatModeRouter("EXTERNAL_ONLY", local, external).generate(
         messages, AgentResponse, "trace")
     external.generate.assert_awaited_once_with(messages, AgentResponse, "trace")
     assert response.speech == "api" and route.runtime_mode == "api"
@@ -55,7 +55,7 @@ async def test_hybrid_requires_permission_and_keeps_context_local(monkeypatch):
         web_models.chat_router(request, ProviderRouter(external))
     assert rejected.value.status_code == 403
     messages = [{"role": "system", "content": "private"}, {"role": "user", "content": "task"}]
-    response, route = await WebChatRouter("HYBRID_AGENT", local, external, analyze=True).generate(
+    response, route = await ChatModeRouter("HYBRID_AGENT", local, external, analyze=True).generate(
         messages, AgentResponse, "trace")
     assert response.speech == "local" and route.runtime_mode == "local"
     assert "private" not in str(external.generate.await_args)
@@ -158,3 +158,82 @@ def test_pool_refuses_wrong_job_schema_before_lease():
     with pytest.raises(ValueError, match="UNSUPPORTED_POOL_RESPONSE"):
         PoolWorker("pool", Mock(), pool).execute(claim)
     pool.lease.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# QQ explicit three-mode routing (web_models.qq_chat_router)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "qq_mode, expected_mode, has_local",
+    [("LOCAL_ONLY", "local_worker", True), ("EXTERNAL_ONLY", "cloud", False), ("HYBRID_AGENT", "local_worker", True)],
+)
+def test_qq_chat_router_maps_config_to_explicit_mode(qq_mode, expected_mode, has_local, monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    monkeypatch.setattr(web_models.settings, "qq_chat_mode", qq_mode)
+    monkeypatch.setattr(web_models.settings, "qq_allow_external_analysis", False)
+    router = web_models.qq_chat_router(ProviderRouter(external=provider("api")))
+    assert isinstance(router, ChatModeRouter)
+    assert router.chat_mode == qq_mode and router.mode == expected_mode
+    assert router.analyze is False
+    assert (router.local is not None) is has_local
+    if has_local:
+        assert isinstance(router.local, PoolProvider)
+
+
+def test_qq_hybrid_analysis_is_authorized_by_trusted_config(monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    monkeypatch.setattr(web_models.settings, "qq_chat_mode", "HYBRID_AGENT")
+    monkeypatch.setattr(web_models.settings, "qq_allow_external_analysis", False)
+    assert web_models.qq_chat_router(ProviderRouter(external=provider("api"))).analyze is False
+    monkeypatch.setattr(web_models.settings, "qq_allow_external_analysis", True)
+    assert web_models.qq_chat_router(ProviderRouter(external=provider("api"))).analyze is True
+
+
+def test_qq_hybrid_analysis_ignored_outside_hybrid_mode(monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    monkeypatch.setattr(web_models.settings, "qq_chat_mode", "EXTERNAL_ONLY")
+    monkeypatch.setattr(web_models.settings, "qq_allow_external_analysis", True)
+    router = web_models.qq_chat_router(ProviderRouter(external=provider("api")))
+    assert router.analyze is False
+
+
+def test_qq_local_mode_without_pool_worker_fails(monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", None)
+    monkeypatch.setattr(web_models.settings, "qq_chat_mode", "LOCAL_ONLY")
+    with pytest.raises(HTTPException) as exc:
+        web_models.qq_chat_router(ProviderRouter(external=provider("api")))
+    assert exc.value.status_code == 409
+
+
+def test_qq_external_only_works_without_pool_worker(monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", None)
+    monkeypatch.setattr(web_models.settings, "qq_chat_mode", "EXTERNAL_ONLY")
+    router = web_models.qq_chat_router(ProviderRouter(external=provider("api")))
+    assert router.mode == "cloud"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["LOCAL_ONLY", "HYBRID_AGENT"])
+async def test_qq_local_offline_fails_without_cloud_fallback(mode):
+    external, local = provider("api"), provider("local")
+    local.generate.side_effect = ProviderUnavailableError("offline")
+    with pytest.raises(ProviderUnavailableError):
+        await ChatModeRouter(mode, local, external).generate(
+            [{"role": "user", "content": "问题"}], AgentResponse, "trace")
+    external.generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_qq_hybrid_keeps_external_scope_to_current_question():
+    external, local = provider("api"), provider("local")
+    external.generate.return_value = Analysis(analysis="reference")
+    messages = [
+        {"role": "system", "content": "private persona and history"},
+        {"role": "user", "content": "task"},
+    ]
+    response, route = await ChatModeRouter("HYBRID_AGENT", local, external, analyze=True).generate(
+        messages, AgentResponse, "trace")
+    assert response.speech == "local" and route.runtime_mode == "local"
+    assert "private persona and history" not in str(external.generate.await_args)
+    assert "task" in str(external.generate.await_args)
+    assert route.trace_metadata["external_analysis"] is True

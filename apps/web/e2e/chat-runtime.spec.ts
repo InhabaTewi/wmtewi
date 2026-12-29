@@ -118,7 +118,13 @@ test('speech polls, allows manual playback on mobile and releases audio on sessi
     expect(route.request().method()).toBe('POST')
     runtime.models[0] = { ...runtime.models[0], state: 'READY', active_requests: 1 }
     await expect.poll(polls).toBeGreaterThanOrEqual(before + 2)
-    await route.fulfill({ contentType: 'audio/wav', body: Buffer.from('UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==', 'base64') })
+    await route.fulfill({
+      contentType: 'application/json',
+      json: {
+        segments: [{ index: 0, audio_base64: 'UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==' }],
+        count: 1,
+      },
+    })
   })
   await page.getByText('生成语音').click()
   await expect(page.getByText('语音生成中...')).toBeVisible()
@@ -134,4 +140,34 @@ test('speech polls, allows manual playback on mobile and releases audio on sessi
   await expect(page.getByText('回复', { exact: true })).toBeVisible()
   await expect(audio).toHaveCount(0)
   expect(await page.evaluate((src) => fetch(src!).then(() => false, () => true), url)).toBe(true)
+})
+
+test('speech plays segments in order and reports progress', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      this.dataset.attempted = 'yes'
+      return Promise.reject(new DOMException('blocked', 'NotAllowedError'))
+    }
+  })
+  await openChat(page)
+  await page.route('**/sessions/A/messages/m/speech', (route) => route.fulfill({
+    contentType: 'application/json',
+    json: {
+      segments: [
+        { index: 0, audio_base64: 'AA==' },
+        { index: 1, audio_base64: 'AQ==' },
+      ],
+      count: 2,
+    },
+  }))
+  await page.getByText('生成语音').click()
+  await expect(page.getByText('语音进度：第 1 / 2 段')).toBeVisible()
+  const audio = page.locator('audio[controls]')
+  await expect(audio).toHaveAttribute('data-attempted', 'yes')
+  const first = await audio.getAttribute('src')
+  await audio.evaluate((element) => element.dispatchEvent(new Event('ended', { bubbles: true })))
+  await expect(page.getByText('语音进度：第 2 / 2 段')).toBeVisible()
+  await expect(audio).not.toHaveAttribute('src', first)
+  await expect(audio).toHaveAttribute('data-attempted', 'yes')
 })

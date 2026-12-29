@@ -22,9 +22,33 @@
 ### 解除条件
 
 1. 构建含 R13-02/R13-03 代码的 Core 镜像（来源为当前 `feature/wmtewi-r13-03-integration` 分支）。
-2. 以**授权测试身份**在 Aliyun 启动一个测试 Core 容器（**不得**替换/触碰生产 `inaba-core`、`inaba-core-prod-failover` 与 25110 生产端口）。
+2. 以**授权测试身份**在 Aliyun 启动一个测试 Core 容器，并将其发布到**专用测试端口** `<R13_TEST_CORE_HOST_PORT>`（示例 `25115`）。
+   - **不得**替换/触碰生产 `inaba-core`、`inaba-core-prod-failover`，**不得**使用 `1515`（生产 `inaba-core` 的宿主机端口）或 25110 生产端口。
+   - 真实联调时，本手册中所有 `<R13_TEST_CORE_HOST_PORT>` 一律替换为交付方实际给出的测试端口。
 3. 设置环境：`WEB_POOL_WORKER_ID=r13-web-01`（可选 `WEB_ALLOW_EXTERNAL_ANALYSIS=true` 供 B/C 验收）。
-4. 冷启动调优（可选）：`LOCAL_JOB_CLAIM_TIMEOUT_SECONDS=90`、`LOCAL_INFERENCE_TIMEOUT_SECONDS=300`、`LOCAL_WORKER_JOB_LEASE_SECONDS=300`、`LOCAL_WORKER_JOB_TTL_SECONDS=440`。
+4. QQ 三模式（验收 D）使用显式模式配置，**不再**依赖全局 `LLM_PROVIDER_MODE`：
+   - `QQ_CHAT_MODE=LOCAL_ONLY | EXTERNAL_ONLY | HYBRID_AGENT`（默认 `LOCAL_ONLY`）
+   - `QQ_ALLOW_EXTERNAL_ANALYSIS=false | true`（仅 `HYBRID_AGENT` 时生效，控制外部分析授权）
+5. 冷启动调优（可选）：`LOCAL_JOB_CLAIM_TIMEOUT_SECONDS=90`、`LOCAL_INFERENCE_TIMEOUT_SECONDS=300`、`LOCAL_WORKER_JOB_LEASE_SECONDS=300`、`LOCAL_WORKER_JOB_TTL_SECONDS=440`。
+
+### 地址语义与通信方向（统一约定）
+
+下表澄清“主机 / 容器 / Windows”三处 `127.0.0.1` 与端口的不同含义，避免串台：
+
+| 位置 | 地址 | 含义 |
+|---|---|---|
+| Aliyun 宿主机 | `127.0.0.1:<R13_TEST_CORE_HOST_PORT>` | 测试 Core 容器发布到宿主机的端口 |
+| Aliyun 测试 Core 容器内部 | `0.0.0.0:8000`（FastAPI） | Core 进程实际监听端口 |
+| Aliyun 宿主机（生产，禁触） | `127.0.0.1:1515` | 生产 `inaba-core`，**联调绝不使用** |
+| Windows 本机 | `127.0.0.1:25115` | SSH 本地转发端口 → 测试 Core |
+| Windows 本机 | `127.0.0.1:3000` | NapCat OneBot HTTP |
+| Windows 本机 | `127.0.0.1:25112` | llama-server（本地模型） |
+
+通信方向：
+
+1. **Windows → Core（Worker / Web）**：Windows 建立 `ssh -L 25115:127.0.0.1:<R13_TEST_CORE_HOST_PORT> AliyunServer`，Worker 与 Web 前端统一走 `http://127.0.0.1:25115`。此处的 `127.0.0.1` 是 **Aliyun 宿主机回环**（测试容器发布的端口），不是容器内部回环。
+2. **QQ → Core（入站）**：Windows 上 NapCat 将 OneBot 事件 POST 到 Core Webhook `/channels/qq/onebot/events`。Core 在 Aliyun，故 NapCat 上报地址需指向 Core 可达地址（`http://<Aliyun测试Core地址>/channels/qq/onebot/events`），可用 `ssh -R` 反向隧道或交付方提供的可达地址。
+3. **Core → QQ（出站）**：Core 的 NapCat 出站发送器调用 `QQ_NAPCAT_API_BASE_URL`。因 NapCat 在 Windows，Aliyun Core 需经反向隧道（`ssh -R`）才能触达 `127.0.0.1:3000`；否则该地址对 Core 无效。
 
 ## 三、B2 — 非提升 Windows Worker（验收 A / C / E）
 
@@ -36,8 +60,9 @@
 ### 解除条件（在非提升 Windows 普通账户会话执行）
 
 ```powershell
-# 1) 建立到云端 Core 的 SSH 隧道（本地 25115 -> Aliyun 127.0.0.1:1515 -> Core 8000）
-ssh -L 25115:127.0.0.1:1515 AliyunServer
+# 1) 建立到云端测试 Core 的 SSH 隧道（本地 25115 -> Aliyun 127.0.0.1:<R13_TEST_CORE_HOST_PORT> -> 容器 8000）
+#    <R13_TEST_CORE_HOST_PORT> = 交付方给出的测试 Core 宿主机端口（严禁使用生产 1515）
+ssh -L 25115:127.0.0.1:<R13_TEST_CORE_HOST_PORT> AliyunServer
 
 # 2) 非提升会话运行 Worker（首次注册需 --bootstrap；已注册后省略）
 $py = 'C:\Program Files\WMTEWI\GPUManager\runtime\manager-venv\Scripts\python.exe'
@@ -68,7 +93,8 @@ $py = 'C:\Program Files\WMTEWI\GPUManager\runtime\manager-venv\Scripts\python.ex
    - `qq_channel_token`（Core 入站 Webhook 鉴权，必须不同于服务令牌）
    - `qq_outbound_enabled=true`
 3. 将 NapCat 的事件上报指向 Core Webhook `/channels/qq/onebot/events`。
-4. 验证三模式路由走服务端全局 `LLM_PROVIDER_MODE`（`cloud` / `local_worker` / `prefer_local_with_cloud_fallback`）。
+4. 验证三模式路由走显式配置 `QQ_CHAT_MODE`（`LOCAL_ONLY` / `EXTERNAL_ONLY` / `HYBRID_AGENT`）+ `QQ_ALLOW_EXTERNAL_ANALYSIS`，**不使用**全局 `LLM_PROVIDER_MODE`（`prefer_local_with_cloud_fallback` 不再作为 QQ 最终回复路径）。
+5. 双向通信前提：NapCat 上报地址与 Core 出站的 `QQ_NAPCAT_API_BASE_URL` 必须互相可达（见“地址语义与通信方向”第 2、3 条）；仅单向可达会造成收发缺失。
 
 ## 五、本地模型池（验收 A / C / E 的模型侧）
 

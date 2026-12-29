@@ -369,8 +369,9 @@ async def receive_qq_onebot_event(
             except ReviewError as exc:
                 raise HTTPException(status_code=422, detail=exc.code) from exc
         return ChannelWebhookResponse(action="ignored")
+    qq_router = web_models.qq_chat_router(router)
     try:
-        result = await QQChannelService(session, router, knowledge_service).process(
+        result = await QQChannelService(session, qq_router, knowledge_service).process(
             adapted.message,
             display_name=adapted.display_name or adapted.message.channel_user_key,
             message_id=adapted.message_id,

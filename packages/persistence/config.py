@@ -49,6 +49,8 @@ class Settings(BaseSettings):
 
     service_token: SecretStr | None = None
     qq_channel_token: SecretStr | None = None
+    qq_chat_mode: Literal["LOCAL_ONLY", "EXTERNAL_ONLY", "HYBRID_AGENT"] = "LOCAL_ONLY"
+    qq_allow_external_analysis: bool = False
     qq_outbound_enabled: bool = False
     qq_napcat_api_base_url: str | None = None
     qq_napcat_access_token: SecretStr | None = None

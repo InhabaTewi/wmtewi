@@ -1,4 +1,4 @@
-"""Explicit Web routes; never use the legacy automatic failover path."""
+"""Explicit three-mode chat routing (Web + QQ); never use the legacy automatic failover path."""
 
 import base64
 from uuid import uuid4
@@ -78,7 +78,7 @@ class PoolProvider(LocalWorkerProvider):
         return data
 
 
-class WebChatRouter(ProviderRouter):
+class ChatModeRouter(ProviderRouter):
     def __init__(self, mode: ChatMode, local: LLMProvider | None, external: LLMProvider | None,
                  *, analyze: bool = False):
         if analyze and mode != "HYBRID_AGENT":
