@@ -1,0 +1,104 @@
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+
+from apps.control_api import web_models
+from apps.local_model_worker.pool_worker import PoolWorker
+from packages.persistence.models import Message, SessionRecord, User
+from packages.providers.base import ProviderUnavailableError
+from packages.providers.pool_chat import Analysis, PoolProvider, WebChatRouter
+from packages.providers.router import ProviderRouter
+from packages.schemas.chat import AgentResponse
+from packages.schemas.user import UserChatMessageCreate
+from packages.schemas.worker import GPU_POOL_VERSION, WorkerCapability, WorkerRegisterRequest
+from packages.worker_nodes.service import WorkerRegistryService
+
+
+def provider(label):
+    return Mock(name=label, model_id=label, health=AsyncMock(return_value=True),
+                generate=AsyncMock(return_value=AgentResponse(speech=label)))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["LOCAL_ONLY", "HYBRID_AGENT"])
+async def test_local_failure_never_delegates_final_speech(mode):
+    external, local = provider("api"), provider("local")
+    local.generate.side_effect = ProviderUnavailableError("offline")
+    with pytest.raises(ProviderUnavailableError):
+        await WebChatRouter(mode, local, external).generate([], AgentResponse, "trace")
+    external.health.assert_not_called()
+    external.generate.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_external_only_uses_context_without_local_health_check():
+    external, local = provider("api"), provider("local")
+    messages = [{"role": "system", "content": "persona and knowledge"}]
+    response, route = await WebChatRouter("EXTERNAL_ONLY", local, external).generate(
+        messages, AgentResponse, "trace")
+    external.generate.assert_awaited_once_with(messages, AgentResponse, "trace")
+    assert response.speech == "api" and route.runtime_mode == "api"
+    local.health.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_hybrid_requires_permission_and_keeps_context_local(monkeypatch):
+    external, local = provider("api"), provider("local")
+    external.generate.return_value = Analysis(analysis="reference")
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    monkeypatch.setattr(web_models.settings, "web_allow_external_analysis", False)
+    request = UserChatMessageCreate(content="task", model_mode="HYBRID_AGENT", allow_external_analysis=True)
+    with pytest.raises(HTTPException) as rejected:
+        web_models.chat_router(request, ProviderRouter(external))
+    assert rejected.value.status_code == 403
+    messages = [{"role": "system", "content": "private"}, {"role": "user", "content": "task"}]
+    response, route = await WebChatRouter("HYBRID_AGENT", local, external, analyze=True).generate(
+        messages, AgentResponse, "trace")
+    assert response.speech == "local" and route.runtime_mode == "local"
+    assert "private" not in str(external.generate.await_args)
+    assert "reference" in local.generate.await_args.args[0][-1]["content"]
+    assert route.trace_metadata["external_analysis"]
+
+
+def test_cold_pool_selects_registered_capability_not_resident_model(session, monkeypatch):
+    worker = WorkerRegistryService(session).register(WorkerRegisterRequest(
+        worker_id="pool", capabilities=["llm.inference"], service_version=GPU_POOL_VERSION,
+        capability_statuses={"llm.inference": "available"}, loaded_model=None))
+    llm = PoolProvider(None, "pool", WorkerCapability.LLM_INFERENCE)
+    tts = PoolProvider(None, "pool", WorkerCapability.TTS)
+    for target in (llm, tts):
+        monkeypatch.setattr(target, "_list_workers", lambda: [worker])
+    assert llm._select_worker().model_alias == "qwen-test"
+    assert tts._select_worker() is None
+
+
+@pytest.mark.asyncio
+async def test_speech_is_bound_to_owned_assistant_message(session, monkeypatch):
+    monkeypatch.setattr(web_models.settings, "web_pool_worker_id", "pool")
+    owner, other = User(id=uuid4(), display_name="a"), User(id=uuid4(), display_name="b")
+    thread = SessionRecord(id="web", owner_user_id=owner.id, channel="web", user_id=str(owner.id))
+    reply = Message(session_id="web", role="assistant", content="你好")
+    prompt = Message(session_id="web", role="user", content="问题")
+    session.add_all([owner, other, thread, reply, prompt])
+    session.flush()
+    voice = AsyncMock(return_value=b"validated wav")
+    monkeypatch.setattr(PoolProvider, "synthesize", voice)
+    for user, message in ((other, reply), (owner, prompt)):
+        with pytest.raises(HTTPException) as denied:
+            await web_models.speech("web", message.id, user, session)
+        assert denied.value.status_code == 404
+    voice.assert_not_awaited()
+    result = await web_models.speech("web", reply.id, owner, session)
+    voice.assert_awaited_once_with("你好")
+    assert result.media_type == "audio/wav" and "no-store" in result.headers["cache-control"]
+
+
+def test_pool_refuses_wrong_job_schema_before_lease():
+    pool = Mock()
+    claim = Mock(worker_id="pool", model_alias="tts-test", model_version_requirement=None,
+                 payload=Mock(job_type="local_inference", response_schema={"name": "AgentResponse"}))
+    with pytest.raises(ValueError, match="UNSUPPORTED_POOL_RESPONSE"):
+        PoolWorker("pool", Mock(), pool).execute(claim)
+    pool.lease.assert_not_called()

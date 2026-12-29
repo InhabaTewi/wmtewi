@@ -31,11 +31,7 @@ def catalog() -> list[ModelSpec]:
     return TypeAdapter(list[ModelSpec]).validate_json((CONFIGS / "gpu-pool-5090.json").read_bytes())
 
 
-def run(root: Path, sequence: list[str], text: str | None) -> None:
-    specs = catalog()
-    selected = {s.model_instance_id for s in specs if not s.disabled_reason}
-    if not set(sequence) <= selected:
-        raise ValueError("UNKNOWN_OR_DISABLED_INSTANCE")
+def create_pool(root: Path, specs: list[ModelSpec]) -> tuple[MultiModelManager, Path]:
     run_id = uuid.uuid4().hex
     directory = private_directory(root / run_id)
     previous = {}
@@ -71,7 +67,16 @@ def run(root: Path, sequence: list[str], text: str | None) -> None:
                 provider = VoiceDesignProvider(spec, path)
         pool.register(spec, provider)
     pool.refresh()
-    print(json.dumps({"run_id": run_id, "elevated": False}), flush=True)
+    return pool, directory
+
+
+def run(root: Path, sequence: list[str], text: str | None) -> None:
+    specs = catalog()
+    selected = {s.model_instance_id for s in specs if not s.disabled_reason}
+    if not set(sequence) <= selected:
+        raise ValueError("UNKNOWN_OR_DISABLED_INSTANCE")
+    pool, directory = create_pool(root, specs)
+    print(json.dumps({"run_id": directory.name, "elevated": False}), flush=True)
     try:
         for index, name in enumerate(sequence):
             spec = pool.slots[name].spec

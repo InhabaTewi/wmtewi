@@ -139,11 +139,14 @@ class ModelServiceManager:
         return process.pid if process is not None and process.poll() is None else None
 
     def complete(self, text: str) -> str:
+        return self.chat([{"role": "user", "content": text}])
+
+    def chat(self, messages: list[dict[str, str]]) -> str:
         if self.pid is None or self.pid != self._verified_pid:
             raise ModelServiceError("MODEL_NOT_READY")
         with self._client() as client:
             response = client.post("/v1/chat/completions", json={
-                "model": self.config.alias, "messages": [{"role": "user", "content": text}],
+                "model": self.config.alias, "messages": messages,
                 "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
                 "max_tokens": 128,
             }, timeout=90)

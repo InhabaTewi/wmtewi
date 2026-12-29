@@ -51,6 +51,22 @@ export type ChatMessage = {
   created_at: string
 }
 
+export type ModelMode = 'LOCAL_ONLY' | 'EXTERNAL_ONLY' | 'HYBRID_AGENT'
+
+export type ModelRuntime = {
+  enabled: boolean
+  modes: ModelMode[]
+  default_mode: string
+  models: { model_type: string; state: string; active_requests: number; available: boolean }[]
+  queue_depth: number
+  external_analysis_allowed: boolean
+}
+
+export type ChatModelOptions = {
+  model_mode: ModelMode
+  allow_external_analysis: boolean
+}
+
 export type SendMessageResult = {
   session_id: string
   user_message: ChatMessage
@@ -477,11 +493,25 @@ export class ApiClient {
     return this.request<ChatMessage[]>(`/user/sessions/${encodeURIComponent(sessionId)}/messages`)
   }
 
-  sendMessage(sessionId: string, content: string): Promise<SendMessageResult> {
+  getUserModelRuntime(signal?: AbortSignal): Promise<ModelRuntime> {
+    return this.request('/user/model-runtime', { cache: 'no-store', signal })
+  }
+
+  sendMessage(sessionId: string, content: string, options?: ChatModelOptions): Promise<SendMessageResult> {
     return this.request<SendMessageResult>(`/user/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: 'POST',
-      body: { content, metadata: { client: 'web' } },
+      body: { content, metadata: { client: 'web' }, ...options },
     })
+  }
+
+  async messageSpeech(sessionId: string, messageId: string, signal?: AbortSignal): Promise<Blob> {
+    const path = `/user/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}/speech`
+    const response = await this.requestResponse(path, { method: 'POST', signal })
+    const audio = await response.blob()
+    if (!audio.size || audio.type.split(';')[0] !== 'audio/wav') {
+      throw new ApiError(response.status, '未收到有效的 WAV 音频')
+    }
+    return audio
   }
 
   getAdminOverview(): Promise<AdminOverview> {
@@ -727,6 +757,14 @@ export class ApiClient {
   listMemoryAuditEvents(filters: { view_type?: string; record_id?: string; action?: string; result?: string; limit?: number } = {}): Promise<MemoryAuditEvent[]> { const query = new URLSearchParams(); for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value)); return this.request(`/admin/dialogue-lab/memory-workspace/audit${query.size ? `?${query}` : ''}`) }
 
   private async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const response = await this.requestResponse(path, options)
+    if (response.status === 204) {
+      return undefined as T
+    }
+    return (await response.json()) as T
+  }
+
+  private async requestResponse(path: string, options: RequestOptions): Promise<Response> {
     const { authenticated = true, body, ...requestOptions } = options
     const headers = new Headers(requestOptions.headers)
     if (body !== undefined) {
@@ -758,10 +796,7 @@ export class ApiClient {
     if (!response.ok) {
       throw new ApiError(response.status, await responseMessage(response))
     }
-    if (response.status === 204) {
-      return undefined as T
-    }
-    return (await response.json()) as T
+    return response
   }
 }
 

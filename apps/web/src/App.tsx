@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { ApiClient, ApiError, type ChatMessage, type ChatSession, type User } from './api'
 import { AdminView } from './AdminView'
+import { ChatRuntimeControls, MessageSpeech } from './ChatRuntime'
+import { useChatRuntime } from './useChatRuntime'
 import { DesktopAgentView } from './DesktopAgentView'
 import { DialogueLabView } from './DialogueLabView'
 import { LocalModelConsole } from './LocalModelConsole'
@@ -35,6 +37,13 @@ function App() {
   const [draft, setDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
 
+  const currentSession = useRef<string | null>(null)
+  const selectSession = (id: string) => {
+    if (selectedSessionId === id) return
+    setSelectedSessionId(id)
+    setMessages([])
+  }
+
   const handleUnauthorized = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
     setToken(null)
@@ -46,6 +55,8 @@ function App() {
   }, [])
 
   const api = useMemo(() => new ApiClient(() => token, handleUnauthorized), [token, handleUnauthorized])
+  const chat = useChatRuntime(api, !!token && !!user && activeView === 'chat', selectedSessionId, sending)
+  const sendDisabled = sending || !draft.trim() || !!(chat && !chat.options.model_mode)
 
   const openView = (view: AppView) => {
     if (view === 'users') {
@@ -98,6 +109,7 @@ function App() {
   }, [token, handleUnauthorized])
 
   useEffect(() => {
+    currentSession.current = selectedSessionId
     if (!selectedSessionId || !token) {
       return
     }
@@ -177,7 +189,7 @@ function App() {
     try {
       const created = await api.createSession()
       setSessions((current) => [created, ...current])
-      setSelectedSessionId(created.id)
+      selectSession(created.id)
     } catch (requestError) {
       setError(formatError(requestError))
     }
@@ -185,19 +197,20 @@ function App() {
 
   const handleSendMessage = async () => {
     const content = draft.trim()
-    if (!selectedSessionId || !content || sending) {
+    if (!selectedSessionId || sendDisabled) {
       return
     }
     setSending(true)
     setError(null)
     try {
-      const result = await api.sendMessage(selectedSessionId, content)
-      setMessages((current) => [...current, result.user_message, result.assistant_message])
+      const result = await api.sendMessage(selectedSessionId, content, chat?.options)
+      if (currentSession.current !== selectedSessionId) return
       setDraft('')
+      setMessages((current) => [...current, result.user_message, result.assistant_message])
       const updatedSessions = await refreshSessions()
       setSessions(updatedSessions)
     } catch (requestError) {
-      await handleSessionError(requestError)
+      if (currentSession.current === selectedSessionId) await handleSessionError(requestError)
     } finally {
       setSending(false)
     }
@@ -296,7 +309,7 @@ function App() {
               type="button"
               className={session.id === selectedSessionId ? 'session-item active' : 'session-item'}
               key={session.id}
-              onClick={() => setSelectedSessionId(session.id)}
+              onClick={() => selectSession(session.id)}
             >
               <span>{session.title || '新会话'}</span>
               <time dateTime={session.updated_at}>{formatTimestamp(session.updated_at)}</time>
@@ -340,10 +353,12 @@ function App() {
                 <article className={`message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`} key={message.id}>
                   <p className="message-role">{message.role === 'user' ? '你' : '因幡未梦'}</p>
                   <p className="message-content">{message.content}</p>
+                  {chat && message.role === 'assistant' && <MessageSpeech chat={chat} messageId={message.id} />}
                 </article>
               ))}
             </div>
             <div className="composer">
+              {chat && <ChatRuntimeControls chat={chat} sending={sending} />}
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -355,7 +370,7 @@ function App() {
               />
               <div className="composer-actions">
                 <span>Enter 发送，Shift+Enter 换行</span>
-                <button type="button" onClick={() => void handleSendMessage()} disabled={sending || !draft.trim()}>
+                <button type="button" onClick={() => void handleSendMessage()} disabled={sendDisabled}>
                   {sending ? '发送中...' : '发送'}
                 </button>
               </div>

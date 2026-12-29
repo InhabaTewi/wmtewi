@@ -13,7 +13,7 @@ from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, R12C10_TEST_MOD
 from packages.persistence.models import InferenceJob
 from packages.providers.base import ProviderFailure, ProviderFailureKind
 from packages.schemas.inference import InferenceErrorCode, InferenceJobPayload, InferenceJobStatus
-from packages.schemas.worker import WorkerCapability, WorkerInfo, WorkerStatus
+from packages.schemas.worker import GPU_POOL_VERSION, WorkerCapability, WorkerInfo, WorkerStatus
 from packages.worker_nodes.service import WorkerRegistryService
 
 
@@ -183,6 +183,7 @@ class LocalWorkerProvider:
             worker
             for worker in self._list_workers()
             if worker.effective_status == WorkerStatus.ONLINE
+            and worker.service_version != GPU_POOL_VERSION
             and (self.exact_test_worker_id is None or worker.worker_id == self.exact_test_worker_id)
             and WorkerCapability.LLM_INFERENCE in worker.capabilities
             and worker.loaded_model is not None

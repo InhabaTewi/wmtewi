@@ -74,8 +74,11 @@ class QwenProvider:
             raise
 
     def infer(self, text: str) -> str:
+        return self.chat([{"role": "user", "content": text}])
+
+    def chat(self, messages: list[dict[str, str]]) -> str:
         _check_listener(self.service.config.port, self.pid)
-        return self.service.complete(text)
+        return self.service.chat(messages)
 
     def drain(self) -> None:
         _check_listener(self.service.config.port, self.pid)

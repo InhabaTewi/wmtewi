@@ -281,6 +281,32 @@ textarea {
   .local-model-console .dialogue-lab-header { grid-template-columns: minmax(0, 1fr); }
 }
 
+.chat-runtime,
+.chat-runtime label,
+.message-speech {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: #496053;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.chat-runtime { margin-bottom: 10px; }
+.chat-runtime input { width: auto; }
+.chat-runtime select {
+  padding: 6px;
+  border: 1px solid #aebfb2;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.message-speech { margin-top: 6px; }
+.message-speech audio { max-width: 100%; min-width: 0; }
+.chat-runtime [role="alert"], .message-speech [role="alert"] { color: #8f2e28; }
+
 .composer-actions {
   display: flex;
   align-items: center;
@@ -1187,6 +1213,8 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .brand-block { padding: 12px 20px; }
+  .brand-block h1 { margin-bottom: 8px; }
   .session-sidebar {
     max-height: 220px;
     border-right: 0;

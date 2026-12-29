@@ -34,7 +34,13 @@ class WorkerCapability(str, Enum):
     VISION = "vision"
 
 
+GPU_POOL_VERSION = "wmtewi.gpu-pool.v1"
+
+
 class WorkerCapabilityStatus(str, Enum):
+    LOADING = "loading"
+    DRAINING = "draining"
+    INFERENCING = "inferencing"
     INSTALLED = "installed"
     AVAILABLE = "available"
     RUNNING = "running"

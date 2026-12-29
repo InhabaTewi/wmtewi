@@ -20,6 +20,28 @@ describe('ApiClient', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer user-token')
   })
 
+  it('uses the user runtime and authenticated, bodyless WAV endpoint under the configured base', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ enabled: false }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([0, 255]), { headers: { 'Content-Type': 'audio/wav' } }))
+      .mockResolvedValueOnce(Response.json({ detail: '语音不可用' }, { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const client = new ApiClient(() => 'user-token', vi.fn(), '/tewi')
+
+    await expect(client.getUserModelRuntime()).resolves.toEqual({ enabled: false })
+    const audio = await client.messageSpeech('a/b', 'm?')
+    expect(new Uint8Array(await audio.arrayBuffer())).toEqual(new Uint8Array([0, 255]))
+    expect(fetchMock.mock.calls[0][0]).toBe('/tewi/user/model-runtime')
+    const [path, init] = fetchMock.mock.calls[1] as [string, RequestInit]
+    expect(path).toBe('/tewi/user/sessions/a%2Fb/messages/m%3F/speech')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeUndefined()
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(new Headers(options.headers).get('Authorization')).toBe('Bearer user-token')
+    }
+    await expect(client.messageSpeech('a', 'm')).rejects.toMatchObject({ status: 503, message: '语音不可用' })
+  })
+
   it('sends development login without an authorization header', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ access_token: 'opaque', token_type: 'bearer', expires_at: '', user: {} }), {

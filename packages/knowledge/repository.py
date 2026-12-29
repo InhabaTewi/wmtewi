@@ -50,6 +50,10 @@ class KnowledgeRepository:
             )
         )
 
+    def has_active_documents(self) -> bool:
+        return self.session.scalar(select(KnowledgeDocument.id).where(
+            self._active_condition(), self._scope_condition()).limit(1)) is not None
+
     def list_active(self, source_uri: str | None = None) -> list[KnowledgeDocument]:
         statement = select(KnowledgeDocument).where(
             self._active_condition(),

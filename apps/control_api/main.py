@@ -14,7 +14,8 @@ from sqlalchemy import case, func, not_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from apps.control_api import dependencies
+from apps.control_api import dependencies, web_models
+from packages.providers.base import ProviderError
 from packages.auth import PASSWORD_ALGORITHM, create_auth_session, verify_password
 from apps.control_api.dependencies import get_knowledge_service, get_provider_router, get_qq_outbound_sender, get_session
 from packages.channels import QQChannelService, QQOutboundSender, onebot_to_channel_message
@@ -229,6 +230,7 @@ async def gte_gate_unavailable(_: Request, __: GTEGateUnavailable) -> JSONRespon
     return JSONResponse(status_code=503, content={"detail": "GTE_GATE_UNAVAILABLE"})
 
 
+app.include_router(web_models.router)
 app.include_router(isolated_control_router)
 app.include_router(r12c13_identity_router)
 app.include_router(r12c13_requests_router)
@@ -2719,6 +2721,9 @@ async def send_user_session_message(
     knowledge_service: KnowledgeService = Depends(get_knowledge_service),
 ) -> UserChatMessageResult:
     record = _owned_session(session_id, current_user, session)
+    router = web_models.chat_router(request, router)
+    if dependencies.settings.web_pool_worker_id and not knowledge_service.repository.has_active_documents():
+        knowledge_service = None
     try:
         result = await ChatService(session, router, knowledge_service).chat(
             ChatRequest(
@@ -2731,7 +2736,9 @@ async def send_user_session_message(
         )
     except LookupError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ProviderUnavailableError as exc:
+    except (GTEMaintenanceError, GTEGateUnavailable):
+        raise
+    except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
     if record.title is None:
@@ -3061,10 +3068,12 @@ def _claim_inference_job(
     if (
         worker.effective_status.value != "ONLINE"
         or WorkerCapability.LLM_INFERENCE not in worker.capabilities
-        or worker.loaded_model is None
+        or (worker.loaded_model is None and not web_models.is_pool(worker))
     ):
         return Response(status_code=204)
-    job = InferenceJobService(session).claim(request.worker_id, job_id=job_id, exact_only=exact_only)
+    service = (InferenceJobService(session, lease_seconds=dependencies.settings.local_worker_job_lease_seconds)
+               if web_models.is_pool(worker) else InferenceJobService(session))
+    job = service.claim(request.worker_id, job_id=job_id, exact_only=exact_only)
     if job is None:
         session.commit()
         return Response(status_code=204)

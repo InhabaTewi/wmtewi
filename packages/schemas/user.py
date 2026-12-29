@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Literal
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
@@ -106,8 +105,13 @@ class UserMessageRead(BaseModel):
     created_at: datetime
 
 
+ChatMode = Literal["LOCAL_ONLY", "EXTERNAL_ONLY", "HYBRID_AGENT"]
+
+
 class UserChatMessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
+    model_mode: ChatMode | None = None
+    allow_external_analysis: bool = Field(default=False, strict=True)
     metadata: dict[str, object] = Field(default_factory=dict)
 
     @field_validator("content")

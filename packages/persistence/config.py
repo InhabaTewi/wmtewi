@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     database_pool_recycle: int = Field(default=1800, ge=0)
     database_connect_timeout: int = Field(default=10, gt=0)
 
+    web_pool_worker_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+    web_allow_external_analysis: bool = False
     llm_provider: str = "openai-compatible"
     llm_provider_mode: Literal["cloud", "local_worker", "prefer_local_with_cloud_fallback"] = "cloud"
     r12c10_exact_worker_id: str | None = Field(default=None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._-]+$")

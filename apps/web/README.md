@@ -21,6 +21,12 @@ npm run build
 npm run lint
 ```
 
+After `npm run build`, run `npm run e2e -- chat-runtime.spec.ts` to check Chat
+against mocked endpoints and the local `dist` bundle without a server. Chat
+shows model controls and on-demand speech only when the authenticated runtime
+is enabled. Mode and external analysis consent are held in memory per session;
+changing the mode resets consent. No global provider settings are changed.
+
 The default Playwright review-console tests use network mocks. The separate
 `r12-review-live.spec.ts` requires an explicitly started isolated synthetic API
 and Vite server; set `R12_REVIEW_E2E_EVIDENCE` and optionally
