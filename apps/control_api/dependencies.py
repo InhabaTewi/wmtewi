@@ -29,6 +29,8 @@ from packages.runtime_composition import graph_memory_store, operations_runner, 
 from packages.persona.repository import PersonaRepository
 from packages.providers import ExternalOpenAIProvider, FailoverPolicy, LocalWorkerProvider, ProviderRouter
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
+from packages.providers.pool_chat import PoolProvider
+from packages.schemas.worker import WorkerCapability
 from packages.worker_nodes.service import WorkerRegistryService
 
 
@@ -382,6 +384,27 @@ async def check_llm_readiness() -> ReadinessState:
             await router.local.aclose()
 
 
+async def check_worker_pool_readiness() -> ReadinessState:
+    """Local GPU pool LLM capability (the LOCAL_ONLY / HYBRID_AGENT chat source).
+
+    This is intentionally separate from ``check_llm_readiness``, which reflects the
+    global provider router (``llm_provider_mode``, default ``cloud``) and therefore
+    only the external/legacy-local path. A GPU pool worker such as ``r13-web-01``
+    serves LOCAL_ONLY chat independently of the external provider, so it must be
+    checked on its own rather than reported as "unavailable" alongside the cloud
+    provider.
+    """
+    if not settings.web_pool_worker_id:
+        return "unavailable"
+    provider = PoolProvider(SessionLocal, settings.web_pool_worker_id, WorkerCapability.LLM_INFERENCE)
+    try:
+        return "healthy" if await provider.health() else "unavailable"
+    except Exception:
+        return "unavailable"
+    finally:
+        await provider.aclose()
+
+
 async def check_embedding_readiness() -> ReadinessState:
     knowledge = create_knowledge_service(SessionLocal())
     try:
@@ -401,6 +424,7 @@ async def readiness_report() -> dict[str, str]:
             asyncio.to_thread(check_persona_readiness),
             check_llm_readiness(),
             check_embedding_readiness(),
+            check_worker_pool_readiness(),
         ]
         if graph_enabled:
             checks.append(asyncio.to_thread(check_graph_memory_readiness))
@@ -415,24 +439,36 @@ async def readiness_report() -> dict[str, str]:
             "persona": "unavailable",
             "llm": "unavailable",
             "embedding": "unavailable",
+            "worker_pool": "unavailable",
         }
         if graph_enabled:
             unavailable["graph_memory"] = "unavailable"
         return unavailable
 
-    database, persona, llm, embedding = results[:4]
-    graph_memory = bool(results[4]) if graph_enabled else True
+    database, persona, llm, embedding, worker_pool = results[:5]
+    graph_memory = bool(results[5]) if graph_enabled else True
 
     report = {
         "database": "ok" if database else "unavailable",
         "persona": "ok" if persona else "unavailable",
         "llm": llm,
         "embedding": embedding,
+        "worker_pool": worker_pool,
     }
     if graph_enabled:
         report["graph_memory"] = "ok" if graph_memory else "unavailable"
-    if not database or not persona or not graph_memory or "unavailable" in {llm, embedding}:
+
+    # Hard dependencies: without DB, persona, or (when enabled) graph memory the
+    # system cannot serve anything at all.
+    hard_down = not database or not persona or not graph_memory
+    # LLM serving capability: the external/cloud provider OR the local GPU pool
+    # worker. LOCAL_ONLY chat is served by the pool worker, EXTERNAL_ONLY by the
+    # external provider, so either source being available keeps chat functional.
+    llm_serving_available = llm != "unavailable" or worker_pool != "unavailable"
+    soft_unavailable = [c for c in (llm, embedding, worker_pool) if c == "unavailable"]
+
+    if hard_down or not llm_serving_available:
         return {"status": "not_ready", **report}
-    if "degraded" in {llm, embedding}:
+    if soft_unavailable or "degraded" in {llm, embedding, worker_pool}:
         return {"status": "degraded", **report}
     return {"status": "ready", **report}
