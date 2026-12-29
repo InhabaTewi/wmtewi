@@ -18,6 +18,7 @@ def supervisor_config(tmp_path):
     worker = WorkerConfig(
         auth_mode="r12c", r12c_exact_only=True, worker_id="worker-01",
         cloud_base_url="http://127.0.0.1:25094", r12c_worker_token_file=tmp_path / "worker.token",
+        r12c_claim_admission_file=tmp_path / "claim.admission",
         local_inference_base_url="http://127.0.0.1:25109/v1",
         local_inference_api_key_file=tmp_path / "model.key", local_model_alias="model",
     )
