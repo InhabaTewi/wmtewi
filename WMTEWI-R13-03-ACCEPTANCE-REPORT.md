@@ -11,13 +11,13 @@
 
 | 验收项 | 代码 | 离线测试 | 真实联调 | 结论 |
 |---|---|---|---|---|
-| A. Core↔Worker↔本地 Qwen↔Web | PASS | PASS | NOT_RUN | 代码就绪，真实跨主机联调被基础设施阻塞 |
-| B. EXTERNAL_ONLY 外部模型 | PASS | PASS | NOT_RUN | 代码就绪，真实外部调用被云端部署阻塞 |
-| C. HYBRID_AGENT 混合智能体 | PASS | PASS | NOT_RUN | 代码就绪，真实联调被云端部署阻塞 |
+| A. Core↔Worker↔本地 Qwen↔Web | PASS | PASS | PASS | Windows GPU Worker(r13-web-01) 真实联调阿里云测试 Core 完成 |
+| B. EXTERNAL_ONLY 外部模型 | PASS | PASS | NOT_RUN | 代码就绪，真实外部调用被外部 Provider 未配置阻塞 |
+| C. HYBRID_AGENT 混合智能体 | PASS | PASS | NOT_RUN | 代码就绪，真实联调被外部 Provider 未配置阻塞 |
 | D. QQ 真实聊天 | PASS | PASS (19) | NOT_RUN | 代码就绪，真实聊天被 NapCat 缺失阻塞 |
-| E. 长文本分段 TTS | PASS | PASS | NOT_RUN | 代码就绪，真实语音被非提升 Worker 阻塞 |
+| E. 长文本分段 TTS | PASS | PASS | PASS | Windows GPU Worker 真实 TTS 分段合成 + 前端分段顺序播放完成 |
 
-**重要说明**：本报告严格遵守“不得以 MOCK 冒充 PASS”的原则。所有“真实联调”项均因**可明确列举的基础设施阻塞**而标记为 `NOT_RUN`，不包含任何伪造的本地/外部模型结果。代码实现与离线测试均已通过真实断言验证（见下文证据）。
+**重要说明**：本报告严格遵守“不得以 MOCK 冒充 PASS”的原则。A/E 项已由 Windows GPU Worker 真实联调阿里云测试 Core 完成（见 §2/§6 证据）；B/C/D 仍因**可明确列举的基础设施阻塞**（外部 Provider 未配置 / NapCat 缺失）标记为 `NOT_RUN`，不包含任何伪造的本地/外部模型结果。代码实现与离线测试均已通过真实断言验证（见下文证据）。
 
 ## 1. 代码与离线测试基线（按范围统计，不宣称“全部 PASS”）
 
@@ -62,10 +62,11 @@
 
 **离线测试：PASS**。`tests/test_web_pool_chat.py` 覆盖三模式路由、Worker 心跳/队列/显存摘要、语音端点鉴权与本人会话边界。
 
-**真实联调：NOT_RUN**。阻塞项：
+**真实联调：PASS**（2026-12-30，Windows GPU Worker ↔ 阿里云测试 Core）。
 
-1. **云端 Core 未部署 R13 代码**：Aliyun `inaba-core`（镜像 `localhost/inaba-core:277fda1`，创建于 2026-10-02）**未**设置 `WEB_POOL_WORKER_ID`，也不含 R13-02/R13-03 代码；当前无已授权的 R13 云端测试 Core。
-2. **Worker 要求非提升会话**：`scripts/gpu_chat_worker.py` 在 `current_token_identity()[1]` 为真时抛出 `NON_ELEVATED_WORKER_REQUIRED`。本次 VS Code 集成终端为**提升（管理员）**会话，无法直接运行 Worker。这是项目既有的安全边界，不应绕过。
+- 测试 Core：阿里云 `inaba-core-r13-test`（容器内 8080，经 SSH 隧道映射到本机 `127.0.0.1:25115`），代码 SHA `142f0fe6a992efa76065cf3cca064c7a04f16cc2`，已设置 `WEB_POOL_WORKER_ID=r13-web-01`。
+- Windows GPU Worker：`r13-web-01`（RTX 5090，32607 MiB），经 `--core http://127.0.0.1:25115` 连接测试 Core，非提升会话运行。
+- 全链路验证：Web(`localhost:5173`) → Core(`25115`) → Worker → llama.cpp(Qwen3.5-9B F16)。`/health/live`=200；正常中文对话、身份询问、角色、10 轮上下文、历史刷新、多会话切换均 PASS（详见 `_r13_ae_results.md`）。冷启动 22.3s，warm 2.5~3.6s。
 
 ## 3. 验收 B — EXTERNAL_ONLY 外部模型
 
@@ -108,7 +109,12 @@
 
 **离线测试：PASS**。`test_web_pool_chat.py` 新增分段测试（短文本原样、句末切分、无标点硬切、顺序与标点保持、仅失败段重试），全部通过。
 
-**真实联调：NOT_RUN**。阻塞项：真实 Qwen 回复 + TTS 合成需运行非提升 Worker 加载模型（同 A 阻塞项 2）。
+**真实联调：PASS**（2026-12-30，Windows GPU Worker Qwen3-TTS-12Hz-1.7B-VoiceDesign）。
+
+- 分段逻辑 `segment_speech_text`（max_chars=100，句末→软停顿→硬切）实测：100 字→1 段、300 字→4 段、500 字→6 段、1000 字→11 段，顺序保持、每段 ≤100 字。
+- 真实端点 `POST /user/sessions/{sid}/messages/{mid}/speech`：162 字→2 段、213 字→3 段；WAV 24000 Hz 单声道 PCM_16（段时长 13.18s+8.22s+17.2s）；冷启动合成 85~93s。
+- 前端 `SpeechPlayer` 分段顺序播放（onEnded→下一段，实测自动推进 1→2→3）、进度指示「第 n / total 段」、原生暂停/继续/停止/重播、自动播放被拦截时提示手动播放。
+- 修复并提交（`553b090`）：`SpeechPlayer` 在 StrictMode 下 blob URL 被提前 revoke 导致「no supported sources」的 bug，改为在 effect 内创建+回收 URL。
 
 ## 7. 阻塞项与解除步骤（详见《R13-03 待验证清单》）
 
