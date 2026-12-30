@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_INDEX_URL=http://mirrors.cloud.aliyuncs.com/pypi/simple/ \
+    PIP_TRUSTED_HOST=mirrors.cloud.aliyuncs.com
 
 WORKDIR /app
 
