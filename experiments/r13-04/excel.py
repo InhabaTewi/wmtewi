@@ -49,7 +49,7 @@ def main():
     by_key = {}
     for g in groups:
         for r in data[g]:
-            by_key.setdefault((r["key"], r["kind"]), {}).setdefault(g, []).append(r)
+            by_key.setdefault((r["key"], r.get("kind", "129")), {}).setdefault(g, []).append(r)
 
     wb = Workbook()
 
@@ -101,7 +101,7 @@ def main():
 
     # ---- Sheet 3: summary ----
     ws3 = wb.create_sheet("指标汇总")
-    summary = [summarize(g, data[g]) for g in groups]
+    summary = [summarize(g, data[g]) for g in groups if data[g]]
     agg_keys = list(summary[0]["metrics"].keys())
     ws3.append(["group", "n"] + agg_keys)
     style_header(ws3, 2 + len(agg_keys))

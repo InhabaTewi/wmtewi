@@ -52,6 +52,26 @@ WINDOW = 12  # Core's recent-message limit
 SYSTEM = M.A1_SYSTEM
 
 
+class WedgeError(Exception):
+    """Raised when the llama-server slot is wedged (trivial probe hangs)."""
+
+
+def _probe(timeout: float = 20.0) -> bool:
+    """Return True if a trivial completion succeeds (server not wedged)."""
+    try:
+        p = {
+            "messages": [{"role": "user", "content": "你好"}],
+            "stream": False,
+            "temperature": 0.0,
+            "max_tokens": 16,
+            "chat_template_kwargs": {"enable_thinking": False},
+        }
+        r = httpx.post(BASE + "/v1/chat/completions", json=p, timeout=timeout, trust_env=False)
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
 def ask(messages):
     payload = {
         "messages": messages,
@@ -60,11 +80,17 @@ def ask(messages):
         "max_tokens": 256,
         "chat_template_kwargs": {"enable_thinking": False},
     }
-    r = httpx.post(BASE + "/v1/chat/completions", json=payload, timeout=120, trust_env=False)
-    body = r.json()
-    if r.status_code != 200:
-        return f"<ERROR {r.status_code}>"
-    return body["choices"][0]["message"]["content"]
+    for attempt in range(1, 4):
+        try:
+            r = httpx.post(BASE + "/v1/chat/completions", json=payload, timeout=120, trust_env=False)
+            body = r.json()
+            if r.status_code != 200:
+                return f"<ERROR {r.status_code}>"
+            return body["choices"][0]["message"]["content"]
+        except Exception:
+            if not _probe():
+                raise WedgeError("server wedged during completion")
+    raise WedgeError("server wedged during completion (retries exhausted)")
 
 
 def run_conversation(fact_idx: int, depth: int, truncate: bool) -> dict:
@@ -99,19 +125,36 @@ def run_conversation(fact_idx: int, depth: int, truncate: bool) -> dict:
     }
 
 
-def main():
+TRANSCRIPTS = RES / "memory_diag_transcripts.jsonl"
+
+
+def load_done():
     results = []
+    if TRANSCRIPTS.exists():
+        for line in TRANSCRIPTS.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                results.append(json.loads(line))
+    done = {(r["fact_idx"], r["depth"], r["truncate"]) for r in results}
+    return results, done
+
+
+def main():
+    results, done = load_done()
     for fact_idx in range(len(FACTS)):
         for depth in DEPTHS:
             for truncate in (False, True):
+                key = (fact_idx, depth, truncate)
+                if key in done:
+                    continue
                 rec = run_conversation(fact_idx, depth, truncate)
                 results.append(rec)
+                done.add(key)
+                TRANSCRIPTS.write_text(
+                    "\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n",
+                    encoding="utf-8",
+                )
                 print(f"fact={fact_idx} depth={depth:2d} truncate={truncate} "
                       f"recalled={rec['recalled']}", flush=True)
-    (RES / "memory_diag_transcripts.jsonl").write_text(
-        "\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n",
-        encoding="utf-8",
-    )
     # Summary: recall rate per (depth, truncate).
     summary = {"depths": DEPTHS, "window": WINDOW, "rows": []}
     for depth in DEPTHS:
@@ -134,4 +177,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except WedgeError:
+        sys.exit(3)

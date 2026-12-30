@@ -1,0 +1,97 @@
+{
+  "depths": [
+    2,
+    5,
+    10,
+    15,
+    20,
+    25
+  ],
+  "window": 12,
+  "rows": [
+    {
+      "depth": 2,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 2,
+      "truncate": true,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 5,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 5,
+      "truncate": true,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 10,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 10,
+      "truncate": true,
+      "recalled": 3,
+      "total": 4,
+      "rate": 0.75
+    },
+    {
+      "depth": 15,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 15,
+      "truncate": true,
+      "recalled": 3,
+      "total": 4,
+      "rate": 0.75
+    },
+    {
+      "depth": 20,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 20,
+      "truncate": true,
+      "recalled": 2,
+      "total": 4,
+      "rate": 0.5
+    },
+    {
+      "depth": 25,
+      "truncate": false,
+      "recalled": 4,
+      "total": 4,
+      "rate": 1.0
+    },
+    {
+      "depth": 25,
+      "truncate": true,
+      "recalled": 1,
+      "total": 4,
+      "rate": 0.25
+    }
+  ]
+}

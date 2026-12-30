@@ -43,6 +43,30 @@ def build_tasks(group: str, gen_only: bool = False) -> list[dict]:
     return tasks
 
 
+class WedgeError(Exception):
+    """Raised when llama-server has wedged (completions hang and never recover)."""
+
+
+def _probe_completion(timeout: float = 20.0) -> bool:
+    """Trivial completion probe to distinguish 'slow generation' from 'wedged server'."""
+    try:
+        r = httpx.post(
+            BASE + "/v1/chat/completions",
+            json={
+                "messages": [{"role": "user", "content": "回复：你好"}],
+                "stream": False,
+                "max_tokens": 16,
+                "temperature": 0.0,
+                "chat_template_kwargs": {"enable_thinking": False},
+            },
+            timeout=timeout,
+            trust_env=False,
+        )
+        return r.status_code == 200
+    except Exception:
+        return False
+
+
 def chat(system: str, question: str, sampling: dict, seed: int | None):
     payload = {
         "messages": [
@@ -54,30 +78,41 @@ def chat(system: str, question: str, sampling: dict, seed: int | None):
     }
     if seed is not None:
         payload["seed"] = seed
-    t0 = time.time()
-    r = httpx.post(BASE + "/v1/chat/completions", json=payload, timeout=180, trust_env=False)
-    elapsed = time.time() - t0
-    body = r.json()
-    if r.status_code != 200:
-        return {
-            "error": True,
-            "status": r.status_code,
-            "body": json.dumps(body, ensure_ascii=False)[:2000],
-            "elapsed_s": elapsed,
-        }
-    choice = body["choices"][0]
-    usage = body.get("usage", {})
-    return {
-        "reply": choice["message"]["content"],
-        "finish_reason": choice.get("finish_reason"),
-        "prompt_tokens": usage.get("prompt_tokens"),
-        "completion_tokens": usage.get("completion_tokens"),
-        "total_tokens": usage.get("total_tokens"),
-        "inference_ms": usage.get("inference_ms"),
-        "elapsed_s": elapsed,
-        "error": False,
-        "status": r.status_code,
-    }
+    last_err = None
+    for attempt in range(1, 4):  # up to 3 attempts per record
+        t0 = time.time()
+        try:
+            r = httpx.post(BASE + "/v1/chat/completions", json=payload,
+                           timeout=90, trust_env=False)
+            elapsed = time.time() - t0
+            if r.status_code == 200:
+                body = r.json()
+                choice = body["choices"][0]
+                usage = body.get("usage", {})
+                return {
+                    "reply": choice["message"]["content"],
+                    "finish_reason": choice.get("finish_reason"),
+                    "prompt_tokens": usage.get("prompt_tokens"),
+                    "completion_tokens": usage.get("completion_tokens"),
+                    "total_tokens": usage.get("total_tokens"),
+                    "inference_ms": usage.get("inference_ms"),
+                    "elapsed_s": elapsed,
+                    "error": False,
+                    "status": r.status_code,
+                }
+            body = r.json()
+            last_err = {"error": True, "status": r.status_code,
+                        "body": json.dumps(body, ensure_ascii=False)[:2000],
+                        "elapsed_s": elapsed}
+        except Exception as e:  # httpx.ReadTimeout etc.
+            elapsed = time.time() - t0
+            last_err = {"error": True, "status": None, "body": repr(e),
+                        "elapsed_s": elapsed}
+            # A wedged server hangs even a trivial completion; detect and bail fast.
+            if not _probe_completion():
+                raise WedgeError(json.dumps(last_err, ensure_ascii=False)[:400])
+        time.sleep(5)
+    raise WedgeError(json.dumps(last_err, ensure_ascii=False)[:400])
 
 
 def done_keys(path: Path) -> set:
@@ -88,13 +123,25 @@ def done_keys(path: Path) -> set:
         if not line.strip():
             continue
         o = json.loads(line)
+        if o.get("error"):
+            continue  # never treat error records as completed
         out.add((o["key"], o["rep"]))
     return out
+
+
+def purge_errors(path: Path) -> None:
+    """Rewrite a results file dropping any error records (from prior wedges)."""
+    if not path.exists():
+        return
+    lines = path.read_text(encoding="utf-8").splitlines()
+    good = [l for l in lines if l.strip() and not json.loads(l).get("error")]
+    path.write_text("\n".join(good) + ("\n" if good else ""), encoding="utf-8")
 
 
 def run_group(group: str, gen_only: bool = False):
     cfg = M.GROUPS[group]
     out_path = OUT_DIR / f"{group}.jsonl"
+    purge_errors(out_path)
     done = done_keys(out_path)
     tasks = build_tasks(group, gen_only=gen_only)
     sys_digest = hashlib.sha256(cfg["system"].encode("utf-8")).hexdigest()[:12]
@@ -137,8 +184,12 @@ def main():
     ap.add_argument("--gen-only", action="store_true")
     args = ap.parse_args()
     groups = [args.group] if args.group else list(M.GROUPS)
-    for g in groups:
-        run_group(g, gen_only=args.gen_only)
+    try:
+        for g in groups:
+            run_group(g, gen_only=args.gen_only)
+    except WedgeError as e:
+        print(f"WEDGE: {e}", file=sys.stderr, flush=True)
+        sys.exit(3)
 
 
 if __name__ == "__main__":

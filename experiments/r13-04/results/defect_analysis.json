@@ -1,0 +1,261 @@
+{
+  "A0": {
+    "D1": {
+      "n": 4,
+      "defect_present": 4,
+      "rate": 1.0
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 5,
+      "rate": 0.192
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 41,
+      "rate": 0.953
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 15,
+      "rate": 0.882
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 4,
+      "rate": 0.571
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 8,
+      "rate": 0.727
+    }
+  },
+  "A1": {
+    "D1": {
+      "n": 4,
+      "defect_present": 2,
+      "rate": 0.5
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 5,
+      "rate": 0.192
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 40,
+      "rate": 0.93
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 17,
+      "rate": 1.0
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 2,
+      "rate": 0.286
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 7,
+      "rate": 0.636
+    }
+  },
+  "B": {
+    "D1": {
+      "n": 4,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 6,
+      "rate": 0.231
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 38,
+      "rate": 0.884
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 14,
+      "rate": 0.824
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 1,
+      "rate": 0.143
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 6,
+      "rate": 0.545
+    }
+  },
+  "C": {
+    "D1": {
+      "n": 4,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 4,
+      "rate": 0.154
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 31,
+      "rate": 0.721
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 14,
+      "rate": 0.824
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 4,
+      "rate": 0.364
+    }
+  },
+  "D": {
+    "D1": {
+      "n": 4,
+      "defect_present": 2,
+      "rate": 0.5
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 2,
+      "rate": 0.077
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 37,
+      "rate": 0.86
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 15,
+      "rate": 0.882
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 5,
+      "rate": 0.455
+    }
+  },
+  "E": {
+    "D1": {
+      "n": 4,
+      "defect_present": 1,
+      "rate": 0.25
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 5,
+      "rate": 0.192
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 32,
+      "rate": 0.744
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 16,
+      "rate": 0.941
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 1,
+      "rate": 0.143
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 5,
+      "rate": 0.455
+    }
+  },
+  "F": {
+    "D1": {
+      "n": 4,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D2": {
+      "n": 26,
+      "defect_present": 3,
+      "rate": 0.115
+    },
+    "D3": {
+      "n": 43,
+      "defect_present": 29,
+      "rate": 0.674
+    },
+    "D4": {
+      "n": 17,
+      "defect_present": 13,
+      "rate": 0.765
+    },
+    "D5": {
+      "n": 7,
+      "defect_present": 1,
+      "rate": 0.143
+    },
+    "D6": {
+      "n": 14,
+      "defect_present": 0,
+      "rate": 0.0
+    },
+    "D7": {
+      "n": 11,
+      "defect_present": 3,
+      "rate": 0.273
+    }
+  }
+}
