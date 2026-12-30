@@ -1,0 +1,99 @@
+{
+  "task": "WMTEWI-R12-C-22",
+  "overall": "PARTIAL",
+  "checks": {
+    "GITHUB_BRANCH_CREATED": {
+      "status": "PASS",
+      "evidence": "feature/wmtewi-r12c-runtime based on origin/main"
+    },
+    "GITHUB_SOURCE_COMPLETE": {
+      "status": "PASS",
+      "evidence": "203 changed files; Python wheel built; 151 tests passed"
+    },
+    "GITHUB_SECRETS_CHECK": {
+      "status": "PASS",
+      "evidence": "No high-confidence secret matches or sensitive asset extensions"
+    },
+    "GITHUB_PUSH_VERIFIED": {
+      "status": "PASS",
+      "evidence": "Source tip a6258a3012132b1a09333055c5fc9f7a91a2d587 confirmed with git ls-remote"
+    },
+    "GITHUB_PR_CREATED": {
+      "status": "BLOCKED",
+      "evidence": "No write-capable GitHub tool, GitHub CLI, or authenticated browser session"
+    },
+    "EXISTING_WORKTREE_PRESERVED": {
+      "status": "PASS",
+      "evidence": "Original branch and staged/unstaged changes left in place; staged blobs match through Git clean filters"
+    },
+    "GPU_TELEMETRY_PERSISTENCE": {
+      "status": "PASS",
+      "evidence": "61-record round-trip self-test and five flushed records survived intentional collector interruption"
+    },
+    "FULL_30_MINUTE_GPU_SOAK": {
+      "status": "PASS",
+      "evidence": "61 samples; 1800.055 seconds; ordered JSON and JSONL"
+    },
+    "WORKER_FAILURE_RECOVERY": {
+      "status": "PARTIAL",
+      "evidence": "Worker ONLINE on 61 of 61 runtime samples; no live process crash was injected"
+    },
+    "SSH_AUTO_RECOVERY": {
+      "status": "PASS",
+      "evidence": "Dedicated tunnel restarted in 1.204 seconds; strict host-key checking; Core live"
+    },
+    "C15_CLEANUP_COMPATIBILITY": {
+      "status": "NOT_TESTED",
+      "evidence": "No freshly restored and verified disposable database was used"
+    },
+    "KNOWLEDGE_AFTER_RECOVERY": {
+      "status": "NOT_TESTED",
+      "evidence": "No authorized current test credential or isolated post-recovery HTTP environment"
+    },
+    "C20_CORE_PRESERVED": {
+      "status": "PASS",
+      "evidence": "C20 Core remained running; health/live/ready all 200; stable identity through soak"
+    },
+    "HISTORY_AND_BACKUPS_PRESERVED": {
+      "status": "PASS",
+      "evidence": "Read-only database counts checked; no database or backup mutation performed"
+    },
+    "PRODUCTION_UNCHANGED": {
+      "status": "PASS",
+      "evidence": "No production, R12-B, old-server, or QQ operations"
+    },
+    "TRAINING_NOT_STARTED": {
+      "status": "PASS",
+      "evidence": "No training or QLoRA process started"
+    },
+    "CONTAINER_IMAGE_BUILD": {
+      "status": "NOT_TESTED",
+      "evidence": "Docker Desktop daemon unavailable; Podman CLI not installed locally"
+    }
+  },
+  "database_snapshot": {
+    "alembic_version": "20261221_0036",
+    "inference_jobs": 48,
+    "job_statuses": {
+      "SUCCEEDED": 44,
+      "FAILED": 2,
+      "EXPIRED": 2
+    },
+    "interaction_traces": 49,
+    "knowledge_collections": 2,
+    "knowledge_documents": 40,
+    "knowledge_chunks": 40,
+    "knowledge_embeddings": 40,
+    "worker_rows": 1,
+    "nonterminal_jobs": 0
+  },
+  "tests": {
+    "full_pytest": "151 passed; 2 warnings",
+    "targeted_recovery_and_telemetry_pytest": "27 passed",
+    "wheel": {
+      "file": "inaba_ai-0.1.0-py3-none-any.whl",
+      "bytes": 307112,
+      "sha256": "946c71beff4d32c0dda42cc5122b7fbcf01292184f78472c3c56035038340642"
+    }
+  }
+}

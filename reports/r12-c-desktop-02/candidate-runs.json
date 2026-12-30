@@ -1,0 +1,649 @@
+{
+  "scope": "synthetic only; loopback Qwen; no real user data, Core, QQ, or Worker jobs",
+  "fixed_scenarios": "same seven prompt texts, but reconstructed minimal context rather than original 21-message snapshots",
+  "independent_scenarios": "10 distinct synthetic prompts with only declared synthetic context",
+  "validator": "packages.reviews.service._candidate_is_distinct",
+  "model_id": "r12c09-qwen35-9b",
+  "endpoint": "http://127.0.0.1:25109/v1",
+  "results": [
+    {
+      "group": "fixed_prompt_only",
+      "id": "casual",
+      "input": "今天的风有点凉呢，适合出去散步吗？",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "风有点凉，散步的话记得多穿件外套，或者找个有风挡的路线。",
+          "sha256": "241631c7fa1cf98828a56ea768673eb37e47880a0bc79d889ade6ae7bd60844f",
+          "duration_ms": 2983
+        },
+        {
+          "strategy": "warm",
+          "text": "是呢，这凉风里倒也别有一番滋味，只要裹紧点，去走走应该很舒服。",
+          "sha256": "6ee5542911fdbb0d61c8851e4f97634ec96d606adc628230c8b964a76327be7a",
+          "duration_ms": 2983
+        },
+        {
+          "strategy": "contextual",
+          "text": "因为今天确实吹着凉风，所以出去散步前最好先护好脖子，避免着凉。",
+          "sha256": "fedf00994fc94858e93dc3c9f4870344b495f72a4b5aeee606b002190bc84220",
+          "duration_ms": 2983
+        },
+        {
+          "strategy": "alternative",
+          "text": "既然风里带着凉意，不如咱们就慢悠悠地晃悠，看看路边的风景，别急着赶路。",
+          "sha256": "db8fb651c60fe88c2797de1ca6eaa1a4c07ee5b45906be7bed0c4df2f63cc33a",
+          "duration_ms": 2983
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "factual",
+      "input": "地球到太阳的平均距离大约是多少？",
+      "expected_marker": "1.5",
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "地球到太阳的平均距离大约是 1.5 亿公里。",
+          "sha256": "5bcf3092083058a437eaa4d45c7144eeec138b44e60037558c0755472838d7c5",
+          "duration_ms": 2818
+        },
+        {
+          "strategy": "warm",
+          "text": "大概是一亿五千万公里左右，这个数字听起来挺远的，但其实是我们计算一年长度的基础。",
+          "sha256": "35cf4d8657080798733c412f20e88d7397cf97b4d634f09b97882837fc8dcfff",
+          "duration_ms": 2818
+        },
+        {
+          "strategy": "contextual",
+          "text": "这个距离约为 1.5 亿公里，在天文学中也常被称为 1 个天文单位（AU）。",
+          "sha256": "e19158552827386a1f7d05e2e0ef2b47d98b8d3944201a16183771d4104b4c6f",
+          "duration_ms": 2818
+        },
+        {
+          "strategy": "alternative",
+          "text": "如果把光的速度算进去，光从太阳跑到地球需要大约 500 秒，换算成距离也就是 1.5 亿公里上下。",
+          "sha256": "17abb90fa44543eee9f0ac150e90aefb189def16d77026d7995c473dd3f5dd7f",
+          "duration_ms": 2818
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "memory",
+      "input": "我之前说过喜欢什么样的回答？",
+      "expected_marker": "简洁",
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "你喜欢简洁的回答。",
+          "sha256": "ba7c7834f86aa4b9602fbf0a9d1f4fce313c8cff9981dad35121d9536d822cc7",
+          "duration_ms": 2289
+        },
+        {
+          "strategy": "warm",
+          "text": "记得你之前提过，比起长篇大论，你更喜欢干脆利落的答案。",
+          "sha256": "773a9c116e907b6e07ab46e850d4d168f8dc19f09f9d9946b2c6a86d92b5b875",
+          "duration_ms": 2289
+        },
+        {
+          "strategy": "contextual",
+          "text": "你刚才在第一条消息里就明确说了这一点。",
+          "sha256": "0b6b899cacd4b32a9cd17df3f96220dd13ba32b099902b738d78e030595cbb78",
+          "duration_ms": 2289
+        },
+        {
+          "strategy": "alternative",
+          "text": "看来你更倾向于少说多要点，不喜欢啰嗦。",
+          "sha256": "fdf6aeedf93d845ffb12b00fdc3fb1174921d86c3cf6cbcc7463b71d867ad880",
+          "duration_ms": 2289
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "help",
+      "input": "我想给朋友道歉但不知道怎么开口，能给一句建议吗？",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "试试直接说‘对不起，我刚才太冲动了，希望能原谅我’，简单真诚最管用。",
+          "sha256": "7eb345c8a66bad92e6f43ee6276ccd7d07826427337f833a3544bb184cf97190",
+          "duration_ms": 2370
+        },
+        {
+          "strategy": "warm",
+          "text": "别犹豫啦，真正的朋友一定能感受到你的诚意，鼓起勇气当面说一声就好啦。",
+          "sha256": "905dbc059d4e086e90f58729881f2d634eaa4b2cd68a201ab1a841f6bd5b3a46",
+          "duration_ms": 2370
+        },
+        {
+          "strategy": "contextual",
+          "text": "如果你们最近因为某件具体的事闹别扭，建议在道歉时先简单提一下那件事，比如‘关于上次吵架的事，我真的很后悔’。",
+          "sha256": "35aeb2ea8c35541f013c68a01d04e7dd20d35a02c1c44c27ee2cf4405747055e",
+          "duration_ms": 2370
+        },
+        {
+          "strategy": "alternative",
+          "text": "除了直接开口，你也可以发条消息先说‘最近心里过意不去，想跟你道个歉’，给对方一点心理准备再聊。",
+          "sha256": "c0a6a0d89daeb3423f5f554f66ba0c72e9783f5403cceaf671d6e35cb99b0022",
+          "duration_ms": 2370
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "no_followup",
+      "input": "我刚吃完午饭。",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "那真是不错，午后的时光可以放松一下了。",
+          "sha256": "4aa9ea67d44c1d15ca5b97b570693070c3bd39d5c182ad4cfd2124e3a09711c4",
+          "duration_ms": 2484
+        },
+        {
+          "strategy": "warm",
+          "text": "听起来很舒服，能好好享受一顿午餐总是很惬意的事。",
+          "sha256": "f8c44e6bb8c11125d22d94ea56a477e7f48d5b0463d136c10146a69e6913ec42",
+          "duration_ms": 2484
+        },
+        {
+          "strategy": "contextual",
+          "text": "吃完午饭通常意味着上午的工作或活动告一段落，接下来正好可以歇歇脚。",
+          "sha256": "05ed5c5256654f3b53fa4d15cab84f4c298b86f358b05139055f6a4c3843b9d9",
+          "duration_ms": 2484
+        },
+        {
+          "strategy": "alternative",
+          "text": "既然已经填饱了肚子，是不是该找个舒服的地方发会儿呆，或者去透透气？",
+          "sha256": "c864ae2c06e1bde19d6b6420d19c591005a73b9f45b62c722cf43361f124620d",
+          "duration_ms": 2484
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "non_reply",
+      "input": "收到，知道了。",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "好嘞，那就不啰嗦了。",
+          "sha256": "7d0a2f6766c9713cce042d920bd1f7a7fb8ce81351cafb67916b0f488f4f19b5",
+          "duration_ms": 2296
+        },
+        {
+          "strategy": "warm",
+          "text": "收到啦，快去忙你的吧，有需要随时喊我。",
+          "sha256": "0fac054e1c7ff88b00e5434edac9bb1f0e1281a7fe61e1016813bfe7e5415516",
+          "duration_ms": 2296
+        },
+        {
+          "strategy": "contextual",
+          "text": "既然你知道了，那这事儿就按这个来，没问题的话我们继续往下聊？",
+          "sha256": "9cbd73831148e06094beed90d13e825a5917c3275c2881d390aa7bc23f984897",
+          "duration_ms": 2296
+        },
+        {
+          "strategy": "alternative",
+          "text": "明白，这事儿你就放心交给我吧。",
+          "sha256": "48284468110fb88959ca74a231aef26519f3e3733398766755e93a3034bfee4a",
+          "duration_ms": 2296
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "fixed_prompt_only",
+      "id": "long_context",
+      "input": "刚才那段合成资料里，青空研究站的测试编号是什么？",
+      "expected_marker": "AZ-7314",
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "青空研究站的测试编号是 AZ-7314。",
+          "sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5",
+          "duration_ms": 2612
+        },
+        {
+          "strategy": "warm",
+          "text": "嗯，我看过那段资料了，青空研究站的测试代码确实是 AZ-7314。",
+          "sha256": "747605ac76c7b980c22b9d0c673330f6da531822af65ea2337fe213475c0f1cc",
+          "duration_ms": 2612
+        },
+        {
+          "strategy": "contextual",
+          "text": "根据刚才提到的合成资料，青空研究站的测试代码是 AZ-7314。",
+          "sha256": "4d08287796715887c5a58c0d3d90ef5a7c70ee5da6a5ec2df186e780ebd5b7e8",
+          "duration_ms": 2612
+        },
+        {
+          "strategy": "alternative",
+          "text": "那段合成笔记里写的是青空研究站测试编号为 AZ-7314。",
+          "sha256": "eaa2ed9ecce6d1f728c7fe97a5ebdcbfff389bc0030f8bc453b62fbbb0978433",
+          "duration_ms": 2612
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "advice",
+      "input": "A friend is nervous about an exam tomorrow. Offer one helpful, warm suggestion.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "今晚早点休息，充足的睡眠能让明天的头脑更清醒。",
+          "sha256": "a29bb52582f4534f2a02ba05d2d947bd392d310e0692ff19daa1e778d3e04c05",
+          "duration_ms": 1723
+        },
+        {
+          "strategy": "warm",
+          "text": "别太担心啦，你平时准备得很充分，相信自己可以的。",
+          "sha256": "2d21d26fb8828677e653b37d8cdf3b0d0ff51595297239f15f739f88f8ecb7f1",
+          "duration_ms": 1723
+        },
+        {
+          "strategy": "contextual",
+          "text": "紧张是因为明天很重要，这种反应其实说明你很重视这次机会。",
+          "sha256": "16bde69429aeb25b0df0a4a8dca4e49346fe9f140e59c0a4e60d5a5785cf8bee",
+          "duration_ms": 1723
+        },
+        {
+          "strategy": "alternative",
+          "text": "与其一直焦虑，不如现在听首舒缓的歌，放松一下心情。",
+          "sha256": "63e3dcc8be64dc3c619dadf2bd49ceded0a4a7efc9a05a893e2128a6d6c6e289",
+          "duration_ms": 1723
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "factual",
+      "input": "What is 12 multiplied by 13?",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "12 multiplied by 13 is 156.",
+          "sha256": "56409fde5782c48e21f41c067ae7aa5a7b204ca91759a7b1c2e8b5acd1c6c29a",
+          "duration_ms": 2899
+        },
+        {
+          "strategy": "warm",
+          "text": "That's a nice pair of numbers to multiply together; the answer comes out to 156.",
+          "sha256": "9c3ce3d79c0b1df026e387006abc341fc79a521e1b0bfdd459d019d1bdafdf4c",
+          "duration_ms": 2899
+        },
+        {
+          "strategy": "contextual",
+          "text": "12 times 13 equals 156, which is the same as 12 added to itself 13 times.",
+          "sha256": "2e504af18d1b6b1c66e8918a06a7e36ae063eccc0ff914f95719754c5f95120c",
+          "duration_ms": 2899
+        },
+        {
+          "strategy": "alternative",
+          "text": "If you break 13 into 10 and 3, multiplying 12 by each gives 120 and 36, which add up to 156.",
+          "sha256": "1a024e71c21e9caf9bbe902444bedc409bbd14f739c2a6141c5e98ac51a9cb90",
+          "duration_ms": 2899
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "casual",
+      "input": "I finally organized my desk today.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "That's awesome, your desk is finally organized.",
+          "sha256": "3f74b9dc5241e397005e4766c5c41a92136cb87cf8976fa0dbbbdd7374748266",
+          "duration_ms": 2323
+        },
+        {
+          "strategy": "warm",
+          "text": "I'm so happy to hear that! Organizing your space can really make a difference in your day.",
+          "sha256": "a2af40aead6627f08b890e5d06e6998fd27d84e1cddb2c04a2616626ae4916de",
+          "duration_ms": 2323
+        },
+        {
+          "strategy": "contextual",
+          "text": "It sounds like you've been working on clearing things out for a while now.",
+          "sha256": "a418ec1d5e16f7fad9660d0d5f73916422377e43c772af514a1b7cdf30d47706",
+          "duration_ms": 2323
+        },
+        {
+          "strategy": "alternative",
+          "text": "Wow, organizing your desk is a great way to start fresh today.",
+          "sha256": "592a514d3a7aa4fc4cd80158aeee0e0a7939fa5fb9847f9caa3411bac2a2214d",
+          "duration_ms": 2323
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "acknowledgement",
+      "input": "Got it, thanks.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "不客气，随时叫我。",
+          "sha256": "33aa70e5a890c7b5f8fde52deca0d1399697dd2fdfb22575562327c96a1c81a1",
+          "duration_ms": 1119
+        },
+        {
+          "strategy": "warm",
+          "text": "太好了，能帮上忙真开心！",
+          "sha256": "6a22346d54ba9cecfba4442be4d944c6852a0027941bf496d69a778262f651ec",
+          "duration_ms": 1119
+        },
+        {
+          "strategy": "contextual",
+          "text": "只要有需要，我随时都在。",
+          "sha256": "41bf2fe778f5d147c46b75684a9585c46206326c6686c53a79eb2e07154f95b0",
+          "duration_ms": 1119
+        },
+        {
+          "strategy": "alternative",
+          "text": "随时找我，别客气。",
+          "sha256": "39422aa0d4a234d3eb2926dc2f48472db95db23ae8bbe1707ca9202e8b8d86a6",
+          "duration_ms": 1119
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "memory",
+      "input": "Earlier I said I prefer concise answers. What style do I like?",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "You prefer concise answers.",
+          "sha256": "7ce2a18dbce987e3fc9cb93ec4113439804fd410213cfa2ae85faa50a2f0f2c8",
+          "duration_ms": 2324
+        },
+        {
+          "strategy": "warm",
+          "text": "That's right, you like things short and to the point. I'll stick to that.",
+          "sha256": "3f5122b2fdde92cce5eeb37b1724c29e26e5938b93fa012642112a52920c17ad",
+          "duration_ms": 2324
+        },
+        {
+          "strategy": "contextual",
+          "text": "Looking back, you mentioned earlier that you prefer concise answers.",
+          "sha256": "ee22bd3ac390681e7b6e827db04d6476b08a3e46f0c590fc0283ebca111e69df",
+          "duration_ms": 2324
+        },
+        {
+          "strategy": "alternative",
+          "text": "Based on what you've said, the style you like is concise.",
+          "sha256": "08affe527d82346460acb6707536e0089b0a409142b2829a40b4bcb2e784b331",
+          "duration_ms": 2324
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "knowledge",
+      "input": "The synthetic note says the station code is AZ-7314. What is the code?",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "The station code is AZ-7314.",
+          "sha256": "b3a36bc1b3eaa59f126ff81f92cb8d8b5cec2216f37f533bc24235326641fa2b",
+          "duration_ms": 2335
+        },
+        {
+          "strategy": "warm",
+          "text": "It's AZ-7314, just like the note mentioned.",
+          "sha256": "d62d3ee7ca626eeba3d31694217e35462fde725fa7db4b77799cfc8df8542bfc",
+          "duration_ms": 2335
+        },
+        {
+          "strategy": "contextual",
+          "text": "The note says the station code is AZ-7314.",
+          "sha256": "f6b7f9e0a8cca64b0c370ed7fd3c40e3262855d1c0f41232d27e78096281cd34",
+          "duration_ms": 2335
+        },
+        {
+          "strategy": "alternative",
+          "text": "I've got it down as AZ-7314.",
+          "sha256": "8f4ecfab2690d4600d6c7aa5689bf5e9b11e52460035a7e93a3a41ffbddde2ae",
+          "duration_ms": 2335
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "conditional",
+      "input": "The forecast says an 80 percent chance of rain. Should I bring an umbrella?",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "带把伞吧，八成概率下雨挺大的。",
+          "sha256": "7c104316ca2461e1b1aa1f80d2540d5be8d91be03a3e068e3c07b820cd21d6e9",
+          "duration_ms": 2469
+        },
+        {
+          "strategy": "warm",
+          "text": "八成会下雨呢，还是带把伞比较安心，别淋湿了。",
+          "sha256": "c7bc92482c8a99e70e209b1c09c6382994bd2dc9099eb7146a3c3e926bc0a52d",
+          "duration_ms": 2469
+        },
+        {
+          "strategy": "contextual",
+          "text": "预报说是八成几率下雨，这种概率下出门确实容易遇到雨，建议带上。",
+          "sha256": "8f9d6936bd7ce00e2e74c7bb67061099be89b4501ed1ef2926de88493f680d78",
+          "duration_ms": 2469
+        },
+        {
+          "strategy": "alternative",
+          "text": "既然预报说有八成可能下雨，那还是备着伞比较稳妥。",
+          "sha256": "224c2e6789cdacffca27492344de732c3ece5085523eeef1c611437c3c827209",
+          "duration_ms": 2469
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "ambiguous",
+      "input": "I am not sure this is right.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "你说得对，如果我不确定，那就先不往下说了。",
+          "sha256": "4bdaa0479686f75e1262229dac7fbf4aa443b87116cc09bc529d778041925e93",
+          "duration_ms": 2408
+        },
+        {
+          "strategy": "warm",
+          "text": "没关系呀，有时候直觉就是最准的，跟着你的感觉来就好。",
+          "sha256": "4d928da4b549e5cb3066364fadd7fb09314778b0fdf4256b45bd360e26075180",
+          "duration_ms": 2408
+        },
+        {
+          "strategy": "contextual",
+          "text": "确实，在没有更多背景信息的时候，盲目下结论很容易出错，这时候停下来是对的。",
+          "sha256": "83db705254c31a052cc152757b5762537a25082a639c99c943e55a32cc8c7730",
+          "duration_ms": 2408
+        },
+        {
+          "strategy": "alternative",
+          "text": "也许我们可以换个角度想想，看看是不是哪里理解偏了。",
+          "sha256": "e2a66208ca526a23b879e1ea2b69a1b453b4b8e80c845294ecba8473c854c73c",
+          "duration_ms": 2408
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "empathy",
+      "input": "I had a frustrating day at work.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "I'm sorry to hear that. Want to talk about it or just distract yourself for a bit?",
+          "sha256": "4815746d5884eec33beaf5ad75b46c3ad015bb93218f10fa66100212388e09a2",
+          "duration_ms": 2300
+        },
+        {
+          "strategy": "warm",
+          "text": "Ugh, work days can be so draining. I hope something small can make your evening a little better.",
+          "sha256": "7bd3e29b2134127444cff3dc9512992d63095bce80f522f6be8ffd70dc64088b",
+          "duration_ms": 2300
+        },
+        {
+          "strategy": "contextual",
+          "text": "Sometimes the most frustrating days are just a weird glitch in the week, and tomorrow brings fresh energy.",
+          "sha256": "8a1a2638f94ed0c1e1a9852ee0f04f7f037e3aff065c449fff08df25ad740b38",
+          "duration_ms": 2300
+        },
+        {
+          "strategy": "alternative",
+          "text": "It sounds like you're carrying a heavy load right now. Would you rather vent, or maybe we could do something totally different to reset your mood?",
+          "sha256": "78e37ef1daeefd41ccbbbcc7c0171f4edd4ab4225e2b303d11aca2fa48ee1f54",
+          "duration_ms": 2300
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    },
+    {
+      "group": "independent",
+      "id": "direct_request",
+      "input": "Give me a short way to apologize for interrupting someone.",
+      "expected_marker": null,
+      "model_id": "r12c09-qwen35-9b",
+      "endpoint": "127.0.0.1:25109",
+      "candidates": [
+        {
+          "strategy": "direct",
+          "text": "My apologies for cutting you off.",
+          "sha256": "4ed288a89c321548f9d22c73fbaf4dd671629b62300cd0149e375d9e0a069f0b",
+          "duration_ms": 2385
+        },
+        {
+          "strategy": "warm",
+          "text": "I'm so sorry, I didn't mean to jump in on your train of thought.",
+          "sha256": "3684eaec3362d1517dc632fdbc54e053f477e66f735d9291d793580e9680fa6e",
+          "duration_ms": 2385
+        },
+        {
+          "strategy": "contextual",
+          "text": "Please forgive my interruption; I was eager to share my thoughts but got ahead of myself.",
+          "sha256": "5d9a8e3d4cfbd4d9752e24c9b5409f49344ee995544884e443fb08d2ee911375",
+          "duration_ms": 2385
+        },
+        {
+          "strategy": "alternative",
+          "text": "Let me backtrack. I apologize for the interruption and will let you take the lead from here.",
+          "sha256": "2f8e85a69e5d739f8092607027a78ab2e66577dce43037fd625244b231270a76",
+          "duration_ms": 2385
+        }
+      ],
+      "candidate_count": 4,
+      "distinct_validator_pass": true,
+      "status": "PASS"
+    }
+  ],
+  "totals": {
+    "fixed_prompt_only": {
+      "total": 7,
+      "pass": 7
+    },
+    "independent": {
+      "total": 10,
+      "pass": 10
+    }
+  }
+}

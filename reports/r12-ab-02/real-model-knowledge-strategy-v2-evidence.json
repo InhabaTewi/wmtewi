@@ -1,0 +1,298 @@
+{
+  "test_scope": "isolated-local-sqlite; no API listener; no QQ outbound",
+  "source_root": "D:\\AIGC\\wmtewi-r12ab-dev",
+  "persona": {
+    "id": "inaba",
+    "version": "r12b-synthetic-001",
+    "sha256": "7d0252b389f2b69c1c1e7574bd4c7ac875c6b7896a7c130e2aa0a7cc2fc548bf",
+    "prompt_bytes": 78
+  },
+  "providers": {
+    "llm": "r12c09-qwen35-9b",
+    "llm_endpoint": "loopback 127.0.0.1:25109",
+    "route": "direct ExternalOpenAIProvider; not Core inference-job queue",
+    "gte": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+    "gte_endpoint": "loopback 127.0.0.1:25110"
+  },
+  "public_document": {
+    "id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+    "sha256": "bb380e7315befb12d8a08ab3c4e1b2ab6bfd893c0629d3a78cdd5d69b410d4fb",
+    "chunk_count": 1,
+    "synthetic_content": "# 青空研究站合成资料\n本次隔离联调的合成设施“青空研究站”，其测试编号是 AZ-7314。此编号仅用于合成验收，不对应真实组织或账号。"
+  },
+  "private_document": {
+    "id": "9ca1afdb-d2a5-4492-8074-cbd9534061b1",
+    "collection_id": "c57e9410-7f36-4d0c-822e-78245a0f9188",
+    "private_marker_sha256": "8fcd4b69f10789b1ed7b4af933384bd77bbd3dffa4dce9b5b39533820185b8ee"
+  },
+  "public_only_private_query": {
+    "count": 1,
+    "private_marker_returned": false
+  },
+  "identity_isolation": {
+    "subject_a_memory_present_in_a": true,
+    "subject_a_memory_absent_from_b": true,
+    "subject_b_memory_present_in_b": true,
+    "subject_b_memory_absent_from_a": true,
+    "a_history_present": true,
+    "a_history_absent_from_b": true
+  },
+  "generation": {
+    "ingest_action": "review",
+    "ingest_error": null,
+    "other_subject_action": "review",
+    "other_subject_error": null,
+    "status": "review_pending",
+    "error": null,
+    "elapsed_ms": 4392,
+    "candidate_count": 4,
+    "valid_candidate_count": 4,
+    "knowledge_status": "matched",
+    "knowledge_refs": [
+      {
+        "chunk_id": "34b302f3-82ef-4ea1-9cd9-5ab270b4be1e",
+        "document_id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+        "score": 0.7406747156810352
+      }
+    ],
+    "persona_context_matches": true,
+    "trace_count": 4,
+    "candidates": [
+      {
+        "source_order": 1,
+        "display_order": 1,
+        "text": "青空研究站的测试编号是 AZ-7314，依据是本次隔离联调的合成设施资料中明确记载的测试编号。",
+        "is_valid": true,
+        "invalid_reason": null,
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "text_sha256": "fb6a73bce1884ca268ac50b526d913cae989be50f19f2b7779c2d23de13ddbfc",
+        "mentions_ground_truth": true,
+        "generation_parameters": {
+          "candidate_index": 1,
+          "candidate_strategy": "直接简洁给结论，不复述问题",
+          "shared_context": true,
+          "trace_id": "e8d95d69-7973-49b3-bfd9-e1628e271931",
+          "provider": "external-openai",
+          "runtime_mode": "api",
+          "duration_ms": 1062,
+          "request_messages_sha256": "58ea142446e602dc8a1e3dff8350e611165c8064792a3a5abab71a9e78b8dd6b",
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "source_order": 2,
+        "display_order": 2,
+        "text": "青空研究站的测试编号是 AZ-7314，这是资料里明确写着的。",
+        "is_valid": true,
+        "invalid_reason": null,
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "text_sha256": "2c903f9aee8e95d96d2260f79dd35d740f32e2f26e7ada5616f2d04dbb0e61fd",
+        "mentions_ground_truth": true,
+        "generation_parameters": {
+          "candidate_index": 2,
+          "candidate_strategy": "用亲切自然的口吻回应",
+          "shared_context": true,
+          "trace_id": "63a39d9c-c89a-486e-bf46-c90acc994e66",
+          "provider": "external-openai",
+          "runtime_mode": "api",
+          "duration_ms": 1152,
+          "request_messages_sha256": "19078525d621ee0a7059cd3cd91ba72963890a7a1bf696cf2c9b44754caba16d",
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "source_order": 3,
+        "display_order": 3,
+        "text": "根据合成资料记录，青空研究站的测试编号是 AZ-7314，该编号仅用于合成验收。",
+        "is_valid": true,
+        "invalid_reason": null,
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "text_sha256": "5caf1b5a1499bde90493137bb882f5626282e8d23864d90c717d134c2603fc18",
+        "mentions_ground_truth": true,
+        "generation_parameters": {
+          "candidate_index": 3,
+          "candidate_strategy": "指出资料依据后给结论",
+          "shared_context": true,
+          "trace_id": "8a671471-7691-4a42-844c-e8134e691b9b",
+          "provider": "external-openai",
+          "runtime_mode": "api",
+          "duration_ms": 628,
+          "request_messages_sha256": "2fbe71adfa3a436e970e0f4b71f08ddf2ec93aa7a7596d78b1b4664d699ce239",
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      },
+      {
+        "source_order": 4,
+        "display_order": 4,
+        "text": "青空研究站的测试编号是 AZ-7314。",
+        "is_valid": true,
+        "invalid_reason": null,
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "text_sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5",
+        "mentions_ground_truth": true,
+        "generation_parameters": {
+          "candidate_index": 4,
+          "candidate_strategy": "先简短承接请求，再给结论，不追问",
+          "shared_context": true,
+          "trace_id": "f04d3086-b43a-4804-9ee7-855804159339",
+          "provider": "external-openai",
+          "runtime_mode": "api",
+          "duration_ms": 1154,
+          "request_messages_sha256": "225d566ad4e114286765a1e49c1c85104cb2fd5af6ed5d35ebeab88ae8b07f7b",
+          "chat_template_kwargs": {
+            "enable_thinking": false
+          }
+        }
+      }
+    ],
+    "traces": [
+      {
+        "source": "r12_review_candidate_generation",
+        "trace_id": "e8d95d69-7973-49b3-bfd9-e1628e271931",
+        "review_event_id": "7977daaf-13e0-4fdc-84a3-d0bcdd00775f",
+        "candidate_id": "19794621-d013-49c9-be74-c547c214f2d3",
+        "candidate_generation": 1,
+        "candidate_order": 1,
+        "provider": "external-openai",
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "runtime_mode": "api",
+        "duration_ms": 1062,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "persona": {
+          "persona_id": "inaba",
+          "version": "r12b-synthetic-001"
+        },
+        "memory_refs": [
+          {
+            "id": "bca04523-9603-4fe6-aeaa-967887e862ba",
+            "type": "preference",
+            "scope": "session"
+          }
+        ],
+        "knowledge_refs": [
+          {
+            "chunk_id": "34b302f3-82ef-4ea1-9cd9-5ab270b4be1e",
+            "document_id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+            "score": 0.7406747156810352
+          }
+        ],
+        "request_messages_sha256": "58ea142446e602dc8a1e3dff8350e611165c8064792a3a5abab71a9e78b8dd6b",
+        "response_sha256": "fb6a73bce1884ca268ac50b526d913cae989be50f19f2b7779c2d23de13ddbfc"
+      },
+      {
+        "source": "r12_review_candidate_generation",
+        "trace_id": "63a39d9c-c89a-486e-bf46-c90acc994e66",
+        "review_event_id": "7977daaf-13e0-4fdc-84a3-d0bcdd00775f",
+        "candidate_id": "7f14dd86-272e-4510-bbb0-826bc99233e8",
+        "candidate_generation": 1,
+        "candidate_order": 2,
+        "provider": "external-openai",
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "runtime_mode": "api",
+        "duration_ms": 1152,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "persona": {
+          "persona_id": "inaba",
+          "version": "r12b-synthetic-001"
+        },
+        "memory_refs": [
+          {
+            "id": "bca04523-9603-4fe6-aeaa-967887e862ba",
+            "type": "preference",
+            "scope": "session"
+          }
+        ],
+        "knowledge_refs": [
+          {
+            "chunk_id": "34b302f3-82ef-4ea1-9cd9-5ab270b4be1e",
+            "document_id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+            "score": 0.7406747156810352
+          }
+        ],
+        "request_messages_sha256": "19078525d621ee0a7059cd3cd91ba72963890a7a1bf696cf2c9b44754caba16d",
+        "response_sha256": "2c903f9aee8e95d96d2260f79dd35d740f32e2f26e7ada5616f2d04dbb0e61fd"
+      },
+      {
+        "source": "r12_review_candidate_generation",
+        "trace_id": "8a671471-7691-4a42-844c-e8134e691b9b",
+        "review_event_id": "7977daaf-13e0-4fdc-84a3-d0bcdd00775f",
+        "candidate_id": "f38436a1-cc5f-4665-a303-fcac2072cc80",
+        "candidate_generation": 1,
+        "candidate_order": 3,
+        "provider": "external-openai",
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "runtime_mode": "api",
+        "duration_ms": 628,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "persona": {
+          "persona_id": "inaba",
+          "version": "r12b-synthetic-001"
+        },
+        "memory_refs": [
+          {
+            "id": "bca04523-9603-4fe6-aeaa-967887e862ba",
+            "type": "preference",
+            "scope": "session"
+          }
+        ],
+        "knowledge_refs": [
+          {
+            "chunk_id": "34b302f3-82ef-4ea1-9cd9-5ab270b4be1e",
+            "document_id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+            "score": 0.7406747156810352
+          }
+        ],
+        "request_messages_sha256": "2fbe71adfa3a436e970e0f4b71f08ddf2ec93aa7a7596d78b1b4664d699ce239",
+        "response_sha256": "5caf1b5a1499bde90493137bb882f5626282e8d23864d90c717d134c2603fc18"
+      },
+      {
+        "source": "r12_review_candidate_generation",
+        "trace_id": "f04d3086-b43a-4804-9ee7-855804159339",
+        "review_event_id": "7977daaf-13e0-4fdc-84a3-d0bcdd00775f",
+        "candidate_id": "7884e864-124b-4ef5-ba77-d58d1b34e956",
+        "candidate_generation": 1,
+        "candidate_order": 4,
+        "provider": "external-openai",
+        "model_version": "external-openai:r12c09-qwen35-9b",
+        "runtime_mode": "api",
+        "duration_ms": 1154,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        },
+        "persona": {
+          "persona_id": "inaba",
+          "version": "r12b-synthetic-001"
+        },
+        "memory_refs": [
+          {
+            "id": "bca04523-9603-4fe6-aeaa-967887e862ba",
+            "type": "preference",
+            "scope": "session"
+          }
+        ],
+        "knowledge_refs": [
+          {
+            "chunk_id": "34b302f3-82ef-4ea1-9cd9-5ab270b4be1e",
+            "document_id": "6a2bfa05-1f75-43f9-a630-acd1284f6fd8",
+            "score": 0.7406747156810352
+          }
+        ],
+        "request_messages_sha256": "225d566ad4e114286765a1e49c1c85104cb2fd5af6ed5d35ebeab88ae8b07f7b",
+        "response_sha256": "495c27d4df16a93930497ffff40d0f562b8d628f81ceaec1aab8ad51532ff8e5"
+      }
+    ]
+  },
+  "credentials_or_private_marker_echoed": false
+}

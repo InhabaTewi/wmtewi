@@ -1,0 +1,93 @@
+{
+  "test_scope": "isolated local SQLite only; direct loopback Qwen; no Core queue or QQ outbound",
+  "prior_attempt_status": "generation_failed",
+  "event_status": "generation_failed",
+  "error": "provider_invalid_response",
+  "elapsed_ms": 23646,
+  "candidate_count": 0,
+  "valid_candidate_count": 0,
+  "grounded_candidate_count": 0,
+  "persona": {
+    "persona_id": "inaba",
+    "version": "r12b-synthetic-001"
+  },
+  "knowledge_retrieval": {
+    "status": "matched",
+    "scope": "unbound_public",
+    "chunks": [
+      {
+        "chunk_id": "51b1343e-e8d4-4131-95a6-4a7be2b0e367",
+        "document_id": "85198dc7-0866-4ba1-9541-93fa2fff5d92",
+        "score": 0.8260187869444066
+      }
+    ]
+  },
+  "candidates": [],
+  "traces": [
+    {
+      "source": "r12_review_candidate_generation",
+      "status": "failed",
+      "trace_id": "3671c681-ae0e-42dc-8c6f-199a9e63384d",
+      "review_event_id": "d7588781-d509-48eb-ac63-a759049eac00",
+      "candidate_generation": 1,
+      "candidate_order": 1,
+      "provider": "external-openai",
+      "model_version": "external-openai:r12c09-qwen35-9b",
+      "runtime_mode": "api",
+      "duration_ms": 23602,
+      "persona": {
+        "persona_id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "memory_refs": [
+        {
+          "id": "46c347a7-4f3f-4e7d-99b9-a216dc67ad61",
+          "type": "preference",
+          "scope": "session"
+        }
+      ],
+      "knowledge_refs": [
+        {
+          "chunk_id": "51b1343e-e8d4-4131-95a6-4a7be2b0e367",
+          "document_id": "85198dc7-0866-4ba1-9541-93fa2fff5d92",
+          "score": 0.8260187869444066
+        }
+      ],
+      "request_messages_sha256": "194d82214975a69dce897b625458ee78c92cd85693c76b79f4a3d04e9c340043",
+      "error_code": "provider_invalid_response"
+    },
+    {
+      "source": "r12_review_candidate_generation",
+      "status": "failed",
+      "trace_id": "5da916b3-08cd-4b01-acfe-c1ca1176c63c",
+      "review_event_id": "d7588781-d509-48eb-ac63-a759049eac00",
+      "candidate_generation": 1,
+      "candidate_order": 1,
+      "provider": "external-openai",
+      "model_version": "external-openai:r12c09-qwen35-9b",
+      "runtime_mode": "api",
+      "duration_ms": 23252,
+      "persona": {
+        "persona_id": "inaba",
+        "version": "r12b-synthetic-001"
+      },
+      "memory_refs": [
+        {
+          "id": "46c347a7-4f3f-4e7d-99b9-a216dc67ad61",
+          "type": "preference",
+          "scope": "session"
+        }
+      ],
+      "knowledge_refs": [
+        {
+          "chunk_id": "51b1343e-e8d4-4131-95a6-4a7be2b0e367",
+          "document_id": "85198dc7-0866-4ba1-9541-93fa2fff5d92",
+          "score": 0.8260187869444066
+        }
+      ],
+      "request_messages_sha256": "194d82214975a69dce897b625458ee78c92cd85693c76b79f4a3d04e9c340043",
+      "error_code": "provider_invalid_response"
+    }
+  ],
+  "credential_or_private_marker_echo": false
+}

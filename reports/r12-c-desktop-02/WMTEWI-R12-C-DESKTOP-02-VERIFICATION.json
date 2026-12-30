@@ -1,0 +1,60 @@
+{
+  "task": "WMTEWI-R12-C-Desktop-02",
+  "overall": "PARTIAL",
+  "environment": {
+    "worktree": "D:\\AIGC\\wmtewi-r12c-desktop-dev",
+    "branch": "feature/wmtewi-r12c-desktop-agent",
+    "model_id": "r12c09-qwen35-9b",
+    "model_endpoint": "http://127.0.0.1:25109/v1",
+    "browser_e2e": "http://127.0.0.1:5174/#/desktop-agent-test",
+    "api_e2e": "http://127.0.0.1:8765",
+    "target_window": "synthetic dynamic WinForms form"
+  },
+  "checks": {
+    "MODEL_CREDENTIAL_SECURE": "PASS",
+    "REAL_QWEN_PLANNING": "PASS",
+    "MODEL_ACTION_SCHEMA_VALIDATION": "PASS",
+    "REAL_WINDOWS_AGENT_LOOP": "PARTIAL",
+    "NATURAL_LANGUAGE_TASK_E2E": "PASS",
+    "DYNAMIC_UI_REPLANNING": "PASS",
+    "WINDOW_MOVEMENT_RECOVERY": "PASS",
+    "DPI_CHANGE_RECOVERY": "NOT_TESTED",
+    "FAILURE_RECOVERY": "PARTIAL",
+    "USER_CORRECTION": "PASS",
+    "AUTONOMOUS_SYNTHETIC_TASK": "PASS",
+    "COLLABORATIVE_MODE": "PASS",
+    "OBSERVE_MODE_ACTION_DENIED": "PASS",
+    "MODEL_OBSERVATION_GUIDANCE": "PASS",
+    "IMAGE_INPUT_CAPABILITY_VERIFIED": "PASS",
+    "FOUR_CANDIDATES_7_OF_7": "PARTIAL",
+    "FOUR_CANDIDATES_INDEPENDENT_SET": "PASS",
+    "SEMANTIC_CANDIDATE_DIVERSITY": "PARTIAL",
+    "REAL_CHROMIUM_E2E": "PARTIAL",
+    "GITHUB_PUSH_VERIFIED": "BLOCKED",
+    "ACTIVE_C20_UNCHANGED": "PASS",
+    "PRODUCTION_UNCHANGED": "PASS",
+    "REAL_QQ_NOT_SENT": "PASS",
+    "TRAINING_NOT_STARTED": "PASS"
+  },
+  "evidence": {
+    "desktop_agent_tests": "21 passed",
+    "real_candidate_calls": 17,
+    "prompt_only_fixed_scenarios": "7/7",
+    "independent_scenarios": "10/10",
+    "candidate_latency_ms": {
+      "p50": 2370,
+      "p95": 2983,
+      "min": 1119,
+      "max": 2983
+    },
+    "image_probe": "Synthetic 1x1 PNG; loopback endpoint HTTP 500 classified as image input unsupported",
+    "browser_collaborative_actions": "2 succeeded and UIA-verified before model_evaluation_failed",
+    "takeover_and_emergency_stop": "Verified in Chromium; no pending action executed"
+  },
+  "qualifications": [
+    "The seven prompt texts were rerun with reconstructed minimal context, not the original AB-02 21-message context snapshots.",
+    "The string-distinctness validator is not a human semantic-diversity evaluation.",
+    "Desktop Agent task registry is in memory; browser sessionStorage restoration is not durable process-restart recovery.",
+    "The pre-fix browser failure trace did not retain the stable provider error code; subsequent failures will."
+  ]
+}

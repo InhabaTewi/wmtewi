@@ -1,0 +1,834 @@
+{
+  "schema_version": 1,
+  "task": "WMTEWI-R12-C-18",
+  "encoding": "UTF-8 without BOM",
+  "source_matrix": {
+    "path": "WMTEWI-R12-C-17-SIMILARITY-MATRIX.json",
+    "sha256": "b2b5728b047c30192fa655c850ace619f9b75e5341b5df5e197ec0adc855cf0f",
+    "source": "C17 corrected primary and held-out matrices"
+  },
+  "model": {
+    "id": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+    "revision": "a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
+    "revision_source": "WMTEWI-R12-C-10-MODEL-INVENTORY.json",
+    "dimension": 1536
+  },
+  "scoring": {
+    "similarity": "cosine similarity = 1 - pgvector cosine_distance",
+    "ordering": "descending cosine similarity; tie break by document_id then chunk_id",
+    "top_k": 5,
+    "top1": "first returned document topic equals expected_topic",
+    "recall_at_5": "unique expected-topic business IDs in Top-5 / all four expected-topic business IDs"
+  },
+  "encoding_probe": {
+    "document_business_id": "astronomy-01",
+    "required_strings": [
+      "Cross-host integrity marker",
+      "C18-01",
+      "café",
+      "naïve",
+      "23°C",
+      "✓",
+      "中文标点！"
+    ],
+    "ascii_question_mark_policy": "Compare each fixed fixture's exact recorded count to its source hash; this is not a general rule for arbitrary knowledge text."
+  },
+  "documents": [
+    {
+      "business_id": "astronomy-01",
+      "topic": "astronomy",
+      "source_uri": "synthetic://r12c18/astronomy/01",
+      "content": {
+        "text": "# 天文学：月球环形山\n月球表面的环形山多由小行星撞击形成。观测者可在月相合适时用望远镜查看环形山边缘的明暗和阴影。\nCross-host integrity marker: C18-01; café; naïve; 23°C; Unicode ✓; 中文标点！",
+        "utf8_bytes": 256,
+        "text_sha256": "59e89f99a2c430b7e5dc9002adfcee33fee850b38d1c1b18f2aebfd8fd69d60d",
+        "han_characters": 56,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 天文学：月球环形山",
+          "月球表面的环形山多由小行星撞击形成",
+          "Cross-host integrity marker",
+          "café",
+          "23°C",
+          "✓"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/astronomy/01",
+        "content": "# 天文学：月球环形山\n月球表面的环形山多由小行星撞击形成。观测者可在月相合适时用望远镜查看环形山边缘的明暗和阴影。\nCross-host integrity marker: C18-01; café; naïve; 23°C; Unicode ✓; 中文标点！"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 天文学：月球环形山\\n月球表面的环形山多由小行星撞击形成。观测者可在月相合适时用望远镜查看环形山边缘的明暗和阴影。\\nCross-host integrity marker: C18-01; café; naïve; 23°C; Unicode ✓; 中文标点！\",\"source_uri\":\"synthetic://r12c18/astronomy/01\"}",
+      "http_create_body_sha256": "20fcb3e4077b811ba537777b8748ecd52d2c67d91457713dc65b9451d3450db4",
+      "c17_source_document_id": "9e11e26d-456e-4699-8c04-4e39a9d0361b",
+      "c17_source_chunk_id": "7f12fef1-c43b-438a-b2dc-8715bc0920b7"
+    },
+    {
+      "business_id": "astronomy-02",
+      "topic": "astronomy",
+      "source_uri": "synthetic://r12c18/astronomy/02",
+      "content": {
+        "text": "# 行星轨道\n行星绕恒星运行，天文学家根据连续夜晚的位置变化计算轨道周期与速度。",
+        "utf8_bytes": 114,
+        "text_sha256": "b7c0dde32a85d4f33c8b249939b8d937e9e9ef960d92dcc946ba03fc158848b8",
+        "han_characters": 35,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 行星轨道",
+          "行星绕恒星运行，天文学家根据连续夜晚的位置变化计算轨道周期与速度"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/astronomy/02",
+        "content": "# 行星轨道\n行星绕恒星运行，天文学家根据连续夜晚的位置变化计算轨道周期与速度。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 行星轨道\\n行星绕恒星运行，天文学家根据连续夜晚的位置变化计算轨道周期与速度。\",\"source_uri\":\"synthetic://r12c18/astronomy/02\"}",
+      "http_create_body_sha256": "075ffdbc65df38f8dfcf96fd0f843d8826ed56e69752672f72f512847474a8ce",
+      "c17_source_document_id": "8ff2be0d-be18-4c69-8d8d-d8e39d69c38d",
+      "c17_source_chunk_id": "35cf6c99-599a-4893-bd00-379e43272d45"
+    },
+    {
+      "business_id": "astronomy-03",
+      "topic": "astronomy",
+      "source_uri": "synthetic://r12c18/astronomy/03",
+      "content": {
+        "text": "# 恒星光谱\n恒星光谱中的吸收线能帮助研究人员判断表面温度、化学元素和运动状态。",
+        "utf8_bytes": 114,
+        "text_sha256": "5f11b4f8c022fd033ce95b7931c7f2d86d9272a19a814c773e0edffb48333da6",
+        "han_characters": 35,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 恒星光谱",
+          "恒星光谱中的吸收线能帮助研究人员判断表面温度、化学元素和运动状态"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/astronomy/03",
+        "content": "# 恒星光谱\n恒星光谱中的吸收线能帮助研究人员判断表面温度、化学元素和运动状态。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 恒星光谱\\n恒星光谱中的吸收线能帮助研究人员判断表面温度、化学元素和运动状态。\",\"source_uri\":\"synthetic://r12c18/astronomy/03\"}",
+      "http_create_body_sha256": "fe4ec303be53ebee4fb9a3990692e9f243f1a291ef1f913527ad513251294f2c",
+      "c17_source_document_id": "705ffbbf-bb55-4d53-abd2-a926d2428141",
+      "c17_source_chunk_id": "2a0d78ca-0a66-4ef3-9991-32328e63b40e"
+    },
+    {
+      "business_id": "astronomy-04",
+      "topic": "astronomy",
+      "source_uri": "synthetic://r12c18/astronomy/04",
+      "content": {
+        "text": "# 星系观测\n长时间曝光的天文图像可记录遥远星系的旋臂、星团和宇宙尘埃。",
+        "utf8_bytes": 102,
+        "text_sha256": "a3717ed78bb24adddfe69e013c30fd5095c4b98bdd637c31e5a663b31c0ffcb4",
+        "han_characters": 31,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 星系观测",
+          "长时间曝光的天文图像可记录遥远星系的旋臂、星团和宇宙尘埃"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/astronomy/04",
+        "content": "# 星系观测\n长时间曝光的天文图像可记录遥远星系的旋臂、星团和宇宙尘埃。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 星系观测\\n长时间曝光的天文图像可记录遥远星系的旋臂、星团和宇宙尘埃。\",\"source_uri\":\"synthetic://r12c18/astronomy/04\"}",
+      "http_create_body_sha256": "95a06698bf43f0d70a9642fcc0712f7c397c5f9dd28d21d1f9e8a64a1dac04f3",
+      "c17_source_document_id": "ed4c4ee2-0847-4f19-9e3e-3e77fb57d8b7",
+      "c17_source_chunk_id": "39ead8e3-8cb0-4a96-ad68-ff14b00b4334"
+    },
+    {
+      "business_id": "cooking-01",
+      "topic": "cooking",
+      "source_uri": "synthetic://r12c18/cooking/01",
+      "content": {
+        "text": "# 番茄炒蛋\n制作番茄炒蛋时先将鸡蛋打散，小火凝固后盛出，再炒软番茄并加盐调味。",
+        "utf8_bytes": 114,
+        "text_sha256": "c91d0fe69194d681dc349e3d01d122b15ca99d68adb237223cbef5c26dbde2e1",
+        "han_characters": 34,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 番茄炒蛋",
+          "制作番茄炒蛋时先将鸡蛋打散，小火凝固后盛出，再炒软番茄并加盐调味"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/cooking/01",
+        "content": "# 番茄炒蛋\n制作番茄炒蛋时先将鸡蛋打散，小火凝固后盛出，再炒软番茄并加盐调味。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 番茄炒蛋\\n制作番茄炒蛋时先将鸡蛋打散，小火凝固后盛出，再炒软番茄并加盐调味。\",\"source_uri\":\"synthetic://r12c18/cooking/01\"}",
+      "http_create_body_sha256": "57c6d78703fe75683e9456d062daec8a9e77ef8b127c28f68b95bb133acbd50b",
+      "c17_source_document_id": "e0f25a94-c113-481a-bec9-6f980672e74f",
+      "c17_source_chunk_id": "f2715799-b996-415e-aac3-3dc77bb8800b"
+    },
+    {
+      "business_id": "cooking-02",
+      "topic": "cooking",
+      "source_uri": "synthetic://r12c18/cooking/02",
+      "content": {
+        "text": "# 发酵面团\n面粉加水和酵母揉成面团，在温暖环境静置发酵，体积膨胀后再整形烘烤。",
+        "utf8_bytes": 114,
+        "text_sha256": "82c97af1ba9525d7bc31ce8e25951141a3df5504a20054715b83efacbec98cbf",
+        "han_characters": 34,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 发酵面团",
+          "面粉加水和酵母揉成面团，在温暖环境静置发酵，体积膨胀后再整形烘烤"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/cooking/02",
+        "content": "# 发酵面团\n面粉加水和酵母揉成面团，在温暖环境静置发酵，体积膨胀后再整形烘烤。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 发酵面团\\n面粉加水和酵母揉成面团，在温暖环境静置发酵，体积膨胀后再整形烘烤。\",\"source_uri\":\"synthetic://r12c18/cooking/02\"}",
+      "http_create_body_sha256": "70d21a38d7d8390a0bd15403e367d3ae9f6392c1786ae6f0f556cac6ec464a81",
+      "c17_source_document_id": "643f39c4-26fa-49c9-bb6c-42fd0ff206b8",
+      "c17_source_chunk_id": "a5b63c6c-8125-4d91-beb3-4956b90e54bc"
+    },
+    {
+      "business_id": "cooking-03",
+      "topic": "cooking",
+      "source_uri": "synthetic://r12c18/cooking/03",
+      "content": {
+        "text": "# 烹饪火候\n煎鱼要先擦干表面，用中火煎至鱼皮金黄，再翻面避免鱼肉散开。",
+        "utf8_bytes": 102,
+        "text_sha256": "1cb6554a1d95a3626b89cf68695a77d82128331e5921e11b32efc78f45fddc85",
+        "han_characters": 30,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 烹饪火候",
+          "煎鱼要先擦干表面，用中火煎至鱼皮金黄，再翻面避免鱼肉散开"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/cooking/03",
+        "content": "# 烹饪火候\n煎鱼要先擦干表面，用中火煎至鱼皮金黄，再翻面避免鱼肉散开。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 烹饪火候\\n煎鱼要先擦干表面，用中火煎至鱼皮金黄，再翻面避免鱼肉散开。\",\"source_uri\":\"synthetic://r12c18/cooking/03\"}",
+      "http_create_body_sha256": "ec298ed4dd29d1d8683da254ed3de1ac871b7118820a4b44e1754c4e5e6bf004",
+      "c17_source_document_id": "7f11d2e0-1182-4fa2-9183-563485002944",
+      "c17_source_chunk_id": "477f4f4e-84de-40b9-8a45-92fddaed1e87"
+    },
+    {
+      "business_id": "cooking-04",
+      "topic": "cooking",
+      "source_uri": "synthetic://r12c18/cooking/04",
+      "content": {
+        "text": "# 香料与口味\n炖菜可用姜、蒜和香草提升香气，调味应少量多次并根据食材调整。",
+        "utf8_bytes": 108,
+        "text_sha256": "df3c3b78aafd960d443d2433b9ac50efdd237aac0fe478447245516618739852",
+        "han_characters": 32,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 香料与口味",
+          "炖菜可用姜、蒜和香草提升香气，调味应少量多次并根据食材调整"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/cooking/04",
+        "content": "# 香料与口味\n炖菜可用姜、蒜和香草提升香气，调味应少量多次并根据食材调整。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 香料与口味\\n炖菜可用姜、蒜和香草提升香气，调味应少量多次并根据食材调整。\",\"source_uri\":\"synthetic://r12c18/cooking/04\"}",
+      "http_create_body_sha256": "ac2c48b10ef52f66281586569706199582c81786ba958fac8175d73366b0b54e",
+      "c17_source_document_id": "7619d2ab-fbc9-4552-a337-4a737d75045c",
+      "c17_source_chunk_id": "8c7356b7-b2b3-43cb-a32c-3b099e940007"
+    },
+    {
+      "business_id": "energy-01",
+      "topic": "energy",
+      "source_uri": "synthetic://r12c18/energy/01",
+      "content": {
+        "text": "# 光伏发电\n太阳能电池板把阳光转换为直流电，逆变器再将直流电转换为家庭可用的交流电。",
+        "utf8_bytes": 123,
+        "text_sha256": "b66dcf614435273564696d86fa407feaf3b3f0b4bbba17aa82de40d5b604b512",
+        "han_characters": 38,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 光伏发电",
+          "太阳能电池板把阳光转换为直流电，逆变器再将直流电转换为家庭可用的交流电"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/energy/01",
+        "content": "# 光伏发电\n太阳能电池板把阳光转换为直流电，逆变器再将直流电转换为家庭可用的交流电。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 光伏发电\\n太阳能电池板把阳光转换为直流电，逆变器再将直流电转换为家庭可用的交流电。\",\"source_uri\":\"synthetic://r12c18/energy/01\"}",
+      "http_create_body_sha256": "258284848f4372f28024e7db32306d79962966a3f33312c22d69621015f404a2",
+      "c17_source_document_id": "ff697bd0-5911-4aa0-bd82-8099015789e0",
+      "c17_source_chunk_id": "d9fb6861-196c-4eb9-9e70-12490bb3d0c1"
+    },
+    {
+      "business_id": "energy-02",
+      "topic": "energy",
+      "source_uri": "synthetic://r12c18/energy/02",
+      "content": {
+        "text": "# 风力发电\n风机叶片带动发电机将风能转换为电能，风场的输出随风速变化。",
+        "utf8_bytes": 102,
+        "text_sha256": "fdb1d0e393fe3acfcb828c592ee15b396b85ec2b04c42f68c395b90502886428",
+        "han_characters": 31,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 风力发电",
+          "风机叶片带动发电机将风能转换为电能，风场的输出随风速变化"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/energy/02",
+        "content": "# 风力发电\n风机叶片带动发电机将风能转换为电能，风场的输出随风速变化。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 风力发电\\n风机叶片带动发电机将风能转换为电能，风场的输出随风速变化。\",\"source_uri\":\"synthetic://r12c18/energy/02\"}",
+      "http_create_body_sha256": "72583e27144348b0bbf814705c23d853ad8ff3c3ee347a524a0939e7d9562185",
+      "c17_source_document_id": "ea73f9f9-d701-4c2a-837c-1514dad48a54",
+      "c17_source_chunk_id": "203f3341-49a0-49c2-9505-074ea1f142fc"
+    },
+    {
+      "business_id": "energy-03",
+      "topic": "energy",
+      "source_uri": "synthetic://r12c18/energy/03",
+      "content": {
+        "text": "# 电池储能\n储能电池在电力富余时充电，在需求高峰时放电，帮助平衡电网负荷。",
+        "utf8_bytes": 108,
+        "text_sha256": "41089275fb093a448c50d30cbe6f58c606ecdd1471128fd639e5ae0fe99d6778",
+        "han_characters": 32,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 电池储能",
+          "储能电池在电力富余时充电，在需求高峰时放电，帮助平衡电网负荷"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/energy/03",
+        "content": "# 电池储能\n储能电池在电力富余时充电，在需求高峰时放电，帮助平衡电网负荷。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 电池储能\\n储能电池在电力富余时充电，在需求高峰时放电，帮助平衡电网负荷。\",\"source_uri\":\"synthetic://r12c18/energy/03\"}",
+      "http_create_body_sha256": "c5f81e8388854e328c59471c7a2ebe29f289f61ab6146c5df4963d6ffe3428d3",
+      "c17_source_document_id": "f59a85ea-42c7-441f-a63f-5962601ba5c0",
+      "c17_source_chunk_id": "33e71380-7e32-4056-8b0a-b9d56a0d1f4b"
+    },
+    {
+      "business_id": "energy-04",
+      "topic": "energy",
+      "source_uri": "synthetic://r12c18/energy/04",
+      "content": {
+        "text": "# 水力能源\n水坝利用水流推动涡轮机发电，发电量受水位、流量和季节影响。",
+        "utf8_bytes": 102,
+        "text_sha256": "9b03fa571db7855d6d86f60cb76e8ebaa404d07e3f7933f00d576cb6b892c8f4",
+        "han_characters": 30,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 水力能源",
+          "水坝利用水流推动涡轮机发电，发电量受水位、流量和季节影响"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/energy/04",
+        "content": "# 水力能源\n水坝利用水流推动涡轮机发电，发电量受水位、流量和季节影响。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 水力能源\\n水坝利用水流推动涡轮机发电，发电量受水位、流量和季节影响。\",\"source_uri\":\"synthetic://r12c18/energy/04\"}",
+      "http_create_body_sha256": "5446fbb8bc251fb83c7d2b0c944b4c821302cbfcfd212f8bf79255065d57a50c",
+      "c17_source_document_id": "7e63d274-e9f3-48c7-8f6d-0111dad8086d",
+      "c17_source_chunk_id": "e730f3f8-8f0c-45b5-afe3-2f01ee40f323"
+    },
+    {
+      "business_id": "gardening-01",
+      "topic": "gardening",
+      "source_uri": "synthetic://r12c18/gardening/01",
+      "content": {
+        "text": "# 番茄种植\n番茄喜欢排水良好的土壤和充足阳光，浇水应靠近根部并避免积水。",
+        "utf8_bytes": 105,
+        "text_sha256": "a936766808cd180d3bbc7afc2cc60df4de9bf86038dc30e75aef8876e862a1a7",
+        "han_characters": 32,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 番茄种植",
+          "番茄喜欢排水良好的土壤和充足阳光，浇水应靠近根部并避免积水"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/gardening/01",
+        "content": "# 番茄种植\n番茄喜欢排水良好的土壤和充足阳光，浇水应靠近根部并避免积水。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 番茄种植\\n番茄喜欢排水良好的土壤和充足阳光，浇水应靠近根部并避免积水。\",\"source_uri\":\"synthetic://r12c18/gardening/01\"}",
+      "http_create_body_sha256": "8789e8dceab5536a3e2bd133d72b9066863b50616149ba09baab894e7527ba02",
+      "c17_source_document_id": "01834956-fe7e-4720-a281-b49240c45ecf",
+      "c17_source_chunk_id": "4edacb55-ae1c-4b4c-8882-736b967c47ad"
+    },
+    {
+      "business_id": "gardening-02",
+      "topic": "gardening",
+      "source_uri": "synthetic://r12c18/gardening/02",
+      "content": {
+        "text": "# 土壤改良\n添加堆肥可以改善土壤结构和有机质，播种前应疏松土壤并清除杂草。",
+        "utf8_bytes": 108,
+        "text_sha256": "873fcaf6360f2e6afb6002bf2293d16ce99d70e241f87c7dd2f2007c363ea73b",
+        "han_characters": 33,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 土壤改良",
+          "添加堆肥可以改善土壤结构和有机质，播种前应疏松土壤并清除杂草"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/gardening/02",
+        "content": "# 土壤改良\n添加堆肥可以改善土壤结构和有机质，播种前应疏松土壤并清除杂草。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 土壤改良\\n添加堆肥可以改善土壤结构和有机质，播种前应疏松土壤并清除杂草。\",\"source_uri\":\"synthetic://r12c18/gardening/02\"}",
+      "http_create_body_sha256": "a7a99c7c14861ca22d22b7a92bd7afbd7904535bbe812d1ce57b79337efc81d8",
+      "c17_source_document_id": "d2e42290-d22d-440e-b027-184a3dcaf6d2",
+      "c17_source_chunk_id": "8b99bd2f-24bd-4849-b759-594d06646e32"
+    },
+    {
+      "business_id": "gardening-03",
+      "topic": "gardening",
+      "source_uri": "synthetic://r12c18/gardening/03",
+      "content": {
+        "text": "# 果树修剪\n冬季修剪果树可以去除枯枝和交叉枝，改善通风并促进健康生长。",
+        "utf8_bytes": 102,
+        "text_sha256": "89ed42d43f4eb27f57d945b54788ded691a099964bf7c9bef94ac8d17ccdbe94",
+        "han_characters": 31,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 果树修剪",
+          "冬季修剪果树可以去除枯枝和交叉枝，改善通风并促进健康生长"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/gardening/03",
+        "content": "# 果树修剪\n冬季修剪果树可以去除枯枝和交叉枝，改善通风并促进健康生长。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 果树修剪\\n冬季修剪果树可以去除枯枝和交叉枝，改善通风并促进健康生长。\",\"source_uri\":\"synthetic://r12c18/gardening/03\"}",
+      "http_create_body_sha256": "a8629bdece869ebb8fb372c0252c069e96b8fa09b463a271504cbcb0fd91248d",
+      "c17_source_document_id": "0740088f-0fc5-4457-bf05-d428fc492b1b",
+      "c17_source_chunk_id": "82695184-fd7f-4680-8dfc-bf84bc244aa0"
+    },
+    {
+      "business_id": "gardening-04",
+      "topic": "gardening",
+      "source_uri": "synthetic://r12c18/gardening/04",
+      "content": {
+        "text": "# 病虫害防治\n定期查看叶片背面，发现蚜虫后可用清水冲洗并保护瓢虫等益虫。",
+        "utf8_bytes": 105,
+        "text_sha256": "a30b0045c3e3de95a8db858bf6ef4a3ed6d80e07fc08903e2f94a4cbec3da818",
+        "han_characters": 32,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 病虫害防治",
+          "定期查看叶片背面，发现蚜虫后可用清水冲洗并保护瓢虫等益虫"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/gardening/04",
+        "content": "# 病虫害防治\n定期查看叶片背面，发现蚜虫后可用清水冲洗并保护瓢虫等益虫。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 病虫害防治\\n定期查看叶片背面，发现蚜虫后可用清水冲洗并保护瓢虫等益虫。\",\"source_uri\":\"synthetic://r12c18/gardening/04\"}",
+      "http_create_body_sha256": "6de97618032224137bb7a856a1b0c708f3f9a6fb0224a8cd0c8f66ae30bba5ec",
+      "c17_source_document_id": "ed666ab2-9ff8-4e70-add4-333f4112ce9b",
+      "c17_source_chunk_id": "b4476aed-9e4a-4467-99e6-6ca3ef0bcf69"
+    },
+    {
+      "business_id": "history-01",
+      "topic": "history",
+      "source_uri": "synthetic://r12c18/history/01",
+      "content": {
+        "text": "# 古代丝绸之路\n历史学家结合古代文献、钱币和考古遗址，研究丝绸之路上的贸易和文化交流。",
+        "utf8_bytes": 126,
+        "text_sha256": "9c085ba538026e816685a10096d735c51ae8c66dd5cdc0ff3a0fd318d33745fe",
+        "han_characters": 38,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 古代丝绸之路",
+          "历史学家结合古代文献、钱币和考古遗址，研究丝绸之路上的贸易和文化交流"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/history/01",
+        "content": "# 古代丝绸之路\n历史学家结合古代文献、钱币和考古遗址，研究丝绸之路上的贸易和文化交流。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 古代丝绸之路\\n历史学家结合古代文献、钱币和考古遗址，研究丝绸之路上的贸易和文化交流。\",\"source_uri\":\"synthetic://r12c18/history/01\"}",
+      "http_create_body_sha256": "b2260e5f42607f51d62c3b415b857577a3ade12574487ca3bafa8e403b45bc63",
+      "c17_source_document_id": "8e597505-d314-4d49-9132-dbc9b3c891c8",
+      "c17_source_chunk_id": "e2bbe76d-73ee-4fdb-aeaa-34b7ea74bd37"
+    },
+    {
+      "business_id": "history-02",
+      "topic": "history",
+      "source_uri": "synthetic://r12c18/history/02",
+      "content": {
+        "text": "# 罗马帝国\n罗马帝国的疆域、法律和道路系统可通过铭文、史书和建筑遗迹加以考证。",
+        "utf8_bytes": 114,
+        "text_sha256": "ff3110bd47abb32a84bdf097fe627b206c949d0b9928ff99e7b049ae45c7cc94",
+        "han_characters": 34,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 罗马帝国",
+          "罗马帝国的疆域、法律和道路系统可通过铭文、史书和建筑遗迹加以考证"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/history/02",
+        "content": "# 罗马帝国\n罗马帝国的疆域、法律和道路系统可通过铭文、史书和建筑遗迹加以考证。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 罗马帝国\\n罗马帝国的疆域、法律和道路系统可通过铭文、史书和建筑遗迹加以考证。\",\"source_uri\":\"synthetic://r12c18/history/02\"}",
+      "http_create_body_sha256": "b14ee8b8d8052fb2d4ab0c50dcaa9c57d6d4b2a172305b9a605064f8110a2bbb",
+      "c17_source_document_id": "5fb3dd1c-a736-46aa-ae13-0950f0fc1a18",
+      "c17_source_chunk_id": "8c898e99-1e1e-44b8-af68-688503f78cbd"
+    },
+    {
+      "business_id": "history-03",
+      "topic": "history",
+      "source_uri": "synthetic://r12c18/history/03",
+      "content": {
+        "text": "# 史料考证\n研究历史事件时需要比较不同来源的史料，核对年代、作者立场和考古证据。",
+        "utf8_bytes": 117,
+        "text_sha256": "5feef906d0ad90b5be8aedefffe1b3e38e5aed6876d07d73dcb0de047fef463f",
+        "han_characters": 35,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 史料考证",
+          "研究历史事件时需要比较不同来源的史料，核对年代、作者立场和考古证据"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/history/03",
+        "content": "# 史料考证\n研究历史事件时需要比较不同来源的史料，核对年代、作者立场和考古证据。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 史料考证\\n研究历史事件时需要比较不同来源的史料，核对年代、作者立场和考古证据。\",\"source_uri\":\"synthetic://r12c18/history/03\"}",
+      "http_create_body_sha256": "e651e1843b8e2c769e3d8f576c24df5426d478f32d510ef4385789f7676d9169",
+      "c17_source_document_id": "145c45d2-db09-4420-9595-d490d33edc96",
+      "c17_source_chunk_id": "d231d3cc-8adc-4529-93f2-abd09c2832f6"
+    },
+    {
+      "business_id": "history-04",
+      "topic": "history",
+      "source_uri": "synthetic://r12c18/history/04",
+      "content": {
+        "text": "# 古代农业\n历史研究者通过谷物遗存、农具和地层资料，分析古代农业技术与社会生活。",
+        "utf8_bytes": 117,
+        "text_sha256": "3bd007980c2dad9ac3358ae75066b9065c6e8d5688ba6d7706fef6b144b1cb50",
+        "han_characters": 35,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "# 古代农业",
+          "历史研究者通过谷物遗存、农具和地层资料，分析古代农业技术与社会生活"
+        ]
+      },
+      "http_create_payload": {
+        "source_uri": "synthetic://r12c18/history/04",
+        "content": "# 古代农业\n历史研究者通过谷物遗存、农具和地层资料，分析古代农业技术与社会生活。"
+      },
+      "http_create_body_utf8": "{\"content\":\"# 古代农业\\n历史研究者通过谷物遗存、农具和地层资料，分析古代农业技术与社会生活。\",\"source_uri\":\"synthetic://r12c18/history/04\"}",
+      "http_create_body_sha256": "83aaf79d28bec80aff421fe9bfb8cacd88f6db36bc68ea8df18c4edd4ab7e76b",
+      "c17_source_document_id": "435c9677-9ac0-4050-bd21-bf01936e3160",
+      "c17_source_chunk_id": "e8a28aa0-d4af-4267-bb59-0d943972c4b7"
+    }
+  ],
+  "queries": [
+    {
+      "query_id": "primary-01",
+      "set": "primary",
+      "expected_topic": "astronomy",
+      "related_business_ids": [
+        "astronomy-01",
+        "astronomy-02",
+        "astronomy-03",
+        "astronomy-04"
+      ],
+      "text": {
+        "text": "望远镜观测月球表面环形山和月相变化的方法是什么？",
+        "utf8_bytes": 72,
+        "text_sha256": "c8e112d11640a6f86d522d662b0b3b95cdc5c47b18280418ebcf5a55c9420b1c",
+        "han_characters": 23,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "望远镜观测月"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 望远镜观测月球表面环形山和月相变化的方法是什么？",
+      "http_search_payload": {
+        "query": "望远镜观测月球表面环形山和月相变化的方法是什么？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"望远镜观测月球表面环形山和月相变化的方法是什么？\"}",
+      "http_search_body_sha256": "50d69310f7e72244891fb9805dae9a70ba31d074d033ff621416382515c82fd2"
+    },
+    {
+      "query_id": "primary-02",
+      "set": "primary",
+      "expected_topic": "cooking",
+      "related_business_ids": [
+        "cooking-01",
+        "cooking-02",
+        "cooking-03",
+        "cooking-04"
+      ],
+      "text": {
+        "text": "番茄炒蛋怎么控制火候和调味，才能做得鲜嫩？",
+        "utf8_bytes": 63,
+        "text_sha256": "862d42182e764ab2594fbf4c82b6c248caf767df17164fe87c5bb847b2666f2c",
+        "han_characters": 19,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "番茄炒蛋怎么"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 番茄炒蛋怎么控制火候和调味，才能做得鲜嫩？",
+      "http_search_payload": {
+        "query": "番茄炒蛋怎么控制火候和调味，才能做得鲜嫩？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"番茄炒蛋怎么控制火候和调味，才能做得鲜嫩？\"}",
+      "http_search_body_sha256": "56fe0af6fa36277ff6a07dddc035b16fd267fc18b1f521c0897e5b8ffeba1fe0"
+    },
+    {
+      "query_id": "primary-03",
+      "set": "primary",
+      "expected_topic": "energy",
+      "related_business_ids": [
+        "energy-01",
+        "energy-02",
+        "energy-03",
+        "energy-04"
+      ],
+      "text": {
+        "text": "光伏板如何发电，电池储能如何帮助平衡电网？",
+        "utf8_bytes": 63,
+        "text_sha256": "c6a1b7c765dde4d95c88c509533ab49f37243b235541f79576bd775000fdb2fe",
+        "han_characters": 19,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "光伏板如何发"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 光伏板如何发电，电池储能如何帮助平衡电网？",
+      "http_search_payload": {
+        "query": "光伏板如何发电，电池储能如何帮助平衡电网？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"光伏板如何发电，电池储能如何帮助平衡电网？\"}",
+      "http_search_body_sha256": "90fa287934bbdb5d1721a09cae994c06606850424a7fef73d3f1173d0d7f0b73"
+    },
+    {
+      "query_id": "primary-04",
+      "set": "primary",
+      "expected_topic": "gardening",
+      "related_business_ids": [
+        "gardening-01",
+        "gardening-02",
+        "gardening-03",
+        "gardening-04"
+      ],
+      "text": {
+        "text": "种植番茄需要什么土壤、阳光和浇水方式？",
+        "utf8_bytes": 57,
+        "text_sha256": "f5007d1601397b30a5b72cf5a317802ed87a830ed3b16031d3b446a0b79c16ec",
+        "han_characters": 17,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "种植番茄需要"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 种植番茄需要什么土壤、阳光和浇水方式？",
+      "http_search_payload": {
+        "query": "种植番茄需要什么土壤、阳光和浇水方式？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"种植番茄需要什么土壤、阳光和浇水方式？\"}",
+      "http_search_body_sha256": "941f664bef2947ef3bad4bc06bbaf0c627dd1c787fd1356318483d00d6c86329"
+    },
+    {
+      "query_id": "primary-05",
+      "set": "primary",
+      "expected_topic": "history",
+      "related_business_ids": [
+        "history-01",
+        "history-02",
+        "history-03",
+        "history-04"
+      ],
+      "text": {
+        "text": "如何结合考古遗址、文献和钱币研究古代贸易历史？",
+        "utf8_bytes": 69,
+        "text_sha256": "51a26b74aba1469107ff18262d9331317b184c582356b975948ec8579de3781e",
+        "han_characters": 21,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "如何结合考古"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 如何结合考古遗址、文献和钱币研究古代贸易历史？",
+      "http_search_payload": {
+        "query": "如何结合考古遗址、文献和钱币研究古代贸易历史？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"如何结合考古遗址、文献和钱币研究古代贸易历史？\"}",
+      "http_search_body_sha256": "63ff98a2132517196799710412c51ba20e6637ecf583dbbabf6fba18130463e8"
+    },
+    {
+      "query_id": "held_out-01",
+      "set": "held_out",
+      "expected_topic": "astronomy",
+      "related_business_ids": [
+        "astronomy-01",
+        "astronomy-02",
+        "astronomy-03",
+        "astronomy-04"
+      ],
+      "text": {
+        "text": "研究人员怎样从恒星的吸收谱线推断化学成分？",
+        "utf8_bytes": 63,
+        "text_sha256": "5a39000695dc3808442d9f27c4d6b8279ddcf764539d3b1d11bed5e94b9e151e",
+        "han_characters": 20,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "研究人员怎样"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 研究人员怎样从恒星的吸收谱线推断化学成分？",
+      "http_search_payload": {
+        "query": "研究人员怎样从恒星的吸收谱线推断化学成分？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"研究人员怎样从恒星的吸收谱线推断化学成分？\"}",
+      "http_search_body_sha256": "dec290973f1a9c205b4483064c89b6b4efe65eb94593d9702bb0575957f61938"
+    },
+    {
+      "query_id": "held_out-02",
+      "set": "held_out",
+      "expected_topic": "cooking",
+      "related_business_ids": [
+        "cooking-01",
+        "cooking-02",
+        "cooking-03",
+        "cooking-04"
+      ],
+      "text": {
+        "text": "面包面团依靠什么过程变得蓬松？",
+        "utf8_bytes": 45,
+        "text_sha256": "7c6cd594697d54ffe50b9a4de13e406273c6f1655ab20a43a0ff31141cc92af7",
+        "han_characters": 14,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "面包面团依靠"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 面包面团依靠什么过程变得蓬松？",
+      "http_search_payload": {
+        "query": "面包面团依靠什么过程变得蓬松？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"面包面团依靠什么过程变得蓬松？\"}",
+      "http_search_body_sha256": "3ab55dce510801ea347da5e30fffc52ddf049bdabe70e06fb12394002cc280f0"
+    },
+    {
+      "query_id": "held_out-03",
+      "set": "held_out",
+      "expected_topic": "energy",
+      "related_business_ids": [
+        "energy-01",
+        "energy-02",
+        "energy-03",
+        "energy-04"
+      ],
+      "text": {
+        "text": "供电过剩时，哪种设备能保存电力并在用电高峰释放？",
+        "utf8_bytes": 72,
+        "text_sha256": "f90948f90b6cdb2081fe7516e1dbca40e27725cc8268efdafd78da592c57d0f5",
+        "han_characters": 22,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "供电过剩时，"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 供电过剩时，哪种设备能保存电力并在用电高峰释放？",
+      "http_search_payload": {
+        "query": "供电过剩时，哪种设备能保存电力并在用电高峰释放？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"供电过剩时，哪种设备能保存电力并在用电高峰释放？\"}",
+      "http_search_body_sha256": "a78194c16a37f97d45c4db3816438c06b7ef0d4233d62d5ecad79ee091ff52fd"
+    },
+    {
+      "query_id": "held_out-04",
+      "set": "held_out",
+      "expected_topic": "gardening",
+      "related_business_ids": [
+        "gardening-01",
+        "gardening-02",
+        "gardening-03",
+        "gardening-04"
+      ],
+      "text": {
+        "text": "园艺者如何增加土壤有机质并抑制杂草？",
+        "utf8_bytes": 54,
+        "text_sha256": "92617cdf1bfe5f266477eb1b69ddc6e51782f53fede54856d13216e5894a5fa7",
+        "han_characters": 17,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "园艺者如何增"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 园艺者如何增加土壤有机质并抑制杂草？",
+      "http_search_payload": {
+        "query": "园艺者如何增加土壤有机质并抑制杂草？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"园艺者如何增加土壤有机质并抑制杂草？\"}",
+      "http_search_body_sha256": "8bc5d482b302bdeff736e5fa9a860f44c9009468f2bd7cc0cbc99e1a194e3e1e"
+    },
+    {
+      "query_id": "held_out-05",
+      "set": "held_out",
+      "expected_topic": "history",
+      "related_business_ids": [
+        "history-01",
+        "history-02",
+        "history-03",
+        "history-04"
+      ],
+      "text": {
+        "text": "研究古代贸易交通时应对照哪些实物和文字记录？",
+        "utf8_bytes": 66,
+        "text_sha256": "c14f30e69539c0db10208d4c022bb285f62d3eb30f4d27eaf0ddb3fd618f9b9e",
+        "han_characters": 21,
+        "replacement_characters": 0,
+        "ascii_question_marks": 0,
+        "required_phrases": [
+          "研究古代贸易"
+        ]
+      },
+      "embedding_input": "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: 研究古代贸易交通时应对照哪些实物和文字记录？",
+      "http_search_payload": {
+        "query": "研究古代贸易交通时应对照哪些实物和文字记录？",
+        "limit": 5
+      },
+      "http_search_body_utf8": "{\"limit\":5,\"query\":\"研究古代贸易交通时应对照哪些实物和文字记录？\"}",
+      "http_search_body_sha256": "0e84584e8effa2a250734ebd72b1f3b2ac914f6db8bf83c0f69e5a160a4ba421"
+    }
+  ]
+}

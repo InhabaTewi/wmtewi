@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, SecretStr
 
 from apps.control_api import dependencies
 from apps.control_api.main import app, get_knowledge_service, get_provider_router
@@ -70,7 +70,9 @@ async def test_chat_combines_persona_matching_memory_and_knowledge(session) -> N
     assert "Jasmine tea is fragrant." in joined_prompt
 
 
-def test_chat_endpoint_passes_persona_memory_and_knowledge_to_provider(session) -> None:
+def test_chat_endpoint_passes_persona_memory_and_knowledge_to_provider(session, monkeypatch) -> None:
+    service_token = "unit-test-service-token"
+    monkeypatch.setattr(dependencies.settings, "service_token", SecretStr(service_token))
     PersonaRepository(session).upsert_version(
         PersonaPackage(
             persona_id="inaba",
@@ -116,6 +118,7 @@ def test_chat_endpoint_passes_persona_memory_and_knowledge_to_provider(session) 
         response = TestClient(app).post(
             "/api/chat",
             json={"channel": "web", "session_id": "api-session", "user_id": "api-user", "text": "Endpoint"},
+            headers={"Authorization": f"Bearer {service_token}"},
         )
     finally:
         app.dependency_overrides.clear()

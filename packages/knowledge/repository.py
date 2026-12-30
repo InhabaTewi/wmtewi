@@ -1,36 +1,77 @@
 from uuid import UUID
 
-from sqlalchemy import select, update
+import math
+
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from packages.persistence.models import KnowledgeChunk, KnowledgeDocument, KnowledgeEmbedding
 
 
 class KnowledgeRepository:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, collection_id: UUID | None = None) -> None:
         self.session = session
+        self.collection_id = collection_id
+
+    def _scope_condition(self):
+        if self.collection_id is None:
+            return KnowledgeDocument.collection_id.is_(None)
+        return KnowledgeDocument.collection_id == self.collection_id
+
+    def _active_condition(self):
+        if self.collection_id is None:
+            return KnowledgeDocument.is_active.is_(True)
+        return KnowledgeDocument.collection_active.is_(True)
 
     def active_by_source(self, source_uri: str) -> KnowledgeDocument | None:
         return self.session.scalar(
             select(KnowledgeDocument).where(
                 KnowledgeDocument.source_uri == source_uri,
-                KnowledgeDocument.is_active.is_(True),
+                self._active_condition(),
+                self._scope_condition(),
             )
         )
+
+    def next_version_for_source(self, source_uri: str) -> int:
+        current_max = self.session.scalar(
+            select(func.max(KnowledgeDocument.version)).where(
+                KnowledgeDocument.source_uri == source_uri,
+                self._scope_condition(),
+            )
+        )
+        return (current_max or 0) + 1
 
     def get_active(self, document_id: UUID) -> KnowledgeDocument | None:
         return self.session.scalar(
             select(KnowledgeDocument).where(
                 KnowledgeDocument.id == document_id,
-                KnowledgeDocument.is_active.is_(True),
+                self._active_condition(),
+                self._scope_condition(),
             )
         )
 
+    def has_active_documents(self) -> bool:
+        return self.session.scalar(select(KnowledgeDocument.id).where(
+            self._active_condition(), self._scope_condition()).limit(1)) is not None
+
+    def list_active(self, source_uri: str | None = None) -> list[KnowledgeDocument]:
+        statement = select(KnowledgeDocument).where(
+            self._active_condition(),
+            self._scope_condition(),
+        )
+        if source_uri is not None:
+            statement = statement.where(KnowledgeDocument.source_uri == source_uri)
+        return list(self.session.scalars(statement.order_by(KnowledgeDocument.source_uri)))
+
     def deactivate_source(self, source_uri: str) -> None:
+        active_value = {"is_active": False} if self.collection_id is None else {"collection_active": False}
         self.session.execute(
             update(KnowledgeDocument)
-            .where(KnowledgeDocument.source_uri == source_uri)
-            .values(is_active=False)
+            .where(
+                KnowledgeDocument.source_uri == source_uri,
+                self._scope_condition(),
+            )
+            .values(**active_value)
         )
 
     def add_document(self, document: KnowledgeDocument) -> KnowledgeDocument:
@@ -50,6 +91,32 @@ class KnowledgeRepository:
             select(KnowledgeChunk, KnowledgeEmbedding)
             .join(KnowledgeEmbedding, KnowledgeEmbedding.chunk_id == KnowledgeChunk.id)
             .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
-            .where(KnowledgeDocument.is_active.is_(True))
+            .where(
+                self._active_condition(),
+                self._scope_condition(),
+            )
         )
         return list(self.session.execute(statement).all())
+
+    @property
+    def supports_vector_search(self) -> bool:
+        bind = self.session.get_bind()
+        return bind.dialect.name == "postgresql"
+
+    def search(self, query_embedding: list[float], model_id: str, limit: int) -> list[tuple[KnowledgeChunk, float]]:
+        if len(query_embedding) != 1536 or not all(math.isfinite(value) for value in query_embedding):
+            raise ValueError("query embedding must contain 1536 finite values")
+        distance = KnowledgeEmbedding.embedding.cosine_distance(query_embedding).label("distance")
+        statement = (
+            select(KnowledgeChunk, distance)
+            .join(KnowledgeEmbedding, KnowledgeEmbedding.chunk_id == KnowledgeChunk.id)
+            .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
+            .where(
+                self._active_condition(),
+                self._scope_condition(),
+                KnowledgeEmbedding.embedding_model == model_id,
+            )
+            .order_by(distance)
+            .limit(limit)
+        )
+        return [(chunk, 1.0 - float(distance)) for chunk, distance in self.session.execute(statement)]

@@ -6,16 +6,19 @@ Create Date: 2026-09-21 00:01:00
 """
 
 from alembic import op
+from migrations.knowledge_downgrade import ensure_knowledge_downgrade_safe
 
 revision = "20260921_0002"
 down_revision = "20260921_0001"
 branch_labels = None
 depends_on = None
 
+HISTORICAL_EMBEDDING_DIMENSION = 1536
+
 
 def upgrade() -> None:
     op.execute(
-        """
+        f"""
         DO $$ BEGIN
             IF EXISTS (
                 SELECT 1 FROM pg_constraint
@@ -50,7 +53,7 @@ def upgrade() -> None:
                   AND udt_name <> 'vector'
             ) THEN
                 ALTER TABLE knowledge_embeddings
-                    ALTER COLUMN embedding TYPE vector(1536) USING embedding::text::vector;
+                    ALTER COLUMN embedding TYPE vector({HISTORICAL_EMBEDDING_DIMENSION}) USING embedding::text::vector;
             END IF;
         END $$;
         """
@@ -58,7 +61,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("ALTER TABLE knowledge_embeddings ALTER COLUMN embedding TYPE json USING to_json(embedding)")
+    ensure_knowledge_downgrade_safe(op.get_bind())
+    # Preserve the legacy numeric array, not a JSON string containing vector text.
+    op.execute("ALTER TABLE knowledge_embeddings ALTER COLUMN embedding TYPE json USING embedding::text::json")
     op.drop_index("ix_knowledge_documents_is_active", table_name="knowledge_documents")
     op.drop_column("knowledge_documents", "is_active")
     op.drop_constraint("uq_knowledge_document_version", "knowledge_documents", type_="unique")
