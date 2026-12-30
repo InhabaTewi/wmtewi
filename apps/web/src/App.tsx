@@ -39,6 +39,7 @@ function App() {
 
   const currentSession = useRef<string | null>(null)
   const sendController = useRef<AbortController | null>(null)
+  const activeGenerationId = useRef<string | null>(null)
   const selectSession = (id: string) => {
     if (selectedSessionId === id) return
     setSelectedSessionId(id)
@@ -198,12 +199,13 @@ function App() {
 
   const handleStopGeneration = async () => {
     const sessionId = selectedSessionId
+    const generationId = activeGenerationId.current
     sendController.current?.abort()
-    if (!sessionId) {
+    if (!sessionId || !generationId) {
       return
     }
     try {
-      await api.cancelGeneration(sessionId)
+      await api.cancelGeneration(sessionId, generationId)
     } catch (requestError) {
       if (currentSession.current === sessionId) setError(formatError(requestError))
     }
@@ -214,12 +216,14 @@ function App() {
     if (!selectedSessionId || sendDisabled) {
       return
     }
+    const generationId = crypto.randomUUID()
+    activeGenerationId.current = generationId
     const controller = new AbortController()
     sendController.current = controller
     setSending(true)
     setError(null)
     try {
-      const result = await api.sendMessage(selectedSessionId, content, chat?.options, controller.signal)
+      const result = await api.sendMessage(selectedSessionId, content, chat?.options, controller.signal, generationId)
       if (currentSession.current !== selectedSessionId) return
       setDraft('')
       setMessages((current) => [...current, result.user_message, result.assistant_message])
@@ -231,6 +235,7 @@ function App() {
       }
     } finally {
       if (sendController.current === controller) sendController.current = null
+      activeGenerationId.current = null
       setSending(false)
     }
   }

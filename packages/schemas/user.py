@@ -113,6 +113,7 @@ class UserChatMessageCreate(BaseModel):
     model_mode: ChatMode | None = None
     allow_external_analysis: bool = Field(default=False, strict=True)
     metadata: dict[str, object] = Field(default_factory=dict)
+    generation_id: UUID | None = None
 
     @field_validator("content")
     @classmethod

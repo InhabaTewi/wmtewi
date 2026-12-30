@@ -17,15 +17,17 @@ from apps.local_model_worker.gpu_local_providers import QwenProvider
 from apps.local_model_worker.gpu_pool import ModelSpec, MultiModelManager
 from apps.local_model_worker.pool_worker import GenerationCancelledError, PoolWorker
 from apps.local_model_worker.r12c_model_service import ModelServiceError, ModelServiceManager
-from packages.inference_jobs.service import InferenceJobService
-from packages.persistence.models import Base, InferenceJob
+from packages.inference_jobs.service import InferenceJobLeaseError, InferenceJobService
+from packages.persistence.models import Base, GenerationCancellation, InferenceJob
 from packages.providers.base import ProviderFailure, ProviderFailureKind
 from packages.providers.local_worker import LocalWorkerProvider
 from packages.schemas.chat import AgentResponse
 from packages.schemas.inference import (
     InferenceErrorCode,
     InferenceJobClaim,
+    InferenceJobCompleteRequest,
     InferenceJobPayload,
+    InferenceJobResult,
     InferenceJobStatus,
 )
 from packages.schemas.worker import WorkerCapability, WorkerRegisterRequest
@@ -40,12 +42,12 @@ def _payload(session_id: str | None = None) -> InferenceJobPayload:
     )
 
 
-def _create_job(session, *, session_id: str | None = None, status=InferenceJobStatus.QUEUED):
+def _create_job(session, *, session_id: str | None = None, status=InferenceJobStatus.QUEUED, trace_id=None, job_type="local_inference"):
     job = InferenceJob(
         request_id=uuid4(),
-        trace_id=uuid4(),
+        trace_id=trace_id or uuid4(),
         status=status.value,
-        job_type="local_inference",
+        job_type=job_type,
         target_worker_id="w1",
         model_alias="qwen-test",
         request_payload=_payload(session_id).model_dump(mode="json"),
@@ -255,3 +257,151 @@ async def test_generate_with_timing_raises_generation_cancelled(provider_session
         await task
     assert exc.value.kind == ProviderFailureKind.GENERATION_CANCELLED
     assert exc.value.retryable is False and exc.value.fallback_eligible is False
+
+
+# --- Section 七: precise per-generation cancellation -------------------------
+
+
+def test_cancel_by_generation_cancels_only_target_job(session):
+    gen_a = uuid4()
+    gen_b = uuid4()
+    job_a = _create_job(session, session_id="s1", trace_id=gen_a)
+    job_b = _create_job(session, session_id="s1", trace_id=gen_b)
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen_a) is True
+    session.commit()
+    assert session.get(InferenceJob, job_a.id).status == InferenceJobStatus.CANCELLED.value
+    assert session.get(InferenceJob, job_b.id).status == InferenceJobStatus.QUEUED.value
+
+
+def test_cancel_by_generation_leaves_other_session_untouched(session):
+    gen = uuid4()
+    job_s1 = _create_job(session, session_id="s1", trace_id=gen)
+    job_s2 = _create_job(session, session_id="s2")
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is True
+    session.commit()
+    assert session.get(InferenceJob, job_s1.id).status == InferenceJobStatus.CANCELLED.value
+    assert session.get(InferenceJob, job_s2.id).status == InferenceJobStatus.QUEUED.value
+
+
+def test_cancel_by_generation_cancels_claimed_job(session):
+    gen = uuid4()
+    job = _create_job(session, session_id="s1", trace_id=gen, status=InferenceJobStatus.CLAIMED)
+    job.claimed_by_worker_id = "w1"
+    session.flush()
+    assert InferenceJobService(session).cancel_by_generation("s1", gen) is True
+    session.commit()
+    assert session.get(InferenceJob, job.id).status == InferenceJobStatus.CANCELLED.value
+
+
+def test_cancel_by_generation_is_idempotent(session):
+    gen = uuid4()
+    job = _create_job(session, session_id="s1", trace_id=gen)
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is True
+    session.commit()
+    # Re-cancel of a now-terminal job is a no-op and must not raise.
+    assert service.cancel_by_generation("s1", gen) is False
+    assert session.get(InferenceJob, job.id).status == InferenceJobStatus.CANCELLED.value
+
+
+def test_cancel_by_generation_terminal_job_is_noop(session):
+    gen = uuid4()
+    job = _create_job(session, session_id="s1", trace_id=gen, status=InferenceJobStatus.SUCCEEDED)
+    assert InferenceJobService(session).cancel_by_generation("s1", gen) is False
+    assert session.get(InferenceJob, job.id).status == InferenceJobStatus.SUCCEEDED.value
+
+
+def test_cancel_by_generation_invalid_params_returns_false(session):
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("", uuid4()) is False
+    assert service.cancel_by_generation("s1", None) is False  # type: ignore[arg-type]
+
+
+def test_cancel_by_generation_before_job_records_marker(session):
+    gen = uuid4()
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is True
+    session.commit()
+    marker = session.get(GenerationCancellation, gen)
+    assert marker is not None
+    assert marker.session_id == "s1"
+    assert marker.expires_at is not None
+    assert marker.cancelled_at is not None
+
+
+def test_create_consumes_cancellation_marker_and_cancels_job(session):
+    gen = uuid4()
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is True
+    session.commit()
+    info = service.create(
+        request_id=uuid4(),
+        trace_id=gen,
+        target_worker_id="w1",
+        payload=_payload("s1"),
+        model_alias="qwen-test",
+        model_version_requirement=None,
+    )
+    assert info.status == InferenceJobStatus.CANCELLED
+    assert info.error_code == InferenceErrorCode.JOB_CANCELLED
+    assert session.get(GenerationCancellation, gen) is None
+
+
+def test_create_without_marker_is_queued(session):
+    gen = uuid4()
+    info = InferenceJobService(session).create(
+        request_id=uuid4(),
+        trace_id=gen,
+        target_worker_id="w1",
+        payload=_payload("s1"),
+        model_alias="qwen-test",
+        model_version_requirement=None,
+    )
+    assert info.status == InferenceJobStatus.QUEUED
+    assert info.error_code is None
+
+
+def test_cancel_by_generation_does_not_cancel_mismatched_session(session):
+    gen = uuid4()
+    job = _create_job(session, session_id="s1", trace_id=gen)
+    # A caller for a different session cannot cancel this generation's job.
+    InferenceJobService(session).cancel_by_generation("s2", gen)
+    session.commit()
+    assert session.get(InferenceJob, job.id).status == InferenceJobStatus.QUEUED.value
+
+
+def test_cancel_by_generation_leaves_tts_job_untouched(session):
+    text_gen = uuid4()
+    text_job = _create_job(session, session_id="s1", trace_id=text_gen)
+    tts_job = _create_job(session, session_id="s1", job_type="tts")
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", text_gen) is True
+    session.commit()
+    assert session.get(InferenceJob, text_job.id).status == InferenceJobStatus.CANCELLED.value
+    assert session.get(InferenceJob, tts_job.id).status == InferenceJobStatus.QUEUED.value
+
+
+def test_late_result_after_cancel_is_rejected(session):
+    gen = uuid4()
+    job = _create_job(session, session_id="s1", trace_id=gen, status=InferenceJobStatus.CLAIMED)
+    job.claimed_by_worker_id = "w1"
+    job.claim_token = "t" * 32
+    job.claimed_at = datetime.now(UTC)
+    job.lease_expires_at = datetime.now(UTC) + timedelta(seconds=120)
+    session.flush()
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is True
+    session.commit()
+    # A late-arriving result must not overwrite the cancelled state.
+    with pytest.raises(InferenceJobLeaseError):
+        service.complete(
+            job.id,
+            InferenceJobCompleteRequest(
+                worker_id="w1",
+                claim_token="t" * 32,
+                result=InferenceJobResult(structured_output={"speech": "late"}),
+            ),
+        )
+    assert session.get(InferenceJob, job.id).status == InferenceJobStatus.CANCELLED.value

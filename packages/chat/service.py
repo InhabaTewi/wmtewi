@@ -71,7 +71,7 @@ class ChatService:
 
     async def chat(self, request: ChatRequest, debug_observer: Callable[[object, list[dict[str, str]]], None] | None = None) -> ChatResult:
         chat_started = perf_counter()
-        trace_id = uuid4()
+        trace_id = request.generation_id or uuid4()
         event = ChatEvent(
             event_id=uuid4(),
             trace_id=trace_id,

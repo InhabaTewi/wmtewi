@@ -502,16 +502,19 @@ export class ApiClient {
     return this.request('/user/model-runtime', { cache: 'no-store', signal })
   }
 
-  sendMessage(sessionId: string, content: string, options?: ChatModelOptions, signal?: AbortSignal): Promise<SendMessageResult> {
+  sendMessage(sessionId: string, content: string, options?: ChatModelOptions, signal?: AbortSignal, generationId?: string): Promise<SendMessageResult> {
     return this.request<SendMessageResult>(`/user/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: 'POST',
-      body: { content, metadata: { client: 'web' }, ...options },
+      body: { content, metadata: { client: 'web' }, generation_id: generationId, ...options },
       signal,
     })
   }
 
-  cancelGeneration(sessionId: string): Promise<{ session_id: string; cancelled: boolean }> {
-    return this.request(`/user/sessions/${encodeURIComponent(sessionId)}/messages/cancel`, { method: 'POST' })
+  cancelGeneration(sessionId: string, generationId: string): Promise<{ session_id: string; generation_id: string | null; cancelled: boolean }> {
+    return this.request(`/user/sessions/${encodeURIComponent(sessionId)}/messages/cancel`, {
+      method: 'POST',
+      body: { generation_id: generationId },
+    })
   }
 
   async messageSpeech(sessionId: string, messageId: string, signal?: AbortSignal): Promise<SpeechSegments> {

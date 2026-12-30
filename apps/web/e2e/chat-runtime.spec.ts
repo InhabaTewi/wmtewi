@@ -50,7 +50,9 @@ test('disabled runtime preserves legacy chat', async ({ page }) => {
   await expect(page.getByLabel('模型模式')).toHaveCount(0)
   await expect(page.getByText('生成语音')).toHaveCount(0)
   await send(page)
-  expect(sends).toEqual([{ content: '测试消息', metadata: { client: 'web' } }])
+  expect(sends).toHaveLength(1)
+  expect(sends[0]).toMatchObject({ content: '测试消息', metadata: { client: 'web' } })
+  expect((sends[0] as Record<string, unknown>).generation_id).toBeTruthy()
 })
 
 test('mode and explicit consent stay in the selected session and honor runtime changes', async ({ page }) => {
@@ -170,4 +172,46 @@ test('speech plays segments in order and reports progress', async ({ page }) => 
   await expect(page.getByText('语音进度：第 2 / 2 段')).toBeVisible()
   await expect(audio).not.toHaveAttribute('src', first)
   await expect(audio).toHaveAttribute('data-attempted', 'yes')
+})
+
+test('stop generation cancels only the in-flight generation by its id', async ({ page }) => {
+  await openChat(page)
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  let generationId: unknown
+  const cancels: Array<Record<string, unknown>> = []
+
+  await page.route('**/sessions/A/messages', async (route) => {
+    if (route.request().method() !== 'POST') {
+      return route.fallback()
+    }
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    generationId = body.generation_id
+    await gate
+    await route.fulfill({
+      json: {
+        user_message: { id: 'u2', role: 'user', content: '测试消息', trace_id: generationId },
+        assistant_message: { id: 'm2', role: 'assistant', content: '回复', trace_id: generationId },
+      },
+    }).catch(() => {
+      // Stopping aborts the send request; a late fulfillment is expected to fail.
+    })
+  })
+  await page.route('**/messages/cancel', async (route) => {
+    cancels.push(route.request().postDataJSON())
+    await route.fulfill({ json: { session_id: 'A', generation_id: generationId, cancelled: true } })
+  })
+
+  await page.getByLabel('消息内容').fill('测试消息')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByRole('button', { name: '停止生成' })).toBeVisible()
+  await page.getByRole('button', { name: '停止生成' }).click()
+  await expect.poll(() => cancels.length).toBe(1)
+
+  expect(typeof generationId).toBe('string')
+  expect(generationId).toMatch(/^[0-9a-f-]{36}$/)
+  expect(cancels[0]).toEqual({ generation_id: generationId })
+
+  release()
+  await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible()
 })

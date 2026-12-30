@@ -44,6 +44,17 @@ class ChatRequest(BaseModel):
     user_id: str
     text: str
     metadata: dict[str, Any] = Field(default_factory=dict)
+    generation_id: UUID | None = None
+
+
+class CancelGenerationRequest(BaseModel):
+    generation_id: UUID
+
+
+class CancelGenerationResult(BaseModel):
+    session_id: str
+    generation_id: UUID | None = None
+    cancelled: bool
 
 
 class ChatResult(BaseModel):
@@ -51,11 +62,6 @@ class ChatResult(BaseModel):
     runtime_mode: Literal["local", "api"]
     provider: str
     response: "AgentResponse"
-
-
-class CancelGenerationResult(BaseModel):
-    session_id: str
-    cancelled: bool
 
 
 class AgentContext(BaseModel):

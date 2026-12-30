@@ -115,7 +115,7 @@ from packages.schemas.memory_workspace_edit import MemoryWorkspaceAuditRead, Mem
 from packages.schemas.channel import ChannelOutboundRead, ChannelWebhookResponse
 from packages.schemas.character_card import CCv3ImportRequest, CharacterCardDetailRead, CharacterCardPatch, CharacterCardRead, CharacterCardWrite, CharacterGroupBindingWrite, CharacterScopeBindingRead, CharacterScopeBindingWrite, ConfirmRequest, RollbackRequest
 from packages.schemas.shared_config import ProfilePatch, ProfileRead, ProfileWrite, ProviderConfigPatch, ProviderConfigRead, SharedConfigPatch, SharedConfigRead
-from packages.schemas.chat import CancelGenerationResult, ChatRequest, ChatResult
+from packages.schemas.chat import CancelGenerationRequest, CancelGenerationResult, ChatRequest, ChatResult
 from packages.schemas.inference import (
     InferenceJobClaim,
     InferenceJobClaimRequest,
@@ -805,12 +805,17 @@ def list_user_session_messages(
 @app.post("/user/sessions/{session_id}/messages/cancel", response_model=CancelGenerationResult)
 def cancel_user_session_generation(
     session_id: str,
+    request: CancelGenerationRequest,
     current_user: User = Depends(dependencies.require_current_user),
     session: Session = Depends(get_session),
 ) -> CancelGenerationResult:
     _owned_session(session_id, current_user, session)
-    cancelled = InferenceJobService(session).cancel_by_session(session_id)
-    return CancelGenerationResult(session_id=session_id, cancelled=cancelled)
+    cancelled = InferenceJobService(session).cancel_by_generation(session_id, request.generation_id)
+    return CancelGenerationResult(
+        session_id=session_id,
+        generation_id=request.generation_id,
+        cancelled=cancelled,
+    )
 
 
 def _preview(value: str, limit: int = 160) -> str:
@@ -2751,6 +2756,7 @@ async def send_user_session_message(
                 user_id=str(current_user.id),
                 text=request.content,
                 metadata=request.metadata,
+                generation_id=request.generation_id,
             )
         )
     except LookupError as exc:

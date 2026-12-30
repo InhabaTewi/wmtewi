@@ -986,6 +986,23 @@ class InferenceJob(TimestampedModel, Base):
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class GenerationCancellation(Base):
+    """A cancellation marker recorded before the matching inference job exists.
+
+    When a user cancels a generation before the send request has finished
+    assembling context and created its job, ``cancel_by_generation`` records one
+    of these. ``InferenceJobService.create`` consumes the marker and creates the
+    job directly in the CANCELLED state so the late-arriving generation never runs.
+    """
+
+    __tablename__ = "generation_cancellations"
+
+    generation_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    session_id: Mapped[str] = mapped_column(String(128), index=True)
+    cancelled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class R12C13RequestExecution(Base):
     __tablename__ = "r12c13_request_executions"
 

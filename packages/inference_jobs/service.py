@@ -7,7 +7,13 @@ from sqlalchemy import Select, exists, func, select
 from sqlalchemy.orm import Session
 
 from packages.auth import hash_auth_token
-from packages.persistence.models import InferenceJob, InteractionTrace, Message, R12C13RequestExecution
+from packages.persistence.models import (
+    GenerationCancellation,
+    InferenceJob,
+    InteractionTrace,
+    Message,
+    R12C13RequestExecution,
+)
 from packages.schemas.chat import AgentResponse
 from packages.schemas.inference import (
     InferenceErrorCode,
@@ -71,10 +77,18 @@ class InferenceJobService:
         now: datetime | None = None,
     ) -> InferenceJobInfo:
         timestamp = now or datetime.now(UTC)
+        marker = self.session.get(GenerationCancellation, trace_id)
+        if marker is not None:
+            # A cancel arrived before the job was created: honor it now.
+            self.session.delete(marker)
         job = InferenceJob(
             request_id=request_id,
             trace_id=trace_id,
-            status=InferenceJobStatus.QUEUED.value,
+            status=(
+                InferenceJobStatus.CANCELLED.value
+                if marker is not None
+                else InferenceJobStatus.QUEUED.value
+            ),
             job_type=EXACT_ONLY_JOB_TYPE if payload.job_type == EXACT_ONLY_JOB_TYPE else "local_inference",
             target_worker_id=target_worker_id,
             model_alias=model_alias,
@@ -82,6 +96,9 @@ class InferenceJobService:
             request_payload=payload.model_dump(mode="json"),
             queued_at=timestamp,
             expires_at=timestamp + timedelta(seconds=self.ttl_seconds),
+            error_code=InferenceErrorCode.JOB_CANCELLED.value if marker is not None else None,
+            error_message="User cancelled generation" if marker is not None else None,
+            failed_at=timestamp if marker is not None else None,
         )
         self.session.add(job)
         self.session.flush()
@@ -272,6 +289,53 @@ class InferenceJobService:
             self.session.commit()
         return cancelled
 
+    def cancel_by_generation(self, session_id: str, generation_id: UUID) -> bool:
+        """Cancel only the in-flight job(s) for a single generation.
+
+        ``generation_id`` is the per-generation ``trace_id`` assigned to the job.
+        Unlike :meth:`cancel_by_session`, this never touches other jobs in the
+        same session (independent requests, TTS, other users' work, etc.).
+
+        When no job for the generation exists yet — the send request is still
+        assembling context — a short-lived :class:`GenerationCancellation` marker
+        is recorded instead, and :meth:`create` cancels the job as soon as it is
+        created. Cancelling an already-terminal generation is a no-op.
+        """
+        if not session_id or generation_id is None:
+            return False
+        jobs = self.session.scalars(
+            select(InferenceJob).where(InferenceJob.trace_id == generation_id)
+        ).all()
+        matching = [
+            job
+            for job in jobs
+            if (job.request_payload or {}).get("session_id") == session_id
+        ]
+        cancelled = False
+        for job in matching:
+            if job.status in {InferenceJobStatus.QUEUED.value, InferenceJobStatus.CLAIMED.value}:
+                self.cancel(job.id)
+                cancelled = True
+        if not matching:
+            timestamp = datetime.now(UTC)
+            existing = self.session.get(GenerationCancellation, generation_id)
+            if existing is None:
+                self.session.add(
+                    GenerationCancellation(
+                        generation_id=generation_id,
+                        session_id=session_id,
+                        cancelled_at=timestamp,
+                        expires_at=timestamp + timedelta(seconds=self.ttl_seconds),
+                    )
+                )
+            else:
+                existing.cancelled_at = timestamp
+                existing.expires_at = timestamp + timedelta(seconds=self.ttl_seconds)
+            cancelled = True
+        if cancelled:
+            self.session.commit()
+        return cancelled
+
     def expire_due(
         self, now: datetime | None = None, *, job_id: UUID | None = None, worker_id: str | None = None,
         exclude_exact_only: bool = False, only_exact_only: bool = False,
@@ -325,6 +389,11 @@ class InferenceJobService:
         ).all()
         for job in jobs:
             self.session.delete(job)
+        stale_markers = self.session.scalars(
+            select(GenerationCancellation).where(GenerationCancellation.expires_at < older_than)
+        ).all()
+        for marker in stale_markers:
+            self.session.delete(marker)
         self.session.flush()
         return len(jobs)
 
