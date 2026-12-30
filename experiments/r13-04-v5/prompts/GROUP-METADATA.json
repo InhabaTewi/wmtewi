@@ -1,0 +1,239 @@
+{
+  "model_name": "Qwen3.5-9B-Q8_0.gguf",
+  "model_bytes": 9786060640,
+  "backend_version": "llama.cpp b11146 (build 11146)",
+  "groups": {
+    "G0": {
+      "group": "G0",
+      "version": "inaba-core-4 + inaba-web-4",
+      "sha256": "1c54ce0d0928b85d6b786409d4a41d8680bb37e7907839b31b9216c5ae175a19",
+      "chars": 893,
+      "tokens": 541,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-4 + inaba-web-4",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G1": {
+      "group": "G1",
+      "version": "inaba-core-4 + inaba-web-5",
+      "sha256": "434d9ef6761cf1f760d35d8439b0280e9b061a76661c48cc7622662435fa8e69",
+      "chars": 1094,
+      "tokens": 651,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-4 + inaba-web-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G2": {
+      "group": "G2",
+      "version": "inaba-core-5 + inaba-web-4",
+      "sha256": "6f2f08d542bb67270c33dedb9afc4392ddc719d0b7b112d072ccad2bd78bfdd8",
+      "chars": 775,
+      "tokens": 428,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-4",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G3": {
+      "group": "G3",
+      "version": "inaba-core-5 + inaba-web-5",
+      "sha256": "15c003b81bebc0518951789cf4bcdda5f071fb165823e9dab80e0e3e156b5cbb",
+      "chars": 976,
+      "tokens": 538,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G4": {
+      "group": "G4",
+      "version": "inaba-core-5 + inaba-web-5 + style-lite-5",
+      "sha256": "295f5a7fdfa0f780120c69aaf5ac436f22f52d13d945b852106edec9b5d4f08c",
+      "chars": 1083,
+      "tokens": 596,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + style-lite-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G5": {
+      "group": "G5",
+      "version": "inaba-core-5 + inaba-web-5 + style-context-5",
+      "sha256": "cdeee9a51c8a20dc3487e3441e4dc1f814ad69eabc4e6cbfd8794211ff1725eb",
+      "chars": 1149,
+      "tokens": 636,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + style-context-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G6": {
+      "group": "G6",
+      "version": "inaba-core-5 + inaba-web-5 + few-shot-12",
+      "sha256": "449d97f5ed755bd68c46ed650fc573a2f91861344c81616eac6e0cb1b41ab462",
+      "chars": 1368,
+      "tokens": 804,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + few-shot-12",
+      "has_fewshot": true,
+      "sampling": {
+        "temperature": 0.0,
+        "top_p": 1.0,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G7": {
+      "group": "G7",
+      "version": "inaba-core-5 + inaba-web-5",
+      "sha256": "15c003b81bebc0518951789cf4bcdda5f071fb165823e9dab80e0e3e156b5cbb",
+      "chars": 976,
+      "tokens": 538,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.65,
+        "top_p": 0.9,
+        "top_k": 40,
+        "min_p": 0.05,
+        "repeat_penalty": 1.05,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G8": {
+      "group": "G8",
+      "version": "inaba-core-5 + inaba-web-5 + style-lite-5",
+      "sha256": "295f5a7fdfa0f780120c69aaf5ac436f22f52d13d945b852106edec9b5d4f08c",
+      "chars": 1083,
+      "tokens": 596,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + style-lite-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.65,
+        "top_p": 0.9,
+        "top_k": 40,
+        "min_p": 0.05,
+        "repeat_penalty": 1.05,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G9": {
+      "group": "G9",
+      "version": "inaba-core-5 + inaba-web-5 + style-context-5",
+      "sha256": "cdeee9a51c8a20dc3487e3441e4dc1f814ad69eabc4e6cbfd8794211ff1725eb",
+      "chars": 1149,
+      "tokens": 636,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + style-context-5",
+      "has_fewshot": false,
+      "sampling": {
+        "temperature": 0.65,
+        "top_p": 0.9,
+        "top_k": 40,
+        "min_p": 0.05,
+        "repeat_penalty": 1.05,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    },
+    "G10": {
+      "group": "G10",
+      "version": "inaba-core-5 + inaba-web-5 + few-shot-12",
+      "sha256": "449d97f5ed755bd68c46ed650fc573a2f91861344c81616eac6e0cb1b41ab462",
+      "chars": 1368,
+      "tokens": 804,
+      "token_source": "llama.cpp /tokenize",
+      "persona_version": "inaba-core-5 + inaba-web-5 + few-shot-12",
+      "has_fewshot": true,
+      "sampling": {
+        "temperature": 0.65,
+        "top_p": 0.9,
+        "top_k": 40,
+        "min_p": 0.05,
+        "repeat_penalty": 1.05,
+        "max_tokens": 2048,
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      },
+      "context_length": 8192,
+      "thinking": false
+    }
+  }
+}

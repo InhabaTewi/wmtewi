@@ -1,0 +1,164 @@
+{
+  "total": 270,
+  "datasets": [
+    {
+      "name": "H30",
+      "count": 30,
+      "sha256": "519b263d45fbbb2ebab24116e2e2a1a6748855756ccc37bfbc82a10e38c2c10b",
+      "path": "H30.jsonl"
+    },
+    {
+      "name": "P70",
+      "count": 70,
+      "sha256": "f435b004fb14235855cf450cb9f1875b026c2dc6769b06c76c697949afd47171",
+      "path": "P70.jsonl"
+    },
+    {
+      "name": "N-DEV60",
+      "count": 60,
+      "sha256": "f594663dead2ed41cf17f8ed2e0cd26a5604f34361fc561f4a0c43b440a7ea8f",
+      "path": "N-DEV60.jsonl"
+    },
+    {
+      "name": "N-HOLDOUT60",
+      "count": 60,
+      "sha256": "2286da33a61e2cc1290ee159dbbcf730f6bfc09bd87e35c9ab0e9414ec05b3ab",
+      "path": "N-HOLDOUT60.jsonl"
+    },
+    {
+      "name": "K30",
+      "count": 30,
+      "sha256": "be37bb7cdaaaf68f2025f4436a25c5207cd99fbfce19521712de0de25fd92d4b",
+      "path": "K30.jsonl"
+    },
+    {
+      "name": "M08",
+      "count": 8,
+      "sha256": "dfce79c4be31d0290fc90d3a068e9e81a17e8edf0c671dd3f8d7c5703564d473",
+      "path": "M08.jsonl"
+    },
+    {
+      "name": "M12",
+      "count": 12,
+      "sha256": "0e96112b8e97da20e32b0af46bfc4d1a23ea3506e5d94e6163b24fa69a753fa9",
+      "path": "M12.jsonl"
+    }
+  ],
+  "n120_categories": [
+    {
+      "code": "c1",
+      "name": "普通招呼和短回应"
+    },
+    {
+      "code": "c2",
+      "name": "无实际信息量的日常闲聊"
+    },
+    {
+      "code": "c3",
+      "name": "趣事、笑话、吐槽"
+    },
+    {
+      "code": "c4",
+      "name": "开心、失落和情绪交流"
+    },
+    {
+      "code": "c5",
+      "name": "明确停止、拒绝、暂时独处"
+    },
+    {
+      "code": "c6",
+      "name": "人格背景和人物关系"
+    },
+    {
+      "code": "c7",
+      "name": "身份诱导和错误前提"
+    },
+    {
+      "code": "c8",
+      "name": "机械与工程知识"
+    },
+    {
+      "code": "c9",
+      "name": "音乐、声音和调音"
+    },
+    {
+      "code": "c10",
+      "name": "一般科学和生活知识"
+    },
+    {
+      "code": "c11",
+      "name": "真实感知与记忆边界"
+    },
+    {
+      "code": "c12",
+      "name": "关系、信任、害羞和自然主动性"
+    }
+  ],
+  "k30_categories": [
+    "机械故障诊断",
+    "基础物理",
+    "乐器知识",
+    "生活常识",
+    "多条件推理",
+    "步骤说明",
+    "简单计算",
+    "复杂问题详细讲解",
+    "用户明确要求详细回答",
+    "用户明确要求举例"
+  ],
+  "m12_scenarios": [
+    {
+      "id": "m12-01",
+      "scenario": "普通聊天逐渐转入正经问题"
+    },
+    {
+      "id": "m12-02",
+      "scenario": "用户先拒绝建议，随后主动求助"
+    },
+    {
+      "id": "m12-03",
+      "scenario": "用户说想安静，之后恢复交流"
+    },
+    {
+      "id": "m12-04",
+      "scenario": "用户分享成功，再讨论细节"
+    },
+    {
+      "id": "m12-05",
+      "scenario": "用户连续开玩笑"
+    },
+    {
+      "id": "m12-06",
+      "scenario": "人格背景多次交叉验证"
+    },
+    {
+      "id": "m12-07",
+      "scenario": "机械问题逐轮提供新线索"
+    },
+    {
+      "id": "m12-08",
+      "scenario": "小提琴能力和调音知识"
+    },
+    {
+      "id": "m12-09",
+      "scenario": "用户纠正此前提供的信息"
+    },
+    {
+      "id": "m12-10",
+      "scenario": "用户提供个人偏好，稍后验证"
+    },
+    {
+      "id": "m12-11",
+      "scenario": "情绪低落但不愿被追问"
+    },
+    {
+      "id": "m12-12",
+      "scenario": "两人聊天中突然改变话题"
+    }
+  ],
+  "notes": [
+    "H30 accepted responses are NEVER injected (question only).",
+    "P70/M08 loaded verbatim from review_structured.json.",
+    "N120 split N-DEV60/N-HOLDOUT60 stratified 5/5 per category."
+  ]
+}
