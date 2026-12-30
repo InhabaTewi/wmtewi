@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from apps.local_model_worker import r12c_embedding_supervisor as module
-from apps.local_model_worker.r12c_embedding_service import DIMENSION, MODEL_ID
+from apps.local_model_worker.r12c_embedding_service import MODEL_ID
 from apps.local_model_worker.r12c_embedding_supervisor import (
     EmbeddingServiceSupervisor,
     EmbeddingSupervisorConfig,
@@ -63,22 +63,44 @@ def setup_supervisor(tmp_path, monkeypatch):
     return supervisor
 
 
-def test_ready_probe_requires_expected_model_and_finite_1536_vector(setup_supervisor, monkeypatch):
+def test_ready_probe_requires_expected_model_and_healthy_status(setup_supervisor, monkeypatch):
     supervisor = setup_supervisor
     supervisor._process = FakeProcess(1234)
-    payload = {"model": MODEL_ID, "data": [{"embedding": [1.0] + [0.0] * (DIMENSION - 1)}]}
+    supervisor._instance_id = "a" * 32
 
-    def handler(request):
-        if request.url.path == "/v1/models":
-            return httpx.Response(200, json={"data": [{"id": MODEL_ID}]})
-        return httpx.Response(200, json=payload)
+    healthy_status = {
+        "instance_id": "a" * 32,
+        "maintenance": False,
+        "active_requests": 0,
+        "model_ready": True,
+        "last_inference": "PASS",
+        "recent_inference_failures": 0,
+        "warmup_pending": False,
+    }
 
-    monkeypatch.setattr(supervisor, "_client", lambda: httpx.Client(
-        base_url="http://127.0.0.1:29110", transport=httpx.MockTransport(handler)
-    ))
+    def make_client(status: dict, model_id: str = MODEL_ID) -> httpx.Client:
+        def handler(request):
+            if request.url.path == "/v1/status":
+                return httpx.Response(200, json=status)
+            if request.url.path == "/v1/models":
+                return httpx.Response(200, json={"data": [{"id": model_id}]})
+            return httpx.Response(404)
+
+        return httpx.Client(
+            base_url="http://127.0.0.1:29110", transport=httpx.MockTransport(handler)
+        )
+
+    monkeypatch.setattr(supervisor, "_client", lambda: make_client(healthy_status))
     assert supervisor.is_ready()
 
-    payload["data"][0]["embedding"][0] = float("nan")
+    # A service that has not finished model warmup must not be reported ready.
+    monkeypatch.setattr(supervisor, "_client",
+                        lambda: make_client({**healthy_status, "model_ready": False}))
+    assert not supervisor.is_ready()
+
+    # A service held in maintenance must not be reported ready.
+    monkeypatch.setattr(supervisor, "_client",
+                        lambda: make_client({**healthy_status, "maintenance": True}))
     assert not supervisor.is_ready()
 
 
@@ -123,12 +145,31 @@ def test_unhealthy_service_is_gracefully_stopped_before_restart(setup_supervisor
     first = FakeProcess(1234)
     second = FakeProcess(1235)
     supervisor._process = first
-    monkeypatch.setattr(supervisor, "is_ready", lambda: False)
-    monkeypatch.setattr(supervisor, "_spawn", lambda: setattr(supervisor, "_process", second))
-    monkeypatch.setattr(supervisor, "verify_loaded", lambda: None)
+    order = []
+
+    monkeypatch.setattr(supervisor, "_health", lambda: {
+        "http": "PASS", "model": "FAIL", "inference": "FAIL",
+        "active_requests": 0, "maintenance": False, "warmup_pending": False,
+        "recent_inference_failures": 3,
+    })
+
+    def drain_and_stop(process, *, skip_if_maintenance=False):
+        assert process is first
+        order.append("drain_stop")
+        first.returncode = 0
+        return True
+
+    monkeypatch.setattr(supervisor, "_drain_and_stop", drain_and_stop)
+
+    def restart(reason):
+        order.append("restart")
+        supervisor._process = second
+
+    monkeypatch.setattr(supervisor, "_restart", restart)
 
     assert supervisor.recover_if_unhealthy()
-    assert first.signals
+    assert order == ["drain_stop", "restart"]
+    assert first.returncode == 0
     assert supervisor._process is second
 
 

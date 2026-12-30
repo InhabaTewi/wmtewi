@@ -45,6 +45,7 @@ def r12c_config(tmp_path: Path, **overrides) -> WorkerConfig:
         "cloud_base_url": "http://127.0.0.1:25094",
         "r12c_worker_token_file": tmp_path / "worker.identity",
         "r12c_bootstrap_token_file": tmp_path / "bootstrap.identity",
+        "r12c_claim_admission_file": tmp_path / "claim.admission",
     }
     values.update(overrides)
     return WorkerConfig(**values)
