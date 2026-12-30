@@ -19,7 +19,7 @@ NapCat、未登录 QQ。
 
 | # | 交付项 | 状态 | 结果 |
 |---|---|---|---|
-| 1 | RC2 完整 Git SHA 及分支关系 | PASS | 分支 `integration/wmtewi-r13-03-rc2`，代码提交 `0d8036deccb517478ec012a2c79072b94876d5be`，构建配置跟进 `94f0947db868cc9adc8801ec42f0f724db2a1620`。基于 RC1 `0e0443e` + 精确取消分支 `8d705f6`，未合并 main、未强推。 |
+| 1 | RC2 完整 Git SHA 及分支关系 | PASS | 分支 `integration/wmtewi-r13-03-rc2`，代码提交 `0d8036deccb517478ec012a2c79072b94876d5be`，构建配置 `94f0947db868cc9adc8801ec42f0f724db2a1620`，文档报告随后提交。基于 RC1 `0e0443e` + 精确取消分支 `8d705f6`，未合并 main、未强推。 |
 | 2 | 合入的精确取消版本 | PASS | `8d705f64fc8d645974f1f40c8ef046cf134d8caa`（`fix/wmtewi-r13-03-precise-cancellation`）。 |
 | 3 | 精确取消额外审查及修复情况 | PASS | 追加会话级作用域 + 过期判定 + 不覆盖他会话标记；新增 `_as_utc`；`cancel_by_generation` 不再改写他会话标记。新增 3 个回归用例全绿。见"精确取消审查"。 |
 | 4 | 数据库迁移前后版本 | PASS | `20261225_0038 → 20261225_0039`（`generation_cancellations` 表 + 3 索引）。迁移前已 `pg_dump` 备份。 |
@@ -34,7 +34,7 @@ NapCat、未登录 QQ。
 | 13 | 自动化回归统计 | PASS | `pytest -p no:randomly`：**337 passed / 10 skipped / 1 warning / 0 failed**（46.92s）。 |
 | 14 | 八项健康能力状态 | PASS | `/health/ready`：database/persona/local_llm/worker_pool/tts = ok；external_llm/embedding/graph_memory = not_configured。 |
 | 15 | Worker 及引导凭据状态 | PASS | `worker-bootstrap.token` 64 字节只读挂载且字节一致；`r13-web-01` ONLINE（实时心跳）；`r12c13_service_credentials` = 0 行（无吊销）。 |
-| 16 | GitHub 同步状态或 Windows 获取路径 | FAIL(推送被拒) | 只读部署密钥，`Permission denied to deploy key`。本地路径 `/proj/wm/source/r13-03-rc2`，分支 `integration/wmtewi-r13-03-rc2`，HEAD `94f0947`。Windows 经 SSH 只读拉取。 |
+| 16 | GitHub 同步状态或 Windows 获取路径 | FAIL(推送被拒) | 只读部署密钥，`Permission denied to deploy key`。本地路径 `/proj/wm/source/r13-03-rc2`，分支 `integration/wmtewi-r13-03-rc2`（RC2 代码 `0d8036d` + 构建配置 `94f0947` + 文档报告）。Windows 经 SSH 只读拉取该分支即得全部内容。 |
 | 17 | 下一轮 Windows 真实人格验收清单 | READY | 见文末清单。 |
 
 ## 源码与提交
@@ -45,6 +45,7 @@ NapCat、未登录 QQ。
 - 精确取消来源：`8d705f64fc8d645974f1f40c8ef046cf134d8caa`
 - RC2 代码提交：`0d8036deccb517478ec012a2c79072b94876d5be`（feat）
 - 构建配置提交：`94f0947db868cc9adc8801ec42f0f724db2a1620`（Containerfile 阿里云镜像源）
+- 文档报告提交：`b18f0109762cad75458b44f3a726cb7e46c2f2dc`（本报告 + 人格激活报告）
 - 测试镜像 ID：`ed1af7d0693b2dfd22e3341b7f5118888d5bfa3f1eccabfa80fc6d079a5e2772`
 - 涉及文件（`0d8036d`）：`packages/inference_jobs/service.py`、`packages/context_builder/builder.py`、`configs/persona/v4/*.yaml`（5）、`scripts/diff_v4_persona_verbatim.py`、`scripts/verify_v4_persona_yaml.py`、`tests/test_generation_cancel.py`、`tests/test_context_builder.py`。
 
@@ -137,7 +138,7 @@ NapCat、未登录 QQ。
 
 ## 十、下一轮 Windows 真实人格验收清单
 
-1. 经 SSH 只读拉取 `/proj/wm/source/r13-03-rc2` @ `integration/wmtewi-r13-03-rc2`（HEAD `94f0947`）。
+1. 经 SSH 只读拉取 `/proj/wm/source/r13-03-rc2` @ `integration/wmtewi-r13-03-rc2`（含 RC2 代码 `0d8036d`、构建配置 `94f0947`、文档报告）。
 2. 构建/拉取镜像 `localhost/inaba-core-r13-test:0d8036d`（ID `ed1af7d`），或按 `Containerfile` 重新构建。
 3. 以 `inaba_r13_test` 测试库启动（`core.env` 全量变量 + worker-bootstrap.token 只读挂载 + `wmtewi-r13-test` 网络 + `127.0.0.1:25115:8080`）。
 4. 在真实 web 会话发送消息，核对 `/health/ready` persona=ok 与 `InteractionTrace.persona_version` = `inaba-core-4 + inaba-web-4`。
