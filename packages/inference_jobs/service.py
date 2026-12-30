@@ -78,15 +78,23 @@ class InferenceJobService:
     ) -> InferenceJobInfo:
         timestamp = now or datetime.now(UTC)
         marker = self.session.get(GenerationCancellation, trace_id)
+        honour_cancel = False
         if marker is not None:
-            # A cancel arrived before the job was created: honor it now.
-            self.session.delete(marker)
+            marker_expiry = self._as_utc(marker.expires_at) if marker.expires_at is not None else None
+            if marker.session_id == payload.session_id and (marker_expiry is None or marker_expiry > timestamp):
+                # A cancel arrived before the job was created: honor it now.
+                honour_cancel = True
+                self.session.delete(marker)
+            elif marker_expiry is not None and marker_expiry <= timestamp:
+                # Stale marker: drop it so it cannot cancel a later legitimate job.
+                self.session.delete(marker)
+            # Otherwise the marker belongs to a different session; leave it intact.
         job = InferenceJob(
             request_id=request_id,
             trace_id=trace_id,
             status=(
                 InferenceJobStatus.CANCELLED.value
-                if marker is not None
+                if honour_cancel
                 else InferenceJobStatus.QUEUED.value
             ),
             job_type=EXACT_ONLY_JOB_TYPE if payload.job_type == EXACT_ONLY_JOB_TYPE else "local_inference",
@@ -96,9 +104,9 @@ class InferenceJobService:
             request_payload=payload.model_dump(mode="json"),
             queued_at=timestamp,
             expires_at=timestamp + timedelta(seconds=self.ttl_seconds),
-            error_code=InferenceErrorCode.JOB_CANCELLED.value if marker is not None else None,
-            error_message="User cancelled generation" if marker is not None else None,
-            failed_at=timestamp if marker is not None else None,
+            error_code=InferenceErrorCode.JOB_CANCELLED.value if honour_cancel else None,
+            error_message="User cancelled generation" if honour_cancel else None,
+            failed_at=timestamp if honour_cancel else None,
         )
         self.session.add(job)
         self.session.flush()
@@ -328,10 +336,12 @@ class InferenceJobService:
                         expires_at=timestamp + timedelta(seconds=self.ttl_seconds),
                     )
                 )
-            else:
+                cancelled = True
+            elif existing.session_id == session_id:
                 existing.cancelled_at = timestamp
                 existing.expires_at = timestamp + timedelta(seconds=self.ttl_seconds)
-            cancelled = True
+                cancelled = True
+            # A marker owned by another session is never overwritten.
         if cancelled:
             self.session.commit()
         return cancelled

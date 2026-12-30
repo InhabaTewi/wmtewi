@@ -363,6 +363,73 @@ def test_create_without_marker_is_queued(session):
     assert info.error_code is None
 
 
+def test_create_ignores_marker_for_different_session(session):
+    gen = uuid4()
+    session.add(
+        GenerationCancellation(
+            generation_id=gen,
+            session_id="s2",
+            cancelled_at=datetime.now(UTC),
+            expires_at=datetime.now(UTC) + timedelta(seconds=120),
+        )
+    )
+    session.commit()
+    info = InferenceJobService(session).create(
+        request_id=uuid4(),
+        trace_id=gen,
+        target_worker_id="w1",
+        payload=_payload("s1"),
+        model_alias="qwen-test",
+        model_version_requirement=None,
+    )
+    assert info.status == InferenceJobStatus.QUEUED
+    marker = session.get(GenerationCancellation, gen)
+    assert marker is not None
+    assert marker.session_id == "s2"
+
+
+def test_create_ignores_and_drops_expired_marker(session):
+    gen = uuid4()
+    session.add(
+        GenerationCancellation(
+            generation_id=gen,
+            session_id="s1",
+            cancelled_at=datetime.now(UTC) - timedelta(seconds=300),
+            expires_at=datetime.now(UTC) - timedelta(seconds=10),
+        )
+    )
+    session.commit()
+    info = InferenceJobService(session).create(
+        request_id=uuid4(),
+        trace_id=gen,
+        target_worker_id="w1",
+        payload=_payload("s1"),
+        model_alias="qwen-test",
+        model_version_requirement=None,
+    )
+    assert info.status == InferenceJobStatus.QUEUED
+    assert session.get(GenerationCancellation, gen) is None
+
+
+def test_cancel_by_generation_does_not_overwrite_other_session_marker(session):
+    gen = uuid4()
+    session.add(
+        GenerationCancellation(
+            generation_id=gen,
+            session_id="s2",
+            cancelled_at=datetime.now(UTC),
+            expires_at=datetime.now(UTC) + timedelta(seconds=120),
+        )
+    )
+    session.commit()
+    service = InferenceJobService(session)
+    assert service.cancel_by_generation("s1", gen) is False
+    session.commit()
+    marker = session.get(GenerationCancellation, gen)
+    assert marker is not None
+    assert marker.session_id == "s2"
+
+
 def test_cancel_by_generation_does_not_cancel_mismatched_session(session):
     gen = uuid4()
     job = _create_job(session, session_id="s1", trace_id=gen)

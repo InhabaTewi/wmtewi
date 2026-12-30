@@ -9,6 +9,14 @@ from packages.schemas.chat import AgentContext, BehaviorExample, ChatEvent, Know
 SAFETY_TOOL_POLICY = "Follow safety policy. Use tools only when explicitly authorized."
 
 
+# Channel add-ons are stored as separate active personas (e.g. "inaba-web") and
+# appended after the core persona at runtime. Only channels wired in this round are
+# listed; QQ/voice add-ons remain candidate configs and are intentionally excluded.
+CHANNEL_ADDON_PERSONA_IDS: dict[str, str] = {
+    "web": "inaba-web",
+}
+
+
 class ContextBuilder:
     def __init__(self, session: Session) -> None:
         self.session = session
@@ -27,6 +35,10 @@ class ContextBuilder:
         persona = self.personas.get_active(persona_id)
         if persona is None:
             raise LookupError("No active Inaba persona")
+        addon = None
+        addon_persona_id = CHANNEL_ADDON_PERSONA_IDS.get(event.channel)
+        if addon_persona_id is not None:
+            addon = self.personas.get_active(addon_persona_id)
         card = self.session.scalar(select(CharacterCard).where(CharacterCard.card_id == card_id)) if card_id else None
         if card is not None and card.status == "archived":
             card = None
@@ -40,9 +52,14 @@ class ContextBuilder:
                 ).all()
             )
         )
+        version_label = f"{persona.version} · {card.name}" if card is not None else persona.version
+        system_prompt = _card_prompt(persona.system_prompt, card)
+        if addon is not None:
+            system_prompt = f"{system_prompt}\n\n{addon.system_prompt}"
+            version_label = f"{version_label} + {addon.version}"
         return AgentContext(
-            persona_version=f"{persona.version} · {card.name}" if card is not None else persona.version,
-            persona_system_prompt=_card_prompt(persona.system_prompt, card),
+            persona_version=version_label,
+            persona_system_prompt=system_prompt,
             recent_messages=[{"role": message.role, "content": message.content} for message in messages],
             memories=self.memory.by_context(
                 persona_id=persona_id,
