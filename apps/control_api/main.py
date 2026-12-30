@@ -236,7 +236,7 @@ app.include_router(r12c13_identity_router)
 app.include_router(r12c13_requests_router)
 app.include_router(r12c16_knowledge_router)
 app.include_router(r12_review_router)
-ANONYMOUS_PATHS = {"/health", "/health/live", "/health/ready"}
+ANONYMOUS_PATHS = {"/health", "/health/live", "/health/ready", "/health/capabilities"}
 PROTECTED_PATH_PREFIX = "/api/"
 
 
@@ -335,6 +335,13 @@ def health_live() -> dict[str, str]:
 async def health_ready() -> Response:
     report = await dependencies.readiness_report()
     return JSONResponse(status_code=200 if report["status"] == "ready" else 503, content=report)
+
+
+@app.get("/health/capabilities")
+async def health_capabilities() -> Response:
+    """Independent per-capability status (database/persona/local_llm/external_llm/
+    embedding/worker_pool/tts/graph_memory) without a global ready decision."""
+    return JSONResponse(status_code=200, content=await dependencies.capability_report())
 
 
 @app.post("/channels/qq/onebot/events", response_model=ChannelWebhookResponse, response_model_exclude_none=True)

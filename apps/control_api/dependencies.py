@@ -30,12 +30,12 @@ from packages.persona.repository import PersonaRepository
 from packages.providers import ExternalOpenAIProvider, FailoverPolicy, LocalWorkerProvider, ProviderRouter
 from packages.providers.local_cloud_fallback import PreferLocalWithCloudFallbackProvider
 from packages.providers.pool_chat import PoolProvider
-from packages.schemas.worker import WorkerCapability
+from packages.schemas.worker import WorkerCapability, WorkerStatus
 from packages.worker_nodes.service import WorkerRegistryService
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-ReadinessState = Literal["healthy", "degraded", "unavailable"]
+ReadinessState = Literal["healthy", "degraded", "unavailable", "not_configured"]
 
 
 def database_engine_options(database_url: str) -> dict:
@@ -354,14 +354,14 @@ def check_persona_readiness() -> bool:
         return False
 
 
-def check_graph_memory_readiness() -> bool:
+def check_graph_memory_readiness() -> ReadinessState:
     if settings.graph_memory_backend != "neo4j":
-        return True
+        return "not_configured"
     store = graph_memory_store()
     try:
-        return bool(store is not None and store.ping())
+        return "healthy" if (store is not None and store.ping()) else "unavailable"
     except Exception:
-        return False
+        return "unavailable"
 
 
 async def check_llm_readiness() -> ReadinessState:
@@ -384,18 +384,47 @@ async def check_llm_readiness() -> ReadinessState:
             await router.local.aclose()
 
 
-async def check_worker_pool_readiness() -> ReadinessState:
-    """Local GPU pool LLM capability (the LOCAL_ONLY / HYBRID_AGENT chat source).
+async def check_external_llm_readiness() -> ReadinessState:
+    """External/cloud model provider availability (EXTERNAL_ONLY / HYBRID_AGENT external leg).
 
-    This is intentionally separate from ``check_llm_readiness``, which reflects the
-    global provider router (``llm_provider_mode``, default ``cloud``) and therefore
-    only the external/legacy-local path. A GPU pool worker such as ``r13-web-01``
-    serves LOCAL_ONLY chat independently of the external provider, so it must be
-    checked on its own rather than reported as "unavailable" alongside the cloud
-    provider.
+    Reported independently of ``check_llm_readiness`` (the provider router used by the
+    admin projection). A missing external configuration is ``not_configured``, not
+    ``unavailable``, so LOCAL_ONLY mode is never degraded by an absent cloud provider.
     """
-    if not settings.web_pool_worker_id:
+    if settings.llm_base_url is None:
+        return "not_configured"
+    provider = ExternalOpenAIProvider(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key,
+        model_id=settings.llm_model,
+        connect_timeout=settings.llm_connect_timeout,
+        read_timeout=settings.llm_read_timeout,
+        max_retries=settings.llm_max_retries,
+    )
+    try:
+        return (await provider.health_status()).state
+    except Exception:
         return "unavailable"
+    finally:
+        await provider.aclose()
+
+
+def check_worker_pool_readiness() -> ReadinessState:
+    """Worker pool liveness: at least one ONLINE worker with a fresh heartbeat."""
+    try:
+        with SessionLocal() as session:
+            workers = WorkerRegistryService(session).list()
+    except Exception:
+        return "unavailable"
+    if any(worker.effective_status in {WorkerStatus.ONLINE, WorkerStatus.BUSY} for worker in workers):
+        return "healthy"
+    return "unavailable"
+
+
+async def check_local_llm_readiness() -> ReadinessState:
+    """Local GPU pool LLM inference capability (the LOCAL_ONLY / HYBRID_AGENT local chat source)."""
+    if not settings.web_pool_worker_id:
+        return "not_configured"
     provider = PoolProvider(SessionLocal, settings.web_pool_worker_id, WorkerCapability.LLM_INFERENCE)
     try:
         return "healthy" if await provider.health() else "unavailable"
@@ -405,7 +434,22 @@ async def check_worker_pool_readiness() -> ReadinessState:
         await provider.aclose()
 
 
+async def check_tts_readiness() -> ReadinessState:
+    """Local GPU pool TTS (voice) capability."""
+    if not settings.web_pool_worker_id:
+        return "not_configured"
+    provider = PoolProvider(SessionLocal, settings.web_pool_worker_id, WorkerCapability.TTS)
+    try:
+        return "healthy" if await provider.health() else "unavailable"
+    except Exception:
+        return "unavailable"
+    finally:
+        await provider.aclose()
+
+
 async def check_embedding_readiness() -> ReadinessState:
+    if settings.embedding_base_url is None:
+        return "not_configured"
     knowledge = create_knowledge_service(SessionLocal())
     try:
         return (await knowledge.embedding_provider.health_status()).state
@@ -416,59 +460,86 @@ async def check_embedding_readiness() -> ReadinessState:
         await knowledge.embedding_provider.aclose()
 
 
+def _capability_state(state: str) -> str:
+    """Normalize a provider health state (``healthy``) to a report capability state (``ok``)."""
+    return "ok" if state == "healthy" else state
+
+
+def _is_serving(state: str) -> bool:
+    """A capability is serving when it is fully or partially available (not down/unconfigured)."""
+    return state in {"ok", "degraded"}
+
+
 async def readiness_report() -> dict[str, str]:
-    graph_enabled = settings.graph_memory_backend == "neo4j"
     try:
-        checks = [
-            asyncio.to_thread(check_database_readiness),
-            asyncio.to_thread(check_persona_readiness),
-            check_llm_readiness(),
-            check_embedding_readiness(),
-            check_worker_pool_readiness(),
-        ]
-        if graph_enabled:
-            checks.append(asyncio.to_thread(check_graph_memory_readiness))
         results = await asyncio.wait_for(
-            asyncio.gather(*checks),
+            asyncio.gather(
+                asyncio.to_thread(check_database_readiness),
+                asyncio.to_thread(check_persona_readiness),
+                check_external_llm_readiness(),
+                check_local_llm_readiness(),
+                check_embedding_readiness(),
+                asyncio.to_thread(check_worker_pool_readiness),
+                check_tts_readiness(),
+                asyncio.to_thread(check_graph_memory_readiness),
+            ),
             timeout=settings.readiness_timeout,
         )
     except (asyncio.TimeoutError, Exception):
-        unavailable = {
+        return {
             "status": "not_ready",
             "database": "unavailable",
             "persona": "unavailable",
-            "llm": "unavailable",
+            "local_llm": "unavailable",
+            "external_llm": "unavailable",
             "embedding": "unavailable",
             "worker_pool": "unavailable",
+            "tts": "unavailable",
+            "graph_memory": "unavailable",
         }
-        if graph_enabled:
-            unavailable["graph_memory"] = "unavailable"
-        return unavailable
 
-    database, persona, llm, embedding, worker_pool = results[:5]
-    graph_memory = bool(results[5]) if graph_enabled else True
+    database = "ok" if results[0] else "unavailable"
+    persona = "ok" if results[1] else "unavailable"
+    external_llm = _capability_state(results[2])
+    local_llm = _capability_state(results[3])
+    embedding = _capability_state(results[4])
+    worker_pool = _capability_state(results[5])
+    tts = _capability_state(results[6])
+    graph_memory = _capability_state(results[7])
 
     report = {
-        "database": "ok" if database else "unavailable",
-        "persona": "ok" if persona else "unavailable",
-        "llm": llm,
+        "database": database,
+        "persona": persona,
+        "local_llm": local_llm,
+        "external_llm": external_llm,
         "embedding": embedding,
         "worker_pool": worker_pool,
+        "tts": tts,
+        "graph_memory": graph_memory,
     }
-    if graph_enabled:
-        report["graph_memory"] = "ok" if graph_memory else "unavailable"
 
-    # Hard dependencies: without DB, persona, or (when enabled) graph memory the
-    # system cannot serve anything at all.
-    hard_down = not database or not persona or not graph_memory
-    # LLM serving capability: the external/cloud provider OR the local GPU pool
-    # worker. LOCAL_ONLY chat is served by the pool worker, EXTERNAL_ONLY by the
-    # external provider, so either source being available keeps chat functional.
-    llm_serving_available = llm != "unavailable" or worker_pool != "unavailable"
-    soft_unavailable = [c for c in (llm, embedding, worker_pool) if c == "unavailable"]
-
-    if hard_down or not llm_serving_available:
+    # Core hard dependencies: database + active persona (+ graph memory when neo4j).
+    core_ok = database == "ok" and persona == "ok" and graph_memory != "unavailable"
+    # LLM serving: LOCAL_ONLY is served by local_llm, EXTERNAL_ONLY by external_llm.
+    # Either source being available keeps chat functional; a source that is merely
+    # not configured must not block the other.
+    llm_serving = _is_serving(local_llm) or _is_serving(external_llm)
+    if not core_ok or not llm_serving:
         return {"status": "not_ready", **report}
-    if soft_unavailable or "degraded" in {llm, embedding, worker_pool}:
-        return {"status": "degraded", **report}
-    return {"status": "ready", **report}
+
+    # Degraded only when a CONFIGURED capability is impaired; ``not_configured``
+    # capabilities (absent external provider, no GPU pool worker, in-memory graph)
+    # never degrade the global status.
+    degraded = any(
+        capability in {"degraded", "unavailable"}
+        for capability in report.values()
+        if capability != "not_configured"
+    )
+    return {"status": "degraded" if degraded else "ready", **report}
+
+
+async def capability_report() -> dict[str, str]:
+    """Independent per-capability status interface (no global ready decision)."""
+    report = await readiness_report()
+    report.pop("status", None)
+    return report

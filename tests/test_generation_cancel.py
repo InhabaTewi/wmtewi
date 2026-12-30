@@ -1,6 +1,7 @@
 """Stop-generation (section 四) tests: DB cancellation, provider cancellation, worker abort."""
 
 import asyncio
+import os
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -101,6 +102,7 @@ def test_cancel_by_session_cancels_claimed_job(session):
     assert session.get(InferenceJob, job.id).status == InferenceJobStatus.CANCELLED.value
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Uses Windows model weights path")
 def test_pool_cancel_aborts_active_runtime():
     provider = Mock()
     spec = ModelSpec(
@@ -113,6 +115,7 @@ def test_pool_cancel_aborts_active_runtime():
     provider.cancel_active.assert_called_once()
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Uses Windows model weights path")
 def test_pool_cancel_ignores_runtime_without_cancel():
     class BareProvider:
         pass

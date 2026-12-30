@@ -4,6 +4,7 @@ import asyncio
 from datetime import UTC, datetime
 import hashlib
 import json
+import os
 
 import pytest
 from pydantic import ValidationError
@@ -505,6 +506,7 @@ def test_autonomous_mode_is_rejected_before_planning_or_input(tmp_path) -> None:
     asyncio.run(scenario())
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows desktop agent API requires win32")
 def test_api_reports_autonomous_mode_unavailable(tmp_path) -> None:
     from fastapi.testclient import TestClient
 
@@ -531,6 +533,7 @@ def test_api_reports_autonomous_mode_unavailable(tmp_path) -> None:
     assert desktop.actions == []
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows desktop agent API requires win32")
 def test_api_reports_initial_planner_failure_code(tmp_path) -> None:
     from fastapi.testclient import TestClient
 
