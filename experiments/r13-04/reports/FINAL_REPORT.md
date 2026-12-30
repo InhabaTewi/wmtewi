@@ -3,7 +3,7 @@
 > 分支：`evaluation/wmtewi-r13-04-persona-optimization`
 > 任务：R13-04-WINDOWS-01
 > 模型：Qwen3.5-9B Q8_0 GGUF（sha256 `5e509ad6…`）@ `llama-server` b11146（build 11146）
-> 最终提交 SHA：`949952f1d8ac90eb8fffd091a91f53a72a80598f`
+> 最终提交 SHA：`db53b39c0c593fd77110a525730b56ef2fa832fe`
 
 ## 0. 结论速览
 
