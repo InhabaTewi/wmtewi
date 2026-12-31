@@ -1,7 +1,9 @@
 # WMTEWI-R13-06-WINDOWS-02-R1 最终汇报（20 问）
 
 - 分支：`integration/wmtewi-r13-06-windows-gpu`
-- 本地/远端 HEAD（完整 SHA）：`9edae9ca2f88c056808304c1b9187f22b6d74b06`
+- 交付主提交（代码/数据/xlsx）：`9edae9ca2f88c056808304c1b9187f22b6d74b06`
+- 报告追加提交：`c87ce83bd3f882428f74c32816af6a41f44f93e8`
+- 最终分支 HEAD 完整 SHA：见本轮验收回复
 - 结论：本轮 12 个章节全部实机执行完毕；强制验收（30 项浏览器、音频播放、Embedding 真实运行、≥1800s 混合负载、xlsx、GitHub 同步）均已实际完成并保留证据。
 
 ---
@@ -78,7 +80,7 @@
 - `apps/R13-06-WINDOWS-02/`（`BROWSER_30_RESULT.json`、`BROWSER_AUDIO_RESULT.json`）
 
 ### 18. GitHub最新完整SHA是什么？
-**`9edae9ca2f88c056808304c1b9187f22b6d74b06`**（分支 `integration/wmtewi-r13-06-windows-gpu`，远端 `ls-remote` 核对一致，未合并 main）。
+交付主提交 **`9edae9ca2f88c056808304c1b9187f22b6d74b06`**（代码/数据/xlsx），报告追加提交 **`c87ce83bd3f882428f74c32816af6a41f44f93e8`**；均已推送，远端 `ls-remote` 核对一致，未合并 main。最终分支 HEAD 完整 SHA 以本轮验收回复为准。
 
 ### 19. 阿里云还需要重新部署哪些内容？
 依据 xlsx「15阿里云待部署内容」：core 镜像 `inaba-core-r13-06`、PG `inaba-r13-06-pg`、nginx 入口均已运行；模型权重在本地（不上云）。本轮新增/修复的 **core（control_api 密码登录 + RBAC）** 与 **web（ChatRuntime 音频播放）** 代码已随分支推送，待阿里云侧重新部署后生效。
