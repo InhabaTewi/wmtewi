@@ -24,6 +24,7 @@ class AdminWorkerRead(BaseModel):
     worker_id: str
     status: str
     effective_status: str
+    enabled: bool = True
     capabilities: list[str]
     capability_statuses: dict[str, str]
     gpu_name: str | None

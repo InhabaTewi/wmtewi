@@ -150,6 +150,7 @@ class WorkerRegistryService:
         return WorkerInfo(
             id=worker.id,
             worker_id=worker.worker_id,
+            enabled=worker.enabled,
             status=reported_status,
             effective_status=effective_status,
             capabilities=worker.capabilities or [],

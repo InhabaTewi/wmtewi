@@ -1718,6 +1718,7 @@ def get_admin_workers(
             worker_id=worker.worker_id,
             status=worker.status.value,
             effective_status=worker.effective_status.value,
+            enabled=worker.enabled,
             capabilities=[capability.value for capability in worker.capabilities],
             capability_statuses={key: value.value for key, value in worker.capability_statuses.items()},
             gpu_name=worker.gpu_name,
@@ -3106,7 +3107,8 @@ def _claim_inference_job(
     except WorkerNotFoundError:
         return Response(status_code=204)
     if (
-        worker.effective_status.value != "ONLINE"
+        not worker.enabled
+        or worker.effective_status.value != "ONLINE"
         or WorkerCapability.LLM_INFERENCE not in worker.capabilities
         or (worker.loaded_model is None and not web_models.is_pool(worker))
     ):

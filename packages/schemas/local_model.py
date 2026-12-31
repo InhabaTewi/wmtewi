@@ -219,6 +219,8 @@ class WorkerRead(BaseModel):
     branch: str | None = None
     commit: str | None = None
     capabilities: list[str] = Field(default_factory=list)
+    loaded_model: str | None = None
+    capability_statuses: dict[str, str] = Field(default_factory=dict)
     last_error: str | None = None
 
 

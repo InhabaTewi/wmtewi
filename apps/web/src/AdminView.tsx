@@ -114,8 +114,9 @@ export function AdminDashboard({ data }: { data: AdminData }) {
       <AdminList title="Workers" empty="没有已注册 Worker。">
         {workers.map((worker) => (
           <article className="admin-row" key={worker.worker_id}>
-            <strong>{worker.worker_id}</strong>
+            <strong>{worker.worker_id} · {worker.enabled ? '已启用' : '已禁用'}</strong>
             <span>{worker.effective_status}</span>
+            <span>{worker.gpu_name || '未知 GPU'} · {worker.vram_total_mb != null ? `${worker.vram_total_mb} MB` : '显存未知'}</span>
             <span>{worker.loaded_model || '未加载模型'}</span>
             <span>{worker.capabilities.join(', ') || '无能力声明'}</span>
           </article>

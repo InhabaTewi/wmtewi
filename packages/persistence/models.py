@@ -844,6 +844,10 @@ class WorkerNode(TimestampedModel, Base):
     current_task_id: Mapped[str | None] = mapped_column(String(128))
     service_version: Mapped[str | None] = mapped_column(String(64))
     last_error_category: Mapped[str | None] = mapped_column(String(64))
+    # Admin-controlled enable/disable toggle. NOT reported by the worker and NOT
+    # overwritten by ``WorkerRegistryService._apply_metadata`` so heartbeats and
+    # re-registration preserve the operator's decision.
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"), nullable=False)
 
 
 class WorkerTelemetrySample(Base):

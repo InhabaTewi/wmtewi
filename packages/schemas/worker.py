@@ -133,6 +133,7 @@ class WorkerHeartbeatRequest(WorkerMetadata):
 class WorkerInfo(WorkerMetadata):
     id: UUID
     worker_id: str
+    enabled: bool = True
     effective_status: WorkerStatus
     last_heartbeat_at: datetime | None
     last_seen_at: datetime | None

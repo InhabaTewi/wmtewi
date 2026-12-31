@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from packages.local_model.training_service import serialize_training_job
 from packages.local_model.dataset_contract import DatasetContractError, metadata_from_contents
+from packages.local_model.worker_compat import worker_read
+from packages.persistence.config import settings
 from packages.persistence.models import (
     AdminOperationAuditEvent,
     AdapterArtifact,
@@ -305,15 +307,13 @@ class LocalModelService:
 
     def workers(self) -> list[WorkerRead]:
         items = list(self.session.scalars(select(WorkerNode).order_by(WorkerNode.created_at.desc())))
-        if not items:
-            return [WorkerRead(worker_id=UUID(int=0), hostname="等待 Windows worker 注册", status="offline", enabled=True, capabilities=["inference", "train_lora", "eval", "export_dataset", "gguf"])]
         return [self._worker_read(item) for item in items]
 
     def set_worker_enabled(self, worker_id: UUID, enabled: bool, actor: User) -> WorkerRead:
         worker = self.session.get(WorkerNode, worker_id)
         if worker is None:
             raise LocalModelNotFoundError(str(worker_id))
-        worker.capabilities = {**worker.capabilities, "enabled": enabled}
+        worker.enabled = enabled
         self._audit(actor, "local_model.worker.enable" if enabled else "local_model.worker.disable", str(worker_id))
         self.session.flush()
         return self._worker_read(worker)
@@ -322,7 +322,20 @@ class LocalModelService:
         workers = self.workers()
         models = self.model_versions()
         candidate = next((item for item in models if item.candidate), None)
-        return LocalModelOverviewRead(worker_count=len(workers), online_workers=sum(item.status == "online" for item in workers), local_inference_status="ready" if any(item.status == "online" for item in workers) else "offline", fallback_enabled=True, candidate_model=candidate, recent_training_jobs=self.training_jobs()[:5], recent_eval_runs=self.eval_runs()[:5], recent_datasets=self.datasets()[:5])
+        active_statuses = {"online", "busy", "training", "degraded"}
+        online_workers = sum(item.status in active_statuses for item in workers)
+        local_inference_status = "ready" if online_workers else "offline"
+        fallback_enabled = settings.llm_provider_mode == "prefer_local_with_cloud_fallback"
+        return LocalModelOverviewRead(
+            worker_count=len(workers),
+            online_workers=online_workers,
+            local_inference_status=local_inference_status,
+            fallback_enabled=fallback_enabled,
+            candidate_model=candidate,
+            recent_training_jobs=self.training_jobs()[:5],
+            recent_eval_runs=self.eval_runs()[:5],
+            recent_datasets=self.datasets()[:5],
+        )
 
     def playground(self, request: PlaygroundChatCreate) -> PlaygroundChatRead:
         model_ids = [item for item in (request.model_a_id, request.model_b_id) if item]
@@ -347,11 +360,10 @@ class LocalModelService:
 
     def _model_read(self, item: ModelVersion) -> ModelVersionRead:
         data = item.metadata_
-        return ModelVersionRead(model_version_id=item.id, name=item.model_id, base_model=data["base_model"], version=item.version, status=data.get("status", "registered"), candidate=data.get("candidate", False), eval_score=data.get("eval_score"), artifact_path=data.get("artifact_path"), quantization=data.get("quantization"), source_training_job=data.get("source_training_job"), notes=data.get("notes", ""), created_at=item.created_at)
+        return ModelVersionRead(model_version_id=item.id, name=item.model_id, base_model=data.get("base_model", item.model_id), version=item.version, status=data.get("status", "registered"), candidate=data.get("candidate", False), eval_score=data.get("eval_score"), artifact_path=data.get("artifact_path"), quantization=data.get("quantization"), source_training_job=data.get("source_training_job"), notes=data.get("notes", ""), created_at=item.created_at)
 
     def _worker_read(self, item: WorkerNode) -> WorkerRead:
-        data = item.capabilities
-        return WorkerRead(worker_id=item.id, hostname=item.node_name, status=item.status, enabled=data.get("enabled", True), last_heartbeat=item.last_heartbeat_at, gpu=data.get("gpu"), vram_gb=data.get("vram_gb"), current_job=data.get("current_job"), queue_length=data.get("queue_length", 0), version=data.get("version"), branch=data.get("branch"), commit=data.get("commit"), capabilities=data.get("capabilities", []), last_error=data.get("last_error"))
+        return worker_read(item, datetime.now(UTC), settings.worker_heartbeat_timeout_seconds)
 
     def _audit(self, actor: User, action: str, target: str) -> None:
         self.session.add(AdminOperationAuditEvent(actor_user_id=actor.id, action=action, target=target[:96], result="success", request_id=None, confirmation_matched=True, redacted_summary="local model orchestration action", error_code=None, duration_ms=None, metadata_={"at": datetime.now(UTC).isoformat()}))

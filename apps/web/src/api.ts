@@ -250,8 +250,17 @@ export type AdminWorker = {
   worker_id: string
   status: string
   effective_status: string
+  enabled: boolean
   capabilities: string[]
+  gpu_name: string | null
+  gpu_count: number | null
+  vram_total_mb: number | null
+  vram_used_mb: number | null
+  gpu_utilization_percent: number | null
   loaded_model: string | null
+  current_task_id: string | null
+  service_version: string | null
+  last_error_category: string | null
   last_heartbeat_at: string | null
   last_seen_at: string | null
 }
