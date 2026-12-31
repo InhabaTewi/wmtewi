@@ -144,11 +144,20 @@ switch ($Action) {
         Write-Host ("[2] CORE_HEALTH={0}" -f $(if ($healthy) { 'ok' } else { 'FAIL' }))
         if (-not $healthy) { throw "Core health check failed at $CoreHealthUrl" }
 
-        # [R9] 重复启动保护（owner_pid 存活则拒绝）
+        # [R9] 重复启动保护（owner_pid 存活则安全跳过，不产生重复实例）
         $snap = Get-PoolSnapshot
         if ($snap -and $snap.owner_pid) {
             $alive = Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue
-            if ($alive) { throw "GPU_POOL_BUSY: worker already running (pid $($snap.owner_pid))" }
+            if ($alive) {
+                Write-Host ("[3] WORKER_ALREADY_RUNNING pid={0}（服务已在运行，未重复创建实例）" -f $snap.owner_pid)
+                if ($OpenBrowser -and -not $NoBrowser) {
+                    Start-Process $WebEntry
+                    Write-Host "[6] WEB_OPEN=$WebEntry"
+                } else {
+                    Write-Host "[6] WEB_ENTRY=$WebEntry (静默模式：未自动打开浏览器)"
+                }
+                return
+            }
         }
 
         # [R3] 启动 worker
