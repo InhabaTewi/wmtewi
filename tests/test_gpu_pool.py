@@ -122,6 +122,20 @@ def test_rejects_reserved_and_duplicate_ports():
         register(pool, device, "b", 2, port=25112)
 
 
+def test_exited_ready_provider_is_recycled_and_reloaded_on_next_lease():
+    device = Device()
+    pool = MultiModelManager(device.inventory, reserve_mib=1)
+    register(pool, device, "a", 1)
+    assert pool.infer("a", "first") == "first"
+    # Simulate force_stop after a generation timeout: process gone, VRAM released.
+    provider = pool.slots["a"].runtime
+    del device.used[provider.pid]
+    provider.pid = None
+    assert pool.infer("a", "recovered") == "recovered"
+    assert pool.status("a")["models"][0]["state"] == "READY"
+    assert [e for e in device.events if e == (1, "start")] == [(1, "start"), (1, "start")]
+
+
 def test_idle_unload_seconds_defaults_to_none_and_is_reported():
     device = Device()
     pool = MultiModelManager(device.inventory)

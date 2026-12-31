@@ -233,8 +233,42 @@ def test_spawn_sets_graph_reuse_disable_and_slot_prompt_similarity(setup_manager
     manager.start()
     try:
         assert captured["env"]["LLAMA_GRAPH_REUSE_DISABLE"] == "1"
+        assert captured["env"]["GGML_CUDA_DISABLE_GRAPHS"] == "1"
         argv = captured["argv"]
         assert "--slot-prompt-similarity" in argv
         assert argv[argv.index("--slot-prompt-similarity") + 1] == "0"
+        assert "--cache-ram" in argv
+        assert argv[argv.index("--cache-ram") + 1] == "0"
     finally:
         manager.stop()
+
+
+def test_chat_timeout_force_stops_wedged_process_and_allows_clean_reload(setup_manager, monkeypatch):
+    manager, processes, _healthy = setup_manager
+    manager.start()
+    manager.verify_loaded()
+    wedged = processes[0]
+    killed = []
+
+    def hang_signal(_sig):
+        # Simulate a deadlocked CUDA decode thread that ignores graceful signal.
+        pass
+
+    def kill():
+        killed.append(wedged.pid)
+        wedged.returncode = -9
+
+    wedged.send_signal = hang_signal
+    wedged.kill = kill
+
+    def timeout_handler(_request):
+        raise httpx.ReadTimeout("decode stall")
+
+    monkeypatch.setattr(manager, "_client", lambda: httpx.Client(
+        base_url="http://127.0.0.1:29187", transport=httpx.MockTransport(timeout_handler)
+    ))
+    with pytest.raises(ModelServiceError, match="MODEL_GENERATION_TIMEOUT"):
+        manager.chat_detailed([{"role": "user", "content": "hi"}])
+    assert killed == [wedged.pid]
+    assert manager.pid is None
+    assert not manager._lock_held

@@ -122,3 +122,51 @@ async def test_serve_offline_heartbeat_does_not_mask_original_error():
     worker = PoolWorker("pool", Cloud(), FakePool())
     with pytest.raises(CloudAuthenticationError):
         await worker.serve(idle_seconds=1, max_jobs=1)
+
+
+class LoadedModelPool:
+    def status(self):
+        return {
+            "models": [
+                {"model_instance_id": "qwen-test", "loaded": True,
+                 "display_name": "Qwen3.5-9B", "model_id": "Qwen/Qwen3.5-9B",
+                 "state": "READY", "active_requests": 0},
+                {"model_instance_id": "tts-test", "loaded": True,
+                 "display_name": "Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+                 "model_id": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+                 "state": "READY", "active_requests": 0},
+                # Embedding instance is served by the GTE manager and is not a
+                # pool chat/speech capability, so it must not leak into loaded_model.
+                {"model_instance_id": "gte-test", "loaded": True,
+                 "display_name": "gte-Qwen2-1.5B-instruct",
+                 "model_id": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+                 "state": "READY", "active_requests": 0},
+            ],
+            "gpu": {"name": "RTX 5090", "used_mib": 100, "total_mib": 32607, "free_mib": 32507},
+        }
+
+
+class ModelIdOnlyPool:
+    def status(self):
+        return {
+            "models": [
+                {"model_instance_id": "qwen-test", "loaded": True,
+                 "display_name": None, "model_id": "Qwen/Qwen3.5-9B",
+                 "state": "READY", "active_requests": 0},
+            ],
+            "gpu": {"name": "RTX 5090", "used_mib": 0, "total_mib": 32607, "free_mib": 32607},
+        }
+
+
+def test_metadata_reports_real_model_name_not_instance_id():
+    meta = PoolWorker("pool", None, LoadedModelPool()).metadata()
+    assert meta.loaded_model == "Qwen3.5-9B,Qwen3-TTS-12Hz-1.7B-VoiceDesign"
+    assert "qwen-test" not in (meta.loaded_model or "")
+    assert "tts-test" not in (meta.loaded_model or "")
+    assert meta.capabilities == ["llm.inference", "tts"]
+
+
+def test_metadata_falls_back_to_model_id_without_display_name():
+    meta = PoolWorker("pool", None, ModelIdOnlyPool()).metadata()
+    assert meta.loaded_model == "Qwen/Qwen3.5-9B"
+    assert "qwen-test" not in (meta.loaded_model or "")

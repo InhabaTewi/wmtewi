@@ -1,0 +1,11 @@
+@echo off
+rem WMTEWI R13-06 one-click STOP (own worker + own llama-server + own tunnel; preserves foreign tunnel)
+chcp 65001 >nul
+set "NO_PAUSE=0"
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
+if /I "%~1"=="-NoPause" set "NO_PAUSE=1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "D:\AIGC\wmtewi-r13-06-integration\scripts\r13_06_worker_ctl.ps1" stop
+if "%NO_PAUSE%"=="0" (
+    echo.
+    pause
+)

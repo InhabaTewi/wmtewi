@@ -18,6 +18,8 @@ class ModelSpec(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     model_id: str = Field(min_length=1)
+    display_name: str | None = Field(default=None, max_length=256)
+    voice_name: str | None = Field(default=None, max_length=256)
     model_type: Literal["embedding", "llm", "tts", "vision"]
     model_instance_id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")
     provider: str
@@ -60,9 +62,9 @@ class _Slot:
 
 def core_status(snapshot: dict) -> dict:
     """Export local capacity, not launch details, inference payloads or routing decisions."""
-    fields = ("model_id", "model_type", "model_instance_id", "provider", "state", "available",
-              "loaded", "budget_mib", "active_requests", "last_used", "generation", "leases",
-              "disabled_reason", "error")
+    fields = ("model_id", "display_name", "voice_name", "model_type", "model_instance_id",
+              "provider", "state", "available", "loaded", "budget_mib", "active_requests",
+              "last_used", "generation", "leases", "disabled_reason", "error")
     return {
         "schema": "wmtewi.local-gpu.v1",
         "models": [{key: model[key] for key in fields} for model in snapshot["models"]],
@@ -278,8 +280,11 @@ class MultiModelManager:
                 try:
                     if slot.state == "READY" and slot.runtime.pid is None:
                         with self.condition:
-                            slot.state, slot.error = "FAILED", "MODEL_PROCESS_EXITED"
-                        raise RuntimeError("MODEL_PROCESS_EXITED")
+                            # Process exited or was force-stopped after a decode timeout:
+                            # recycle to SUSPENDED so _admit() cleanly reloads it instead of
+                            # leaving the slot permanently stuck in FAILED.
+                            slot.state = "SUSPENDED"
+                            slot.error = None
                     if slot.state == "READY" or self._admit(slot):
                         with self.condition:
                             self.waiting.remove(task)

@@ -1,0 +1,271 @@
+{
+  "model_id": "Alibaba-NLP/gte-Qwen2-1.5B-instruct",
+  "dimension": 1536,
+  "model_dir": "D:\\AIGC\\models\\R12-C-10-gte-Qwen2-1.5B-instruct-a9af15a6372d7d6b25e9fb07c2ccb9e1fe645644",
+  "load1_s": 20.11,
+  "run1": {
+    "elapsed_s": 0.0331,
+    "n_texts": 36,
+    "dim_ok": true,
+    "finite_ok": true,
+    "all_near_gt_far": true,
+    "sample_norms": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "groups": [
+      {
+        "query": "今天天气很好，阳光明媚",
+        "near": "外面风和日丽，是个大晴天",
+        "far": "我最近在研究股票投资策略",
+        "sim_near": 0.7961,
+        "sim_far": 0.2655,
+        "pass": true
+      },
+      {
+        "query": "我中午吃了一碗牛肉面",
+        "near": "午餐我吃的是牛肉拉面",
+        "far": "这台汽车需要更换机油了",
+        "sim_near": 0.9131,
+        "sim_far": 0.3467,
+        "pass": true
+      },
+      {
+        "query": "人工智能正在改变世界",
+        "near": "机器学习技术正在推动社会变革",
+        "far": "昨晚的足球比赛踢成了平局",
+        "sim_near": 0.6559,
+        "sim_far": 0.2477,
+        "pass": true
+      },
+      {
+        "query": "小猫躺在沙发上睡觉",
+        "near": "那只猫正趴在沙发上休息",
+        "far": "量子纠缠现象很难直观理解",
+        "sim_near": 0.8844,
+        "sim_far": 0.1256,
+        "pass": true
+      },
+      {
+        "query": "请帮我把窗户打开",
+        "near": "能否帮我把窗子开一下",
+        "far": "Python是一种解释型编程语言",
+        "sim_near": 0.9355,
+        "sim_far": 0.1776,
+        "pass": true
+      },
+      {
+        "query": "北京是中国的首都",
+        "near": "中华人民共和国的首都是北京",
+        "far": "这道菜需要大火爆炒三分钟",
+        "sim_near": 0.876,
+        "sim_far": 0.1713,
+        "pass": true
+      },
+      {
+        "query": "他非常喜欢打篮球",
+        "near": "篮球是他最喜欢的体育运动",
+        "far": "这首钢琴曲的旋律很优美",
+        "sim_near": 0.8858,
+        "sim_far": 0.3561,
+        "pass": true
+      },
+      {
+        "query": "我的手机快没电了",
+        "near": "手机电量已经耗尽了",
+        "far": "院子里的花需要每天浇水",
+        "sim_near": 0.7952,
+        "sim_far": 0.2786,
+        "pass": true
+      },
+      {
+        "query": "这家餐厅的菜很好吃",
+        "near": "这家饭馆的菜品味道真不错",
+        "far": "明天可能有冷空气南下",
+        "sim_near": 0.8489,
+        "sim_far": 0.2297,
+        "pass": true
+      },
+      {
+        "query": "天气预报说明天有雨",
+        "near": "气象台预报明天会降雨",
+        "far": "我在网上买了一件外套",
+        "sim_near": 0.9187,
+        "sim_far": 0.41,
+        "pass": true
+      },
+      {
+        "query": "苹果是一种常见水果",
+        "near": "苹果属于蔷薇科的水果",
+        "far": "高铁是一种快速的交通工具",
+        "sim_near": 0.7989,
+        "sim_far": 0.3116,
+        "pass": true
+      },
+      {
+        "query": "早上好，很高兴认识你",
+        "near": "你好，见到你非常高兴",
+        "far": "这份财务报表需要重新核对",
+        "sim_near": 0.7752,
+        "sim_far": 0.2192,
+        "pass": true
+      }
+    ]
+  },
+  "stability": [
+    {
+      "round": 1,
+      "elapsed_s": 0.0257,
+      "all_near_gt_far": true,
+      "dim_ok": true,
+      "finite_ok": true
+    },
+    {
+      "round": 2,
+      "elapsed_s": 0.026,
+      "all_near_gt_far": true,
+      "dim_ok": true,
+      "finite_ok": true
+    },
+    {
+      "round": 3,
+      "elapsed_s": 0.0242,
+      "all_near_gt_far": true,
+      "dim_ok": true,
+      "finite_ok": true
+    },
+    {
+      "round": 4,
+      "elapsed_s": 0.0248,
+      "all_near_gt_far": true,
+      "dim_ok": true,
+      "finite_ok": true
+    },
+    {
+      "round": 5,
+      "elapsed_s": 0.0214,
+      "all_near_gt_far": true,
+      "dim_ok": true,
+      "finite_ok": true
+    }
+  ],
+  "cuda_reserved_after_unload_bytes": 23068672,
+  "load2_s": 8.19,
+  "run2": {
+    "elapsed_s": 0.0394,
+    "n_texts": 36,
+    "dim_ok": true,
+    "finite_ok": true,
+    "all_near_gt_far": true,
+    "sample_norms": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "groups": [
+      {
+        "query": "今天天气很好，阳光明媚",
+        "near": "外面风和日丽，是个大晴天",
+        "far": "我最近在研究股票投资策略",
+        "sim_near": 0.7961,
+        "sim_far": 0.2655,
+        "pass": true
+      },
+      {
+        "query": "我中午吃了一碗牛肉面",
+        "near": "午餐我吃的是牛肉拉面",
+        "far": "这台汽车需要更换机油了",
+        "sim_near": 0.9131,
+        "sim_far": 0.3467,
+        "pass": true
+      },
+      {
+        "query": "人工智能正在改变世界",
+        "near": "机器学习技术正在推动社会变革",
+        "far": "昨晚的足球比赛踢成了平局",
+        "sim_near": 0.6559,
+        "sim_far": 0.2477,
+        "pass": true
+      },
+      {
+        "query": "小猫躺在沙发上睡觉",
+        "near": "那只猫正趴在沙发上休息",
+        "far": "量子纠缠现象很难直观理解",
+        "sim_near": 0.8844,
+        "sim_far": 0.1256,
+        "pass": true
+      },
+      {
+        "query": "请帮我把窗户打开",
+        "near": "能否帮我把窗子开一下",
+        "far": "Python是一种解释型编程语言",
+        "sim_near": 0.9355,
+        "sim_far": 0.1776,
+        "pass": true
+      },
+      {
+        "query": "北京是中国的首都",
+        "near": "中华人民共和国的首都是北京",
+        "far": "这道菜需要大火爆炒三分钟",
+        "sim_near": 0.876,
+        "sim_far": 0.1713,
+        "pass": true
+      },
+      {
+        "query": "他非常喜欢打篮球",
+        "near": "篮球是他最喜欢的体育运动",
+        "far": "这首钢琴曲的旋律很优美",
+        "sim_near": 0.8858,
+        "sim_far": 0.3561,
+        "pass": true
+      },
+      {
+        "query": "我的手机快没电了",
+        "near": "手机电量已经耗尽了",
+        "far": "院子里的花需要每天浇水",
+        "sim_near": 0.7952,
+        "sim_far": 0.2786,
+        "pass": true
+      },
+      {
+        "query": "这家餐厅的菜很好吃",
+        "near": "这家饭馆的菜品味道真不错",
+        "far": "明天可能有冷空气南下",
+        "sim_near": 0.8489,
+        "sim_far": 0.2297,
+        "pass": true
+      },
+      {
+        "query": "天气预报说明天有雨",
+        "near": "气象台预报明天会降雨",
+        "far": "我在网上买了一件外套",
+        "sim_near": 0.9187,
+        "sim_far": 0.41,
+        "pass": true
+      },
+      {
+        "query": "苹果是一种常见水果",
+        "near": "苹果属于蔷薇科的水果",
+        "far": "高铁是一种快速的交通工具",
+        "sim_near": 0.7989,
+        "sim_far": 0.3116,
+        "pass": true
+      },
+      {
+        "query": "早上好，很高兴认识你",
+        "near": "你好，见到你非常高兴",
+        "far": "这份财务报表需要重新核对",
+        "sim_near": 0.7752,
+        "sim_far": 0.2192,
+        "pass": true
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "n_groups": 12
+}

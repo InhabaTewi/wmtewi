@@ -84,8 +84,16 @@ function SpeechPlayer({ audio }: { audio: Blob[] }) {
     }
   }
 
+  const stopPlayback = () => {
+    const element = player.current
+    if (!element) return
+    element.pause()
+    element.currentTime = 0
+  }
+
   return <>
     <audio ref={player} controls aria-label="播放语音" onEnded={advance} onPlaying={() => setHint('')} />
+    <button type="button" onClick={stopPlayback}>停止语音</button>
     {urls.length > 1 && <span role="status">语音进度：第 {index + 1} / {urls.length} 段</span>}
     {hint && <span>{hint}</span>}
   </>

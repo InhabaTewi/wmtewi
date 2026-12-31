@@ -140,7 +140,14 @@ class ModelServiceManager:
                         f"MODEL_PORT_UNAVAILABLE: port {self.config.port} already in use{hint}"
                     ) from exc
             flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
-            env = {**os.environ, "LLAMA_GRAPH_REUSE_DISABLE": "1"}
+            # Blackwell (RTX 5090, sm_120/121) intermittently deadlocks during
+            # decode when CUDA graphs are enabled: generation stalls after a few
+            # tokens and never completes (observed as a hard hang, not slow output).
+            env = {
+                **os.environ,
+                "LLAMA_GRAPH_REUSE_DISABLE": "1",
+                "GGML_CUDA_DISABLE_GRAPHS": "1",
+            }
             if self.config.router_child:
                 env["LLAMA_SERVER_ROUTER_PORT"] = "0"
                 env["LLAMA_SERVER_CHILD_MODE"] = "normal"
@@ -152,6 +159,7 @@ class ModelServiceManager:
                     "--alias", self.config.alias,
                     "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
                     "--slot-prompt-similarity", "0",
+                    "--cache-ram", "0",
                     "--verbose",
                 ],
                 stdin=subprocess.PIPE if self.config.router_child else None,
@@ -225,6 +233,14 @@ class ModelServiceManager:
                 completion_tokens=usage.get("completion_tokens"),
                 total_tokens=usage.get("total_tokens"),
             )
+        except httpx.TimeoutException as exc:
+            if self._active_client is client and client.is_closed:
+                raise ModelServiceError("MODEL_GENERATION_CANCELLED") from exc
+            # A read timeout on llama-server (especially a Blackwell CUDA decode stall)
+            # can leave slot 0 permanently wedged with is_processing=true. Force-stop
+            # the wedged process so the pool can cleanly reload on the next request.
+            self.force_stop()
+            raise ModelServiceError("MODEL_GENERATION_TIMEOUT") from exc
         except httpx.HTTPError:
             if self._active_client is client and client.is_closed:
                 raise ModelServiceError("MODEL_GENERATION_CANCELLED")
@@ -356,6 +372,25 @@ class ModelServiceManager:
         process = self._process
         if process is not None and process.poll() is None:
             self._stop_process(process, timeout)
+        self._verified_pid = None
+        self._process = None
+        if self._log is not None:
+            self._log.close()
+            self._log = None
+        self._release_lock()
+
+    def force_stop(self, timeout: float = 5) -> None:
+        """Terminate an owned wedged model process when graceful drain/exit cannot respond."""
+        process = self._process
+        if process is not None and process.poll() is None:
+            try:
+                self._stop_process(process, min(timeout, 3.0))
+            except ModelServiceError:
+                try:
+                    process.kill()
+                    process.wait(timeout=max(timeout, 5.0))
+                except (OSError, subprocess.SubprocessError):
+                    pass
         self._verified_pid = None
         self._process = None
         if self._log is not None:

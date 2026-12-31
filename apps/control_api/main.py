@@ -798,7 +798,19 @@ def list_user_session_messages(
     session: Session = Depends(get_session),
 ) -> list[UserMessageRead]:
     _owned_session(session_id, current_user, session)
-    messages = session.scalars(select(Message).where(Message.session_id == session_id).order_by(Message.created_at)).all()
+    # User and assistant messages of the same turn share a single transaction
+    # timestamp (server_default=func.now()), so ordering by created_at alone is
+    # non-deterministic. Tie-break on role (user before assistant) then on id to
+    # keep every turn's messages in a stable, correct order.
+    messages = session.scalars(
+        select(Message)
+        .where(Message.session_id == session_id)
+        .order_by(
+            Message.created_at,
+            case((Message.role == "user", 0), else_=1),
+            Message.id,
+        )
+    ).all()
     return [UserMessageRead.model_validate(message) for message in messages]
 
 

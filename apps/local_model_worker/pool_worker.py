@@ -82,7 +82,11 @@ class PoolWorker:
             if name not in CAPABILITIES:
                 continue
             if model["loaded"]:
-                loaded.append(name)
+                # Report the real model identity, not the internal instance key.
+                # ``display_name`` / ``model_id`` are the public model names; the
+                # internal ``model_instance_id`` ("qwen-test"/"tts-test") stays the
+                # routing key and is never surfaced to end users as the model name.
+                loaded.append(model.get("display_name") or model.get("model_id") or name)
             state = {"LOADING": "loading", "DRAINING": "draining", "RELEASING": "draining",
                      "READY": "running", "FAILED": "faulted"}.get(model["state"], "available")
             statuses[CAPABILITIES[name]] = "inferencing" if model["active_requests"] else state
