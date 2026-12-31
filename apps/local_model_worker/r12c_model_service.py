@@ -96,18 +96,54 @@ class ModelServiceManager:
             self._release_lock()
             raise
 
+    def _port_holder_hint(self) -> str:
+        try:
+            output = subprocess.run(
+                ["netstat", "-ano"],
+                capture_output=True, text=True, timeout=10, check=False,
+            ).stdout
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return ""
+        pids: list[str] = []
+        for line in output.splitlines():
+            if f":{self.config.port}" in line:
+                parts = line.split()
+                if parts and parts[-1].isdigit():
+                    pids.append(parts[-1])
+        if not pids:
+            return ""
+        return f" (held by PID {', '.join(dict.fromkeys(pids))})"
+
     def _spawn(self) -> None:
-        with socket.socket() as sock:
-            try:
-                sock.bind(("127.0.0.1", self.config.port))
-            except OSError as exc:
-                raise ModelServiceError("MODEL_PORT_UNAVAILABLE") from exc
         name = f"model-service-{time.time_ns()}.log"
         log_path = self.config.identity_directory / name
         self._log = log_path.open("x", encoding="utf-8")
         try:
             _require_private_file(log_path)
+            with socket.socket() as sock:
+                try:
+                    sock.bind(("127.0.0.1", self.config.port))
+                except OSError as exc:
+                    hint = self._port_holder_hint()
+                    self._log.write(
+                        f"MODEL_PORT_UNAVAILABLE: 127.0.0.1:{self.config.port} already in use{hint}\n"
+                    )
+                    self._log.write(f"bind error: {exc!r}\n")
+                    self._log.write(
+                        "hint: another process is listening on the configured model port; "
+                        "choose a free port in configs/gpu-pool-5090.json or stop the conflicting process\n"
+                    )
+                    self._log.flush()
+                    self._log.close()
+                    self._log = None
+                    raise ModelServiceError(
+                        f"MODEL_PORT_UNAVAILABLE: port {self.config.port} already in use{hint}"
+                    ) from exc
             flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
+            env = {**os.environ, "LLAMA_GRAPH_REUSE_DISABLE": "1"}
+            if self.config.router_child:
+                env["LLAMA_SERVER_ROUTER_PORT"] = "0"
+                env["LLAMA_SERVER_CHILD_MODE"] = "normal"
             self._process = subprocess.Popen(
                 [
                     str(self.config.executable), "--model", str(self.config.model),
@@ -115,17 +151,18 @@ class ModelServiceManager:
                     "--n-gpu-layers", "99", "--ctx-size", str(self.config.ctx_size),
                     "--alias", self.config.alias,
                     "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
+                    "--slot-prompt-similarity", "0",
                     "--verbose",
                 ],
                 stdin=subprocess.PIPE if self.config.router_child else None,
-                env=({**os.environ, "LLAMA_SERVER_ROUTER_PORT": "0", "LLAMA_SERVER_CHILD_MODE": "normal"}
-                     if self.config.router_child else None),
+                env=env,
                 cwd=self.config.executable.parent, stdout=self._log, stderr=subprocess.STDOUT,
                 creationflags=flags,
             )
         except (OSError, ValueError):
-            self._log.close()
-            self._log = None
+            if self._log is not None:
+                self._log.close()
+                self._log = None
             raise
         self._verified_pid = None
 

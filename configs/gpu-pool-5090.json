@@ -23,7 +23,7 @@
       "max_tokens": 2048,
       "ctx_size": 4096
     },
-    "port": 25112,
+    "port": 25122,
     "budget_mib": 20480,
     "priority": 50,
     "idle_unload_seconds": 3600

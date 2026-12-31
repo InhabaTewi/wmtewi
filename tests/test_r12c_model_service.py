@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import socket
 import subprocess
 
 import httpx
@@ -195,5 +196,45 @@ def test_chat_max_tokens_is_configurable_and_metadata_captured(setup_manager, mo
         assert captured[-1]["max_tokens"] == 512
         manager.chat_detailed([{"role": "user", "content": "hi"}], max_tokens=4096)
         assert captured[-1]["max_tokens"] == 4096
+    finally:
+        manager.stop()
+
+
+def test_spawn_port_conflict_writes_diagnostic_log_and_clear_error(setup_manager, monkeypatch):
+    manager, _processes, _healthy = setup_manager
+    monkeypatch.setattr(manager, "_port_holder_hint", lambda: " (held by PID 12000)")
+    with socket.socket() as blocker:
+        blocker.bind(("127.0.0.1", 0))
+        blocker.listen(1)
+        port = blocker.getsockname()[1]
+        manager.config.port = port
+        with pytest.raises(ModelServiceError, match="MODEL_PORT_UNAVAILABLE") as err:
+            manager._spawn()
+    assert str(port) in str(err.value)
+    assert "held by PID 12000" in str(err.value)
+    logs = list(manager.config.identity_directory.glob("model-service-*.log"))
+    assert len(logs) == 1, "port conflict must still leave a diagnostic log file"
+    content = logs[0].read_text(encoding="utf-8")
+    assert f"127.0.0.1:{port}" in content
+    assert "held by PID 12000" in content
+
+
+def test_spawn_sets_graph_reuse_disable_and_slot_prompt_similarity(setup_manager, monkeypatch):
+    manager, _processes, _healthy = setup_manager
+    captured = {}
+    original_popen = module.subprocess.Popen
+
+    def capturing_popen(*args, **kwargs):
+        captured["argv"] = args[0]
+        captured["env"] = kwargs["env"]
+        return original_popen(*args, **kwargs)
+
+    monkeypatch.setattr(module.subprocess, "Popen", capturing_popen)
+    manager.start()
+    try:
+        assert captured["env"]["LLAMA_GRAPH_REUSE_DISABLE"] == "1"
+        argv = captured["argv"]
+        assert "--slot-prompt-similarity" in argv
+        assert argv[argv.index("--slot-prompt-similarity") + 1] == "0"
     finally:
         manager.stop()
