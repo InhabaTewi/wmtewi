@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
 import type {
-  ApiClient, PersonalCollection, PersonalDocument, PersonalHit, PersonalMemory, PersonalMemoryPolicy, PersonalWork,
+  ApiClient, PersonalCollection, PersonalDocument, PersonalHit, PersonalMemory, PersonalMemoryPolicy,
+  PersonalMemoryType, PersonalWork,
 } from './api'
 
 const policies: Record<PersonalMemoryPolicy, string> = {
   off: '暂停自动提取', review: '候选需确认', high_confidence: '允许自动保存高置信度事实', explicit: '仅处理明确记忆指令',
+}
+const memoryTypes: Record<PersonalMemoryType, string> = {
+  stable_fact: '稳定事实', preference: '偏好', relationship: '称呼与关系',
+  state_change: '状态变化', event: '事件', task: '任务',
 }
 const workStates: Record<string, string> = {
   pending: '待处理', running: '处理中', completed: '已完成', retry: '等待重试', failed: '永久失败', cancelled: '已取消',
@@ -22,6 +27,8 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
   const [policy, setPolicy] = useState<PersonalMemoryPolicy>('review')
   const [search, setSearch] = useState('')
   const [history, setHistory] = useState(false)
+  const [newMemory, setNewMemory] = useState('')
+  const [newMemoryType, setNewMemoryType] = useState<PersonalMemoryType>('stable_fact')
   const [collection, setCollection] = useState('')
   const [name, setName] = useState('')
   const [question, setQuestion] = useState('')
@@ -82,6 +89,26 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
       }}>
         {Object.entries(policies).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select></label>
+      <form onSubmit={(event) => {
+        event.preventDefault()
+        void run(async () => {
+          await api.createPersonalMemory(newMemoryType, newMemory.trim())
+          setNewMemory('')
+          await refreshMemories()
+        })
+      }}>
+        <label>手动添加记忆
+          <textarea required maxLength={512} value={newMemory} onChange={(event) => setNewMemory(event.target.value)} />
+        </label>
+        <label>记忆类型
+          <select aria-label="记忆类型" value={newMemoryType} onChange={(event) => {
+            setNewMemoryType(event.currentTarget.value as PersonalMemoryType)
+          }}>
+            {Object.entries(memoryTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+        <button type="submit">添加记忆</button>
+      </form>
       <form onSubmit={(event) => { event.preventDefault(); void run(refreshMemories) }}>
         <label>关键词 <input value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} /></label>
         <label><input type="checkbox" checked={history} onChange={(event) => setHistory(event.target.checked)} /> 包含历史版本</label>

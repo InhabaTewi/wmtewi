@@ -20,6 +20,20 @@ describe('ApiClient', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe('Bearer user-token')
   })
 
+  it('creates a personal memory through the authenticated personal-memory API', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 'memory-1' }, { status: 201 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const client = new ApiClient(() => 'user-token', vi.fn())
+
+    await client.createPersonalMemory('stable_fact', 'My cat is named CalciteMoth')
+
+    const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(path).toBe('/user/memory')
+    expect(init.method).toBe('POST')
+    expect(init.body).toBe(JSON.stringify({ type: 'stable_fact', content: 'My cat is named CalciteMoth' }))
+    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer user-token')
+  })
+
   it('uses the user runtime and authenticated, bodyless speech endpoint under the configured base', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ enabled: false }))

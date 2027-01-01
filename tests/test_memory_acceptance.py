@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from apps.control_api.personal_memory import ManualMemory, create_memory
 from packages.memory.service import MemoryService, MemoryWriteError
 from packages.persistence.models import Base, Message, SessionRecord, User
 from packages.schemas.memory import MemoryCandidateCreate, MemorySearchRequest
@@ -125,6 +126,50 @@ def test_conflict_requires_owner_confirmation_or_can_be_discarded(session):
     assert [memory.id for memory in service.by_context(
         persona_id="inaba", subject_id=str(owner.id), session_id=source.id, allow_personal=True,
     )] == [confirmed.id]
+
+
+def test_manually_created_personal_memory_is_confirmed_and_respects_conflicts_and_forget(session):
+    owner = User(display_name="Manual memory owner")
+    session.add(owner)
+    session.flush()
+    service = MemoryService(session)
+
+    original = service.create_personal(
+        owner.id, fact_type="stable_fact", content="My cat is named CalciteMoth",
+    )
+    assert original.scope == "personal" and original.confirmed
+    assert original.source_runtime_mode == "human"
+    with pytest.raises(MemoryWriteError, match="matching fact"):
+        service.create_personal(owner.id, fact_type="stable_fact", content=original.content)
+    with pytest.raises(MemoryWriteError, match="credentials"):
+        service.create_personal(owner.id, fact_type="stable_fact", content="My api_key is abc123")
+
+    replacement = service.create_personal(
+        owner.id, fact_type="stable_fact", content="My cat is named AmberBirch",
+    )
+    assert not replacement.confirmed and replacement.supersedes_id == original.id
+    confirmed = service.confirm_personal(owner.id, replacement.id)
+    assert confirmed.confirmed and confirmed.version == 2
+    assert [memory.id for memory in service.personal_memories(owner.id)] == [replacement.id]
+
+
+@pytest.mark.asyncio
+async def test_personal_memory_endpoint_creates_manual_memory_without_gte(session, monkeypatch):
+    owner = User(display_name="Manual endpoint owner")
+    session.add(owner)
+    session.flush()
+    monkeypatch.setattr("packages.persistence.config.settings.personal_gte_enabled", False)
+    monkeypatch.setattr("packages.persistence.config.settings.personal_background_work_enabled", False)
+
+    memory = await create_memory(
+        ManualMemory(type="preference", content="I prefer copper puzzles"),
+        owner,
+        session,
+        None,
+    )
+
+    assert memory.scope == "personal" and memory.confirmed
+    assert memory.source_runtime_mode == "human"
 
 
 def test_group_candidates_follow_persisted_group_not_sender(session):

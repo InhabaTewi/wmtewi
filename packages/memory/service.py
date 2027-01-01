@@ -26,6 +26,7 @@ from packages.schemas.memory import (
     MemoryPolicy,
     MemorySearchRequest,
     MemorySupersedeRequest,
+    MemoryType,
 )
 
 logger = logging.getLogger(__name__)
@@ -205,6 +206,29 @@ class MemoryService:
         self.session.merge(PersonalMemoryPreference(user_id=user_id, policy=policy))
         if policy == "off" and settings.personal_background_work_enabled:
             cancel_memory_work(self.session, user_id)
+
+    def create_personal(self, owner: UUID, *, content: str, fact_type: MemoryType) -> MemoryAtom:
+        content = content.strip()
+        if not may_store(content):
+            raise MemoryWriteError("Memory is empty, too large, or may contain credentials")
+        self.lock_owner(owner)
+        key = self._fact_key(owner, None, content)
+        if self._has_fact(key):
+            raise MemoryWriteError("A matching fact already exists or was forgotten")
+        conflict = self._conflicting_fact(owner, None, fact_type, content)
+        record = self.repository.add(MemoryAtomRecord(
+            type=fact_type,
+            subject_id=str(owner),
+            content=content,
+            scope="personal",
+            importance=0.7,
+            confidence=1.0,
+            confirmed=conflict is None,
+            source_runtime_mode="human",
+            active_fact_key=key,
+            supersedes_id=conflict.id if conflict is not None else None,
+        ))
+        return self._to_dto(record)
 
     def extract_personal(
         self,

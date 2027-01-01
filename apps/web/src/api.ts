@@ -44,6 +44,7 @@ export type ChatSession = {
 }
 
 export type PersonalMemoryPolicy = 'off' | 'review' | 'high_confidence' | 'explicit'
+export type PersonalMemoryType = 'stable_fact' | 'preference' | 'relationship' | 'state_change' | 'event' | 'task'
 export type PersonalMemory = {
   id: string; type: string; content: string; confirmed: boolean; valid_to: string | null;
   version: number; session_id: string | null; source_message_id: string | null; supersedes_id: string | null;
@@ -515,6 +516,9 @@ export class ApiClient {
 
   personalMemories(query: string, history: boolean): Promise<PersonalMemory[]> {
     return this.request(`/user/memory?${new URLSearchParams({ query, history: String(history) })}`)
+  }
+  createPersonalMemory(type: PersonalMemoryType, content: string): Promise<PersonalMemory> {
+    return this.request('/user/memory', { method: 'POST', body: { type, content } })
   }
   memoryPolicy(): Promise<{ policy: PersonalMemoryPolicy }> { return this.request('/user/memory/policy') }
   saveMemoryPolicy(policy: PersonalMemoryPolicy): Promise<{ policy: PersonalMemoryPolicy }> {
