@@ -21,6 +21,11 @@ class Settings(BaseSettings):
 
     web_pool_worker_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     web_allow_external_analysis: bool = False
+    web_managed_models_enabled: bool = False
+    external_model_endpoints: list[str] = Field(default_factory=list)
+    external_model_internal_endpoints: list[str] = Field(default_factory=list)
+    external_model_user_daily_calls: int = Field(default=25, ge=1, le=10000)
+    web_tts_voice_name: str | None = Field(default=None, min_length=1, max_length=100)
     web_local_context_tokens: int = Field(default=4096, ge=2048, le=32768)
     personal_gte_enabled: bool = False
     personal_background_work_enabled: bool = False

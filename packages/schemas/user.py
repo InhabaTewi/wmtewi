@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from packages.schemas.chat import KnowledgeSource
+from packages.schemas.model_routing import RoutingMode, RoutingOptions, ScopeSet, TargetRevision
 
 
 class DevLoginRequest(BaseModel):
@@ -63,6 +64,11 @@ class UserManagementPasswordReset(BaseModel):
     confirm: bool
 
 
+class ChangeOwnPassword(BaseModel):
+    current_password: SecretStr = Field(min_length=8, max_length=1024)
+    new_password: SecretStr = Field(min_length=12, max_length=1024)
+
+
 class UserManagementRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -106,9 +112,10 @@ class UserMessageRead(BaseModel):
     trace_id: UUID | None
     created_at: datetime
     knowledge_sources: list[KnowledgeSource] = Field(default_factory=list)
+    inference: dict[str, str | int | bool | None] | None = None
 
 
-ChatMode = Literal["LOCAL_ONLY", "EXTERNAL_ONLY", "HYBRID_AGENT"]
+ChatMode = RoutingMode
 
 
 class UserChatMessageCreate(BaseModel):
@@ -118,6 +125,10 @@ class UserChatMessageCreate(BaseModel):
     require_knowledge_sources: bool = Field(default=False, strict=True)
     metadata: dict[str, object] = Field(default_factory=dict)
     generation_id: UUID | None = None
+    routing: RoutingOptions | None = None
+    consent_once: ScopeSet | None = None
+    consent_revision: TargetRevision | None = None
+    knowledge_document_id: UUID | None = None
 
     @field_validator("content")
     @classmethod

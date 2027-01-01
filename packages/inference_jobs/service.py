@@ -298,7 +298,7 @@ class InferenceJobService:
             self.session.commit()
         return cancelled
 
-    def cancel_by_generation(self, session_id: str, generation_id: UUID) -> bool:
+    def cancel_by_generation(self, session_id: str, generation_id: UUID, *, mark_pending: bool = False) -> bool:
         """Cancel only the in-flight job(s) for a single generation.
 
         ``generation_id`` is the per-generation ``trace_id`` assigned to the job.
@@ -308,7 +308,8 @@ class InferenceJobService:
         When no job for the generation exists yet — the send request is still
         assembling context — a short-lived :class:`GenerationCancellation` marker
         is recorded instead, and :meth:`create` cancels the job as soon as it is
-        created. Cancelling an already-terminal generation is a no-op.
+        created. Managed chat also records a marker before the turn is persisted,
+        even when its model job has already reached a terminal state.
         """
         if not session_id or generation_id is None:
             return False
@@ -325,7 +326,7 @@ class InferenceJobService:
             if job.status in {InferenceJobStatus.QUEUED.value, InferenceJobStatus.CLAIMED.value}:
                 self.cancel(job.id)
                 cancelled = True
-        if not matching:
+        if not matching or mark_pending:
             timestamp = datetime.now(UTC)
             existing = self.session.get(GenerationCancellation, generation_id)
             if existing is None:

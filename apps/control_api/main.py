@@ -153,6 +153,7 @@ from packages.schemas.persona import PersonaVersionRead
 from packages.schemas.qq import OneBotEvent
 from packages.schemas.user import (
     AuthTokenRead,
+    ChangeOwnPassword,
     DevLoginRequest,
     PasswordLoginRequest,
     UserChatMessageCreate,
@@ -206,6 +207,9 @@ from apps.control_api.r12c13_identity import router as r12c13_identity_router
 from apps.control_api.r12c13_requests import router as r12c13_requests_router
 from apps.control_api.r12c16_knowledge import router as r12c16_knowledge_router
 from apps.control_api.personal_memory import router as personal_memory_router
+from apps.control_api.model_routing import router as model_routing_router
+from packages.providers.managed_chat import ManagedChatRouter
+from packages.providers.model_ledger import ModelRoutingError, lock_chat_session, lock_writes
 from apps.control_api.personal_knowledge import router as personal_knowledge_router, source_router
 from apps.control_api.personal_work import lifespan as personal_work_lifespan, router as personal_work_router
 from apps.control_api.reviews import (
@@ -235,6 +239,7 @@ async def gte_gate_unavailable(_: Request, __: GTEGateUnavailable) -> JSONRespon
 
 
 app.include_router(web_models.router)
+app.include_router(model_routing_router)
 app.include_router(isolated_control_router)
 app.include_router(r12c13_identity_router)
 app.include_router(r12c13_requests_router)
@@ -530,6 +535,43 @@ def get_me(current_user: User = Depends(dependencies.require_current_user)) -> U
     return _user_read(current_user)
 
 
+@app.post("/me/password", status_code=204)
+def change_own_password(
+    body: ChangeOwnPassword, user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> Response:
+    lock_writes(session)
+    credential = session.scalar(select(UserPasswordCredential).where(
+        UserPasswordCredential.user_id == user.id,
+    ).with_for_update())
+    now = datetime.now(UTC)
+    if credential is None or credential.disabled or credential.password_algorithm != PASSWORD_ALGORITHM:
+        raise HTTPException(409, "账号未启用密码登录")
+    if credential.locked_until is not None:
+        if credential.locked_until.replace(tzinfo=UTC) > now:
+            raise HTTPException(429, "尝试次数过多，请稍后重试")
+        credential.locked_until = None
+        credential.failed_attempt_count = 0
+    if not verify_password(body.current_password.get_secret_value(), credential.password_hash):
+        credential.failed_attempt_count += 1
+        if credential.failed_attempt_count >= PASSWORD_LOCK_THRESHOLD:
+            credential.locked_until = now + PASSWORD_LOCK_DURATION
+        session.commit()
+        raise HTTPException(422, "当前密码不正确")
+    new_password = body.new_password.get_secret_value()
+    _require_password_strength(new_password)
+    if new_password == body.current_password.get_secret_value():
+        raise HTTPException(422, "新密码必须不同于当前密码")
+    credential.password_hash = hash_password(new_password)
+    credential.password_updated_at = now
+    credential.must_change_password = False
+    credential.failed_attempt_count = 0
+    _revoke_user_sessions(session, user.id)
+    _audit_user_management(session, user, user, "password_changed", {"sessions_revoked": True})
+    session.commit()
+    return Response(status_code=204)
+
+
 def _user_management_read(session: Session, user: User) -> UserManagementRead:
     last_login_at = session.scalar(select(func.max(AuthSession.last_used_at)).where(AuthSession.user_id == user.id))
     return UserManagementRead(
@@ -815,14 +857,15 @@ def list_user_session_messages(
         .order_by(*message_order_asc())
     ).all()
     trace_ids = {message.trace_id for message in messages if message.role == "assistant" and message.trace_id}
-    sources = {
-        trace.id: trace.payload.get("knowledge_sources", [])
+    traces = {
+        trace.id: trace.payload
         for trace in session.scalars(select(InteractionTrace).where(InteractionTrace.id.in_(trace_ids)))
     } if trace_ids else {}
     return [
         UserMessageRead.model_validate(
             {**UserMessageRead.model_validate(message).model_dump(),
-             "knowledge_sources": sources.get(message.trace_id, []) if message.role == "assistant" else []},
+             "knowledge_sources": traces.get(message.trace_id, {}).get("knowledge_sources", []) if message.role == "assistant" else [],
+             "inference": _message_inference(traces.get(message.trace_id, {})) if message.role == "assistant" else None},
         )
         for message in messages
     ]
@@ -836,7 +879,17 @@ def cancel_user_session_generation(
     session: Session = Depends(get_session),
 ) -> CancelGenerationResult:
     _owned_session(session_id, current_user, session)
-    cancelled = InferenceJobService(session).cancel_by_generation(session_id, request.generation_id)
+    managed = dependencies.settings.web_managed_models_enabled
+    if managed:
+        try:
+            lock_chat_session(session, session_id, current_user.id)
+        except ModelRoutingError as exc:
+            raise HTTPException(exc.http_status or 503, str(exc)) from exc
+        if session.scalar(select(Message.id).where(
+            Message.session_id == session_id, Message.trace_id == request.generation_id, Message.role == "assistant",
+        )) is not None:
+            return CancelGenerationResult(session_id=session_id, generation_id=request.generation_id, cancelled=False)
+    cancelled = InferenceJobService(session).cancel_by_generation(session_id, request.generation_id, mark_pending=managed)
     return CancelGenerationResult(
         session_id=session_id,
         generation_id=request.generation_id,
@@ -2782,9 +2835,21 @@ async def send_user_session_message(
         existing = _completed_user_message(session, session_id, request.generation_id, request.content)
         if existing is not None:
             return existing
-    router = web_models.chat_router(request, router)
-    knowledge_reader = knowledge_service.for_user_chat(current_user.id)
+    knowledge_reader = knowledge_service.for_user_chat(current_user.id, request.knowledge_document_id)
+    selected = None
+    if request.knowledge_document_id is not None:
+        selected = next(iter(knowledge_reader.repository.list_active()), None)
+        if selected is None:
+            raise HTTPException(404, "文档不存在或版本已变更")
     try:
+        if dependencies.settings.web_managed_models_enabled:
+            router = web_models.managed_chat_router(
+                request, router, current_user, session_id, selected.content if selected is not None else None,
+            )
+        else:
+            if request.routing is not None or request.consent_once is not None or request.consent_revision is not None:
+                raise HTTPException(409, "未启用多供应商模型")
+            router = web_models.chat_router(request, router)
         result = await ChatService(session, router, knowledge_reader).chat(
             ChatRequest(
                 channel="web",
@@ -2793,7 +2858,7 @@ async def send_user_session_message(
                 text=request.content,
                 metadata=request.metadata,
                 generation_id=request.generation_id,
-                require_knowledge_sources=request.require_knowledge_sources,
+                require_knowledge_sources=request.require_knowledge_sources or request.knowledge_document_id is not None,
             ),
             memory_owner=current_user.id,
             allow_knowledge_embedding=dependencies.personal_gte_available(knowledge_service),
@@ -2802,7 +2867,20 @@ async def send_user_session_message(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except (GTEMaintenanceError, GTEGateUnavailable):
         raise
+    except ModelRoutingError as exc:
+        raise HTTPException(exc.http_status or 503, detail=str(exc)) from exc
     except ProviderError as exc:
+        if isinstance(router, ManagedChatRouter) and router.options.mode == "EXTERNAL_ONLY":
+            # An upstream authentication failure is not an expired WMTEWI session.
+            status, detail = {
+                401: (502, "外部模型密钥无效"),
+                402: (402, "外部模型余额不足"),
+                403: (502, "外部模型拒绝访问"),
+                408: (504, "外部模型请求超时"),
+                429: (429, "外部模型限流，请稍后再试"),
+                504: (504, "外部模型请求超时"),
+            }.get(exc.http_status, (502, str(exc)))
+            raise HTTPException(status, detail=detail) from exc
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except IntegrityError:
         session.rollback()
@@ -2820,6 +2898,20 @@ async def send_user_session_message(
     if existing is None:
         raise HTTPException(status_code=500, detail="Chat persistence failed")
     return existing
+
+
+def _message_inference(payload: dict) -> dict[str, str | int | bool | None] | None:
+    timing = payload.get("timing", {})
+    allowed = ("model_mode", "external_model", "external_analysis", "external_degraded", "routing_category",
+               "routing_reason", "external_numeric_disagreement", "memory_injected_count",
+               "knowledge_injected_count", "knowledge_unavailable")
+    values = {key: timing[key] for key in allowed if key in timing and
+              (timing[key] is None or isinstance(timing[key], (str, int, bool)))}
+    if isinstance(payload.get("provider"), str):
+        values["provider"] = payload["provider"]
+    if isinstance(payload.get("model_id"), str):
+        values["final_model"] = payload["model_id"]
+    return values or None
 
 
 def _completed_user_message(
@@ -2845,7 +2937,8 @@ def _completed_user_message(
         user_message=UserMessageRead.model_validate(user_message),
         assistant_message=UserMessageRead.model_validate(
             {**UserMessageRead.model_validate(assistant_message).model_dump(),
-             "knowledge_sources": trace.payload.get("knowledge_sources", [])},
+             "knowledge_sources": trace.payload.get("knowledge_sources", []),
+             "inference": _message_inference(trace.payload)},
         ),
         trace_id=trace_id,
         provider=provider,

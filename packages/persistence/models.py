@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.sql import func, text
 from pgvector.sqlalchemy import Vector
@@ -34,6 +34,73 @@ class TimestampedModel:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class ManagedProvider(Base):
+    __tablename__ = "managed_providers"
+
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    config: Mapped[dict[str, Any]] = mapped_column(JSON)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(String(64))
+
+
+class ManagedModel(Base):
+    __tablename__ = "managed_models"
+
+    id: Mapped[str] = mapped_column(String(63), primary_key=True)
+    provider_id: Mapped[str] = mapped_column(ForeignKey("managed_providers.id"), index=True)
+    config: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class ModelRoutingPreference(Base):
+    __tablename__ = "model_routing_preferences"
+
+    session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id", ondelete="CASCADE"), primary_key=True)
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    options: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class ExternalDataGrant(Base):
+    __tablename__ = "external_data_grants"
+
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    context_key: Mapped[str] = mapped_column(String(256), primary_key=True)
+    model_id: Mapped[str] = mapped_column(ForeignKey("managed_models.id"), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16), primary_key=True)
+    scopes: Mapped[list[str]] = mapped_column(JSON)
+    target_digest: Mapped[str] = mapped_column(String(64))
+
+
+class ExternalModelCall(Base):
+    __tablename__ = "external_model_calls"
+    __table_args__ = (
+        Index("ix_external_model_calls_user_time", "owner_id", "started_at"),
+        Index("ix_external_model_calls_model_time", "model_id", "started_at"),
+        Index("ix_external_model_calls_provider_state", "provider_id", "status"),
+    )
+
+    trace_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    model_id: Mapped[str] = mapped_column(String(63))
+    provider_id: Mapped[str] = mapped_column(String(63))
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    session_id: Mapped[str] = mapped_column(String(256))
+    mode: Mapped[str] = mapped_column(String(16))
+    scopes: Mapped[list[str]] = mapped_column(JSON)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16))
+    error: Mapped[str | None] = mapped_column(String(64))
+    elapsed_ms: Mapped[int | None]
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]
+    total_tokens: Mapped[int | None]
+    cached_tokens: Mapped[int | None]
+    metering: Mapped[str] = mapped_column(String(16))
+    cost_micros: Mapped[int | None] = mapped_column(BigInteger)
+    reserved_micros: Mapped[int | None] = mapped_column(BigInteger)
+    currency: Mapped[str | None] = mapped_column(String(3))
+    price_version: Mapped[str | None] = mapped_column(String(64))
 
 
 class PersonaVersion(TimestampedModel, Base):

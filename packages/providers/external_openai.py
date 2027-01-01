@@ -10,6 +10,7 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from packages.providers.base import (
     ProviderAuthenticationError,
     ProviderConfigurationError,
+    ProviderError,
     ProviderHealth,
     ProviderRateLimitError,
     ProviderResponseError,
@@ -59,7 +60,7 @@ class ExternalOpenAIProvider:
             await self._client.aclose()
 
     @staticmethod
-    def _error_for_status(response: httpx.Response) -> ProviderUnavailableError:
+    def _error_for_status(response: httpx.Response) -> ProviderError:
         status_code = response.status_code
         metadata = ExternalOpenAIProvider._response_metadata(response)
         if status_code in {401, 403}:
@@ -68,6 +69,11 @@ class ExternalOpenAIProvider:
                 http_status=status_code,
                 diagnostic_code="http_status",
                 response_metadata=metadata,
+            )
+        if status_code == 402:
+            return ProviderConfigurationError(
+                "External LLM provider cannot process payment", http_status=status_code,
+                diagnostic_code="payment_required", response_metadata=metadata,
             )
         if status_code == 429:
             return ProviderRateLimitError(
@@ -114,10 +120,13 @@ class ExternalOpenAIProvider:
             return metadata
         usage = body.get("usage")
         if isinstance(usage, dict):
-            for name in ("prompt_tokens", "completion_tokens"):
+            for name in ("prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens"):
                 value = usage.get(name)
                 if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                     metadata[name] = value
+            details = usage.get("prompt_tokens_details")
+            if isinstance(details, dict) and type(details.get("cached_tokens")) is int and details["cached_tokens"] >= 0:
+                metadata["prompt_cache_hit_tokens"] = details["cached_tokens"]
         choices = body.get("choices")
         if isinstance(choices, list) and choices and isinstance(choices[0], dict):
             finish_reason = choices[0].get("finish_reason")
@@ -208,17 +217,11 @@ class ExternalOpenAIProvider:
         )
         return result
 
-    async def generate_with_chat_template_diagnostics(
-        self,
-        messages: list[dict[str, str]],
-        response_schema: type[BaseModel],
-        trace_id: str,
-        *,
+    def request_payload(
+        self, messages: list[dict[str, str]], response_schema: type[BaseModel],
         chat_template_kwargs: dict[str, object],
-    ) -> tuple[BaseModel, dict[str, int | str | bool]]:
-        self._require_configuration()
-        headers = {"Authorization": f"Bearer {self.api_key}", "X-Trace-ID": trace_id}
-        payload = {
+    ) -> dict[str, object]:
+        payload: dict[str, object] = {
             "model": self.model_id,
             "messages": messages,
             "response_format": {
@@ -231,7 +234,20 @@ class ExternalOpenAIProvider:
         }
         if chat_template_kwargs:
             payload["chat_template_kwargs"] = chat_template_kwargs
-        response = await self._request("POST", "/chat/completions", headers=headers, json=payload)
+        return payload
+
+    async def generate_with_chat_template_diagnostics(
+        self,
+        messages: list[dict[str, str]],
+        response_schema: type[BaseModel],
+        trace_id: str,
+        *,
+        chat_template_kwargs: dict[str, object],
+    ) -> tuple[BaseModel, dict[str, int | str | bool]]:
+        self._require_configuration()
+        headers = {"Authorization": f"Bearer {self.api_key}", "X-Trace-ID": trace_id}
+        response = await self._request("POST", "/chat/completions", headers=headers,
+                                       json=self.request_payload(messages, response_schema, chat_template_kwargs))
         try:
             body = response.json()
         except (TypeError, ValueError) as exc:

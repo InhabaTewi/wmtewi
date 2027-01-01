@@ -17,6 +17,8 @@ from packages.persistence.config import settings
 from packages.persistence.models import InteractionTrace, Message, R12C13RequestExecution, SessionRecord
 from packages.providers.base import ProviderError
 from packages.providers.pool_chat import ChatModeRouter
+from packages.providers.managed_chat import ManagedChatRouter
+from packages.providers.model_ledger import ModelRoutingError, generation_cancelled, lock_chat_session
 from packages.providers.router import ProviderRouter
 from packages.schemas.chat import AgentResponse, ChatEvent, ChatRequest, ChatResult, KnowledgeSource
 from packages.schemas.inference import InferenceJobPayload
@@ -108,8 +110,12 @@ class ChatService:
         selection_started = perf_counter()
         route = await self.router.select()
         private_memory_enabled = memory_owner is not None and enable_personal_memory
-        private_context_allowed = private_memory_enabled and self.router.mode == "local_worker"
-        external_history_only = private_memory_enabled and not private_context_allowed
+        managed = self.router if isinstance(self.router, ManagedChatRouter) else None
+        scoped_external = managed is not None and managed.options.mode == "EXTERNAL_ONLY"
+        private_context_allowed = private_memory_enabled and (
+            self.router.mode == "local_worker" or (scoped_external and "memory" in managed.scopes)
+        )
+        external_history_only = private_memory_enabled and not private_context_allowed and not scoped_external
         timing_metadata: dict[str, int | None] = {
             "local_worker_selection_ms": round((perf_counter() - selection_started) * 1000),
             "memory_retrieval_ms": None,
@@ -118,8 +124,11 @@ class ChatService:
         knowledge_chunks = []
         query_embedding: tuple[str, list[float]] | None = None
         memory_service = MemoryService(self.session)
-        if self.knowledge_service is not None and not external_history_only:
-            has_documents = self.knowledge_service.repository.has_active_documents()
+        retrieve_knowledge = not external_history_only and (
+            not scoped_external or "knowledge" in managed.scopes
+        )
+        if self.knowledge_service is not None and (retrieve_knowledge or private_context_allowed):
+            has_documents = retrieve_knowledge and self.knowledge_service.repository.has_active_documents()
             model = self.knowledge_service.embedding_provider.model_id
             want_vectors = has_documents or (
                 allow_knowledge_embedding and private_context_allowed and personal_recall_requested(event.text)
@@ -177,6 +186,10 @@ class ChatService:
             if no_evidence:
                 response = AgentResponse(speech="未找到足以回答该问题的可核验资料。")
                 timing_metadata["grounded_no_evidence"] = 1
+            elif managed is not None:
+                response, route = await managed.generate_scoped(
+                    context, model_messages, trace_id, route, messages_fit=builder.messages_fit,
+                )
             else:
                 provider_options = {"current_user_text": event.text} if isinstance(self.router, ChatModeRouter) else {}
                 response, route = await self.router.generate(
@@ -194,6 +207,17 @@ class ChatService:
         timing_metadata.update(route.trace_metadata or {})
         timing_metadata.setdefault("total_provider_ms", latency_ms)
         timing_metadata["total_chat_ms"] = round((perf_counter() - chat_started) * 1000)
+        if managed is not None:
+            timing_metadata["model_mode"] = managed.options.mode
+        if no_evidence:
+            timing_metadata["memory_injected_count"] = 0
+            timing_metadata["knowledge_injected_count"] = 0
+        elif scoped_external:
+            timing_metadata["memory_injected_count"] = len(context.memories) if "memory" in managed.scopes else 0
+        if managed is not None:
+            lock_chat_session(self.session, event.session_id, managed.owner)
+            if generation_cancelled(self.session, trace_id, event.session_id):
+                raise ModelRoutingError("cancelled", "生成已取消", 409)
         sources = [
             KnowledgeSource(
                 id=chunk.id, document_id=chunk.document_id, source_uri=chunk.source_uri,

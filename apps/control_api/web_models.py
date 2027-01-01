@@ -14,8 +14,10 @@ from apps.control_api import dependencies
 from packages.persistence.config import settings
 from packages.persistence.models import InferenceJob, Message, SessionRecord, User
 from packages.providers.base import ProviderError
+from packages.providers.managed_chat import ManagedChatRouter
 from packages.providers.pool_chat import ChatModeRouter, PoolProvider
 from packages.providers.router import ProviderRouter
+from packages.schemas.model_routing import RoutingOptions
 from packages.schemas.user import ChatMode, UserChatMessageCreate
 from packages.schemas.worker import GPU_POOL_VERSION, WorkerCapability, WorkerStatus
 from packages.worker_nodes.service import WorkerNotFoundError, WorkerRegistryService
@@ -83,6 +85,21 @@ def chat_router(request: UserChatMessageCreate, configured: ProviderRouter) -> P
     )
 
 
+def managed_chat_router(request: UserChatMessageCreate, configured: ProviderRouter,
+                        owner: User, sid: str, selected_file: str | None) -> ManagedChatRouter:
+    options = request.routing
+    if options is None and request.model_mode is not None:
+        options = RoutingOptions(mode=request.model_mode, assist="manual" if request.allow_external_analysis else "off")
+    options = options or RoutingOptions()
+    if request.consent_once is not None and (not options.model or not request.consent_revision):
+        raise HTTPException(422, "本次授权必须确认具体的外部模型及接收方")
+    target = settings.web_pool_worker_id
+    local = PoolProvider(dependencies.SessionLocal, target, WorkerCapability.LLM_INFERENCE) if target else configured.local
+    return ManagedChatRouter(local, dependencies.SessionLocal, options, owner.id, sid, request.content,
+                             request.consent_once, selected_file=selected_file, display_name=owner.display_name,
+                             consent_revision=request.consent_revision)
+
+
 def qq_chat_router(configured: ProviderRouter) -> ProviderRouter:
     """QQ chat: mode and external-analysis authorization come from trusted server
     configuration (``qq_chat_mode`` / ``qq_allow_external_analysis``), never from
@@ -103,11 +120,12 @@ def qq_chat_router(configured: ProviderRouter) -> ProviderRouter:
 @router.get("/model-runtime")
 def model_runtime(_: CurrentUser, session: Database) -> dict:
     target = settings.web_pool_worker_id
-    result = {"enabled": bool(target), "modes": list(get_args(ChatMode)),
+    result = {"enabled": bool(target or settings.web_managed_models_enabled), "modes": list(get_args(ChatMode)),
               "default_mode": "LOCAL_ONLY", "models": [], "queue_depth": 0,
-              "external_analysis_allowed": bool(settings.web_allow_external_analysis and
+              "managed_models": settings.web_managed_models_enabled,
+              "external_analysis_allowed": bool(settings.web_managed_models_enabled or (settings.web_allow_external_analysis and
                                                 settings.llm_api_key and settings.llm_base_url
-                                                and settings.llm_provider_mode != "local_worker")}
+                                                and settings.llm_provider_mode != "local_worker"))}
     if not target:
         return result
     try:
@@ -127,6 +145,8 @@ def model_runtime(_: CurrentUser, session: Database) -> dict:
         }
         if kind == "llm" and online and worker.loaded_model:
             model_info["loaded_model"] = worker.loaded_model
+        if kind == "tts" and settings.web_tts_voice_name:
+            model_info["voice_name"] = settings.web_tts_voice_name
         result["models"].append(model_info)
     result["queue_depth"] = session.scalar(select(func.count()).select_from(InferenceJob).where(
         InferenceJob.target_worker_id == target, InferenceJob.status == "QUEUED",

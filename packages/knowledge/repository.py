@@ -11,10 +11,12 @@ from packages.persistence.models import KnowledgeChunk, KnowledgeCollection, Kno
 class KnowledgeRepository:
     def __init__(
         self, session: Session, collection_id: UUID | None = None, *, reader_user_id: UUID | None = None,
+        selected_document_id: UUID | None = None,
     ) -> None:
         self.session = session
         self.collection_id = collection_id
         self.reader_user_id = reader_user_id
+        self.selected_document_id = selected_document_id
 
     def _scope_condition(self):
         if self.collection_id is None:
@@ -30,9 +32,12 @@ class KnowledgeRepository:
         if self.reader_user_id is None:
             return and_(self._active_condition(), self._scope_condition())
         owned = select(KnowledgeCollection.id).where(KnowledgeCollection.owner_user_id == self.reader_user_id)
+        owned_visible = and_(KnowledgeDocument.collection_id.in_(owned), KnowledgeDocument.collection_active.is_(True))
+        if self.selected_document_id is not None:
+            return and_(owned_visible, KnowledgeDocument.id == self.selected_document_id)
         return or_(
             and_(KnowledgeDocument.collection_id.is_(None), KnowledgeDocument.is_active.is_(True)),
-            and_(KnowledgeDocument.collection_id.in_(owned), KnowledgeDocument.collection_active.is_(True)),
+            owned_visible,
         )
 
     def active_by_source(self, source_uri: str, *, for_update: bool = False) -> KnowledgeDocument | None:

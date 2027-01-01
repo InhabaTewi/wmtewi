@@ -51,9 +51,11 @@ class KnowledgeService:
         self.collection_id = collection_id
         self.repository = KnowledgeRepository(session, collection_id)
 
-    def for_user_chat(self, owner_id: UUID) -> "KnowledgeService":
+    def for_user_chat(self, owner_id: UUID, selected_document_id: UUID | None = None) -> "KnowledgeService":
         scoped = KnowledgeService(self.session, self.embedding_provider)
-        scoped.repository = KnowledgeRepository(self.session, reader_user_id=owner_id)
+        scoped.repository = KnowledgeRepository(
+            self.session, reader_user_id=owner_id, selected_document_id=selected_document_id,
+        )
         return scoped
 
     def ingest(

@@ -107,9 +107,11 @@ class ContextBuilder:
     def _estimated_tokens(text: str) -> int:
         return len(text.encode("utf-8")) + 12
 
+    def messages_fit(self, messages: list[dict[str, str]]) -> bool:
+        return sum(self._estimated_tokens(item["content"]) for item in messages) <= self.context_window - self.answer_reserve
+
     def _fit(self, context: AgentContext, event: ChatEvent) -> None:
-        budget = self.context_window - self.answer_reserve
-        if sum(self._estimated_tokens(item["content"]) for item in self.to_messages(context, event)) <= budget:
+        if self.messages_fit(self.to_messages(context, event)):
             return
         for entries in (
             context.behavior_examples, context.recent_messages, context.session_summary, context.knowledge_chunks,
@@ -117,7 +119,7 @@ class ContextBuilder:
         ):
             while entries:
                 entries.pop(0 if entries is context.recent_messages else -1)
-                if sum(self._estimated_tokens(item["content"]) for item in self.to_messages(context, event)) <= budget:
+                if self.messages_fit(self.to_messages(context, event)):
                     return
         raise LookupError("Persona and current message exceed the configured context budget")
 
