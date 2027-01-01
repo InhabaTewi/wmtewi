@@ -462,10 +462,11 @@ def test_postgres_cross_model_system_budget_is_serialized(monkeypatch):
                     **model.model_dump(mode="json"), "remote_model": "contract-model-v2",
                 }),
             ])
-        budgets = {"USD": 3000}
-        monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", budgets)
-        monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", budgets)
-        monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", budgets)
+        higher_budgets = {"USD": 10_000}
+        system_budget = {"USD": 3000}
+        monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", higher_budgets)
+        monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", higher_budgets)
+        monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", system_budget)
         with factory() as session:
             alpha = available_target(session, "alpha", "EXTERNAL_ONLY")
             beta = available_target(session, "beta", "EXTERNAL_ONLY")
