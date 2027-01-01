@@ -11,7 +11,8 @@ Usage:
 Actions: status, backup, verify-backup, build, canary, stop-canary, promote, rollback
 Options:
   --backup-dir DIR             Explicit child directory of the configured backup root
-  --features disabled|enabled  Personal GTE/background feature gates for canary/promotion
+  --features disabled|gte|enabled
+                               Feature gates: both off, GTE only, or GTE plus background work
   --restore-container NAME     Exact preserved R13-07 Core container for rollback
   --dry-run                    Validate and print intended actions without changing state
 EOF
@@ -121,7 +122,8 @@ trap handle_exit EXIT
 [[ "${R13_07_WEB_ROOT:-}" == */r13-07-cloud/web-static ]] || die "Web root is not R13-07 scoped"
 [[ -f "$R13_07_NGINX_CONFIG" && ! -L "$R13_07_NGINX_CONFIG" ]] || die "candidate Nginx config is unavailable"
 [[ -d "$R13_07_WEB_ROOT" && ! -L "$R13_07_WEB_ROOT" ]] || die "candidate Web static directory is unavailable"
-[[ "$FEATURES" == "disabled" || "$FEATURES" == "enabled" ]] || die "features must be disabled or enabled"
+[[ "$FEATURES" == "disabled" || "$FEATURES" == "gte" || "$FEATURES" == "enabled" ]] \
+    || die "features must be disabled, gte, or enabled"
 
 CORE_CONTAINER="$R13_07_CORE_CONTAINER"
 PG_CONTAINER="$R13_07_PG_CONTAINER"
@@ -225,6 +227,10 @@ write_runtime_env() {
             'PERSONAL_GTE_ENABLED=true' \
             'PERSONAL_BACKGROUND_WORK_ENABLED=true' \
             'LOCAL_JOB_CLAIM_TIMEOUT_SECONDS=30' >> "$destination/runtime.env"
+    elif [[ "$features" == "gte" ]]; then
+        printf '%s\n' \
+            'PERSONAL_GTE_ENABLED=true' \
+            'PERSONAL_BACKGROUND_WORK_ENABLED=false' >> "$destination/runtime.env"
     else
         printf '%s\n' \
             'PERSONAL_GTE_ENABLED=false' \
@@ -487,6 +493,9 @@ case "$ACTION" in
         if [[ "$CURRENT_REVISION" == "$REVISION" &&
               (("$FEATURES" == "enabled" && "$CURRENT_GTE" == "true" &&
                 "$CURRENT_BACKGROUND" == "true" && "$CURRENT_CLAIM_TIMEOUT" == "30") ||
+               ("$FEATURES" == "gte" && "$CURRENT_GTE" == "true" &&
+                "$CURRENT_BACKGROUND" == "false" &&
+                ("$CURRENT_CLAIM_TIMEOUT" == "" || "$CURRENT_CLAIM_TIMEOUT" == "5")) ||
                ("$FEATURES" == "disabled" && "$CURRENT_GTE" == "false" &&
                 "$CURRENT_BACKGROUND" == "false")) ]]; then
             printf 'PROMOTION_NOOP=already-running revision=%s\n' "$REVISION"
