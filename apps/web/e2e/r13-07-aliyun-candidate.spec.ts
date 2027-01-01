@@ -17,6 +17,7 @@ async function login(page: import('@playwright/test').Page, username: string, pa
 }
 
 test('R13-07 isolated candidate browser acceptance without model-dependent claims', async ({ page, browser }) => {
+  test.skip(process.env.R13_07_CANDIDATE_MODE !== 'disabled', 'Historical feature-disabled candidate only')
   test.skip(!adminPasswordFile || !fixtureDirectory, 'Requires protected candidate admin password and synthetic document fixtures')
   if (!adminPasswordFile || !fixtureDirectory) throw new Error('Candidate browser-test prerequisites were not supplied')
   test.setTimeout(180_000)
