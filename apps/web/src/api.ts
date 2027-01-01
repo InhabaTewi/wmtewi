@@ -57,9 +57,22 @@ export type ModelRuntime = {
   enabled: boolean
   modes: ModelMode[]
   default_mode: string
-  models: { model_type: string; state: string; active_requests: number; available: boolean }[]
+  models: { model_type: string; state: string; active_requests: number; available: boolean; loaded_model?: string | null }[]
   queue_depth: number
   external_analysis_allowed: boolean
+  worker?: {
+    worker_id: string
+    effective_status: string
+    enabled: boolean
+    loaded_model: string | null
+    service_version: string | null
+  }
+  gpu?: {
+    name?: string | null
+    total_mib?: number | null
+    used_mib: number | null
+    free_mib: number | null
+  }
 }
 
 export type ChatModelOptions = {
@@ -252,11 +265,14 @@ export type AdminWorker = {
   effective_status: string
   enabled: boolean
   capabilities: string[]
+  capability_statuses?: Record<string, string>
   gpu_name: string | null
   gpu_count: number | null
   vram_total_mb: number | null
   vram_used_mb: number | null
+  vram_free_mb?: number | null
   gpu_utilization_percent: number | null
+  gpu_temperature_c?: number | null
   loaded_model: string | null
   current_task_id: string | null
   service_version: string | null
