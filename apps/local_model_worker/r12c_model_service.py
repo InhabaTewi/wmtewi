@@ -170,6 +170,7 @@ class ModelServiceManager:
                     "--cache-ram", "0",
                     *(["--ctx-checkpoints", str(self.config.context_checkpoints)]
                       if self.config.context_checkpoints is not None else []),
+                    "--verbose",
                 ],
                 stdin=subprocess.PIPE if self.config.router_child else None,
                 env=env,

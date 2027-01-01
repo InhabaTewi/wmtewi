@@ -54,7 +54,8 @@ def setup_manager(tmp_path, monkeypatch):
     def spawn(*args, **kwargs):
         process = FakeProcess(1000 + len(processes))
         processes.append(process)
-        kwargs["stdout"].write("offloaded 34/34 layers to GPU\n")
+        if "--verbose" in args[0]:
+            kwargs["stdout"].write("offloaded 34/34 layers to GPU\n")
         kwargs["stdout"].flush()
         return process
 
