@@ -163,11 +163,16 @@ class ChatService:
         model_messages = ContextBuilder.to_messages(context, event)
         if debug_observer is not None:
             debug_observer(context, model_messages)
+        no_evidence = request.require_knowledge_sources and not context.knowledge_chunks
         try:
-            provider_options = {"current_user_text": event.text} if isinstance(self.router, ChatModeRouter) else {}
-            response, route = await self.router.generate(
-                model_messages, AgentResponse, str(trace_id), route, session_id=request.session_id, **provider_options,
-            )
+            if no_evidence:
+                response = AgentResponse(speech="未找到足以回答该问题的可核验资料。")
+                timing_metadata["grounded_no_evidence"] = 1
+            else:
+                provider_options = {"current_user_text": event.text} if isinstance(self.router, ChatModeRouter) else {}
+                response, route = await self.router.generate(
+                    model_messages, AgentResponse, str(trace_id), route, session_id=request.session_id, **provider_options,
+                )
         except ProviderError as exc:
             trace_metadata = getattr(exc, "failover_trace_metadata", None)
             if trace_metadata is not None:
@@ -187,9 +192,13 @@ class ChatService:
             )
             for chunk in context.knowledge_chunks
         ]
-        user_message = self._persist(event, context, response, route, latency_ms, timing_metadata, sources)
+        provider_name = "core-grounding" if no_evidence else route.provider.name
+        user_message = self._persist(
+            event, context, response, route, latency_ms, timing_metadata, sources,
+            provider_name, None if no_evidence else route.provider.model_id,
+        )
         self.session.commit()
-        if memory_owner is not None and enable_personal_memory and isinstance(response, AgentResponse):
+        if memory_owner is not None and enable_personal_memory and not no_evidence and isinstance(response, AgentResponse):
             try:
                 memory = memory_service.extract_personal(
                     owner=memory_owner, persona_id=request.persona_id, session_id=event.session_id,
@@ -209,7 +218,7 @@ class ChatService:
         return ChatResult(
             trace_id=trace_id,
             runtime_mode=route.runtime_mode,
-            provider=route.provider.name,
+            provider=provider_name,
             response=response,
             knowledge_sources=sources,
         )
@@ -223,6 +232,8 @@ class ChatService:
         latency_ms: int,
         timing_metadata: dict[str, object],
         knowledge_sources: list[KnowledgeSource],
+        provider_name: str,
+        model_id: str | None,
     ) -> Message:
         session_record = self.session.get(SessionRecord, event.session_id)
         if session_record is None:
@@ -266,8 +277,8 @@ class ChatService:
                     "summary_source_message_ids": [str(entry.source_message_id) for entry in context.session_summary],
                     "behavior_example_ids": [str(example.id) for example in context.behavior_examples],
                     "runtime_mode": route.runtime_mode,
-                    "provider": route.provider.name,
-                    "model_id": route.provider.model_id,
+                    "provider": provider_name,
+                    "model_id": model_id,
                     "response": response.model_dump(mode="json", exclude={"memory_candidates"}),
                     "latency_ms": latency_ms,
                     **(route.trace_metadata or {}),

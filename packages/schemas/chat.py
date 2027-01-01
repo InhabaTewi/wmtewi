@@ -56,6 +56,7 @@ class ChatRequest(BaseModel):
     text: str
     metadata: dict[str, Any] = Field(default_factory=dict)
     generation_id: UUID | None = None
+    require_knowledge_sources: bool = False
 
 
 class CancelGenerationRequest(BaseModel):

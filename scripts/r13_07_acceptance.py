@@ -35,11 +35,16 @@ MEMORY_CASES = (
 )
 
 
-def write_workbook(output: Path, memory: list[dict], rag: list[dict], probes: list[dict]) -> None:
+def write_workbook(
+    output: Path, memory: list[dict], rag: list[dict], probes: list[dict], *,
+    supplemental: dict[str, list[dict]] | None = None,
+) -> None:
     wb = Workbook()
     summary = wb.active
     summary.title = "Summary"
     summary.append(["Metric", "Value", "Denominator"])
+    for status in ("PASS", "FAIL", "SKIP", "BLOCKED", "NOT_RUN"):
+        summary.append([f"Memory {status}", sum(row["status"] == status for row in memory), len(memory)])
     if rag:
         for k in (1, 3, 5):
             summary.append([f"Recall@{k}", sum(0 < row["rank"] <= k for row in rag) / len(rag), len(rag)])
@@ -51,12 +56,19 @@ def write_workbook(output: Path, memory: list[dict], rag: list[dict], probes: li
             summary.append([key + " mean", round(statistics.mean(values), 2), len(values)])
             summary.append([key + " P50", statistics.median(values), len(values)])
             summary.append([key + " P95", values[(95 * len(values) + 99) // 100 - 1], len(values)])
-    for label, rows in (("Memory M01-M40", memory), ("RAG 100 questions", rag), ("Additional probes", probes)):
+    sections = {"Memory M01-M40": memory, "RAG 100 questions": rag, "Additional probes": probes}
+    if supplemental:
+        sections.update(supplemental)
+    for label, rows in sections.items():
         columns = list(dict.fromkeys(key for row in rows for key in row))
         sheet = wb.create_sheet(label)
         sheet.append(columns or ["case"])
-        for row in rows:
-            sheet.append([row.get(key) for key in columns])
+        for number, row in enumerate(rows, 2):
+            for column, key in enumerate(columns, 1):
+                value = row.get(key)
+                cell = sheet.cell(row=number, column=column, value=value)
+                if isinstance(value, str):
+                    cell.data_type = "s"
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
         for cell in sheet[1]:
@@ -65,8 +77,9 @@ def write_workbook(output: Path, memory: list[dict], rag: list[dict], probes: li
     wb.save(temporary)
     checked = load_workbook(temporary, read_only=True)
     try:
-        assert checked["RAG 100 questions"].max_row == len(rag) + 1
         assert checked["Memory M01-M40"].max_row == 41
+        for label, rows in sections.items():
+            assert checked[label].max_row == len(rows) + 1
     finally:
         checked.close()
     temporary.replace(output)

@@ -31,9 +31,15 @@ def upgrade() -> None:
         sa.Column("policy", sa.String(24), nullable=False),
     )
     with op.batch_alter_table("knowledge_collections") as batch:
+        batch.alter_column("owner_principal_id", existing_type=sa.Uuid(), nullable=True)
         batch.add_column(sa.Column("owner_user_id", sa.Uuid(), nullable=True))
         batch.create_foreign_key("fk_knowledge_collection_user", "users", ["owner_user_id"], ["id"])
         batch.create_index("ix_knowledge_collections_owner_user_id", ["owner_user_id"])
+        batch.create_unique_constraint("uq_knowledge_collection_user_name", ["owner_user_id", "name"])
+        batch.create_check_constraint(
+            "ck_knowledge_collection_single_owner",
+            "(owner_principal_id IS NULL) <> (owner_user_id IS NULL)",
+        )
 
 
 def downgrade() -> None:
@@ -46,9 +52,12 @@ def downgrade() -> None:
     ):
         raise RuntimeError("Export and retire R13-07 memory data before downgrading")
     with op.batch_alter_table("knowledge_collections") as batch:
+        batch.drop_constraint("ck_knowledge_collection_single_owner", type_="check")
+        batch.drop_constraint("uq_knowledge_collection_user_name", type_="unique")
         batch.drop_index("ix_knowledge_collections_owner_user_id")
         batch.drop_constraint("fk_knowledge_collection_user", type_="foreignkey")
         batch.drop_column("owner_user_id")
+        batch.alter_column("owner_principal_id", existing_type=sa.Uuid(), nullable=False)
     op.drop_table("personal_memory_preferences")
     op.drop_table("personal_memory_embeddings")
     with op.batch_alter_table("memory_atoms") as batch:

@@ -74,7 +74,7 @@ def list_collections(owner: Owner, session: Database) -> list[CollectionRead]:
 
 @router.post("", status_code=201)
 def create_collection(body: CollectionCreate, owner: Owner, session: Database) -> CollectionRead:
-    record = KnowledgeCollection(owner_principal_id=owner.id, owner_user_id=owner.id, name=body.name)
+    record = KnowledgeCollection(owner_user_id=owner.id, name=body.name)
     session.add(record)
     try:
         session.commit()

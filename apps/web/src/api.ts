@@ -578,10 +578,16 @@ export class ApiClient {
     return this.request('/user/model-runtime', { cache: 'no-store', signal })
   }
 
-  sendMessage(sessionId: string, content: string, options?: ChatModelOptions, signal?: AbortSignal, generationId?: string): Promise<SendMessageResult> {
+  sendMessage(
+    sessionId: string, content: string, options?: ChatModelOptions, signal?: AbortSignal, generationId?: string,
+    requireKnowledgeSources = false,
+  ): Promise<SendMessageResult> {
     return this.request<SendMessageResult>(`/user/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: 'POST',
-      body: { content, metadata: { client: 'web' }, generation_id: generationId, ...options },
+      body: {
+        content, metadata: { client: 'web' }, generation_id: generationId,
+        require_knowledge_sources: requireKnowledgeSources || undefined, ...options,
+      },
       signal,
     })
   }

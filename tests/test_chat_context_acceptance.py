@@ -188,3 +188,19 @@ def test_local_summary_has_bounded_source_only_from_its_session(session):
     assert "cataloging synthetic meteors" in messages[-1]["content"]
     assert "different user" not in str(messages)
     assert sum(len(message["content"].encode("utf-8")) + 12 for message in messages) <= 2048
+
+
+@pytest.mark.asyncio
+async def test_grounded_chat_abstains_without_an_in_scope_source(session):
+    PersonaRepository(session).upsert_version(PersonaPackage(
+        persona_id="inaba", version="unit", display_name="Synthetic", system_prompt="Use evidence.",
+    ))
+    provider = CapturingProvider()
+    router = ProviderRouter(external=None, local=provider, mode="local_worker")
+    result = await ChatService(session, router).chat(ChatRequest(
+        channel="web", session_id="grounded-empty", user_id="owner",
+        text="Which record identifies a fictional object?", require_knowledge_sources=True,
+    ))
+    assert result.provider == "core-grounding"
+    assert "未找到" in result.response.speech
+    assert not result.knowledge_sources and provider.messages == []

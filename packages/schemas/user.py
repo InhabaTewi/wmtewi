@@ -115,6 +115,7 @@ class UserChatMessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=8000)
     model_mode: ChatMode | None = None
     allow_external_analysis: bool = Field(default=False, strict=True)
+    require_knowledge_sources: bool = Field(default=False, strict=True)
     metadata: dict[str, object] = Field(default_factory=dict)
     generation_id: UUID | None = None
 

@@ -37,6 +37,7 @@ function App() {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [draft, setDraft] = useState('')
+  const [requireKnowledgeSources, setRequireKnowledgeSources] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const currentSession = useRef<string | null>(null)
@@ -227,7 +228,9 @@ function App() {
     setSending(true)
     setError(null)
     try {
-      const result = await api.sendMessage(selectedSessionId, content, chat?.options, controller.signal, generationId)
+      const result = await api.sendMessage(
+        selectedSessionId, content, chat?.options, controller.signal, generationId, requireKnowledgeSources,
+      )
       if (currentSession.current !== selectedSessionId) return
       setDraft('')
       setMessages((current) => [...current, result.user_message, result.assistant_message])
@@ -398,6 +401,11 @@ function App() {
             </div>
             <div className="composer">
               {chat && <ChatRuntimeControls chat={chat} sending={sending} />}
+              <label>
+                <input type="checkbox" checked={requireKnowledgeSources} disabled={sending}
+                  onChange={(event) => setRequireKnowledgeSources(event.currentTarget.checked)} />
+                仅在找到资料时回答
+              </label>
               <textarea
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}

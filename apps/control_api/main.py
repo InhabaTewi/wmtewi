@@ -2790,6 +2790,7 @@ async def send_user_session_message(
                 text=request.content,
                 metadata=request.metadata,
                 generation_id=request.generation_id,
+                require_knowledge_sources=request.require_knowledge_sources,
             ),
             memory_owner=current_user.id,
             allow_knowledge_embedding=dependencies.personal_gte_available(knowledge_service),

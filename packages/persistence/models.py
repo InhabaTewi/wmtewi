@@ -603,10 +603,15 @@ class KnowledgeCollection(Base):
     __tablename__ = "knowledge_collections"
     __table_args__ = (
         UniqueConstraint("owner_principal_id", "name", name="uq_knowledge_collection_owner_name"),
+        UniqueConstraint("owner_user_id", "name", name="uq_knowledge_collection_user_name"),
+        CheckConstraint(
+            "(owner_principal_id IS NULL) <> (owner_user_id IS NULL)",
+            name="ck_knowledge_collection_single_owner",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    owner_principal_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    owner_principal_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
