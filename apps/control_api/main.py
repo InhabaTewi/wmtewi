@@ -205,6 +205,8 @@ from apps.control_api.isolated_control import router as isolated_control_router
 from apps.control_api.r12c13_identity import router as r12c13_identity_router
 from apps.control_api.r12c13_requests import router as r12c13_requests_router
 from apps.control_api.r12c16_knowledge import router as r12c16_knowledge_router
+from apps.control_api.personal_memory import router as personal_memory_router
+from apps.control_api.personal_knowledge import router as personal_knowledge_router
 from apps.control_api.reviews import (
     get_review_candidate_generator,
     router as r12_review_router,
@@ -236,6 +238,8 @@ app.include_router(isolated_control_router)
 app.include_router(r12c13_identity_router)
 app.include_router(r12c13_requests_router)
 app.include_router(r12c16_knowledge_router)
+app.include_router(personal_memory_router)
+app.include_router(personal_knowledge_router)
 app.include_router(r12_review_router)
 ANONYMOUS_PATHS = {"/health", "/health/live", "/health/ready", "/health/capabilities"}
 PROTECTED_PATH_PREFIX = "/api/"
@@ -807,7 +811,18 @@ def list_user_session_messages(
         .where(Message.session_id == session_id)
         .order_by(*message_order_asc())
     ).all()
-    return [UserMessageRead.model_validate(message) for message in messages]
+    trace_ids = {message.trace_id for message in messages if message.role == "assistant" and message.trace_id}
+    sources = {
+        trace.id: trace.payload.get("knowledge_sources", [])
+        for trace in session.scalars(select(InteractionTrace).where(InteractionTrace.id.in_(trace_ids)))
+    } if trace_ids else {}
+    return [
+        UserMessageRead.model_validate(
+            {**UserMessageRead.model_validate(message).model_dump(),
+             "knowledge_sources": sources.get(message.trace_id, []) if message.role == "assistant" else []},
+        )
+        for message in messages
+    ]
 
 
 @app.post("/user/sessions/{session_id}/messages/cancel", response_model=CancelGenerationResult)
@@ -2363,7 +2378,9 @@ def get_admin_memory(
     session: Session = Depends(get_session),
 ) -> list[AdminMemoryRead]:
     del current_user
-    records = session.scalars(select(MemoryAtomRecord).order_by(MemoryAtomRecord.updated_at.desc()).limit(20)).all()
+    records = session.scalars(select(MemoryAtomRecord).where(
+        MemoryAtomRecord.scope != "personal",
+    ).order_by(MemoryAtomRecord.updated_at.desc()).limit(20)).all()
     return [
         AdminMemoryRead(
             id=record.id,
@@ -2711,6 +2728,8 @@ def get_admin_traces(
         "total_provider_ms",
         "local_worker_selection_ms",
         "knowledge_retrieval_ms",
+        "memory_retrieval_ms",
+        "embedding_ms",
         "context_build_ms",
     }
     statement = select(InteractionTrace)
@@ -2756,11 +2775,14 @@ async def send_user_session_message(
     knowledge_service: KnowledgeService = Depends(get_knowledge_service),
 ) -> UserChatMessageResult:
     record = _owned_session(session_id, current_user, session)
+    if request.generation_id is not None:
+        existing = _completed_user_message(session, session_id, request.generation_id, request.content)
+        if existing is not None:
+            return existing
     router = web_models.chat_router(request, router)
-    if dependencies.settings.web_pool_worker_id and not knowledge_service.repository.has_active_documents():
-        knowledge_service = None
+    knowledge_reader = knowledge_service.for_user_chat(current_user.id)
     try:
-        result = await ChatService(session, router, knowledge_service).chat(
+        result = await ChatService(session, router, knowledge_reader).chat(
             ChatRequest(
                 channel="web",
                 session_id=session_id,
@@ -2768,7 +2790,9 @@ async def send_user_session_message(
                 text=request.content,
                 metadata=request.metadata,
                 generation_id=request.generation_id,
-            )
+            ),
+            memory_owner=current_user.id,
+            allow_knowledge_embedding=dependencies.personal_gte_available(knowledge_service),
         )
     except LookupError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -2776,27 +2800,52 @@ async def send_user_session_message(
         raise
     except ProviderError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except IntegrityError:
+        session.rollback()
+        if request.generation_id is not None:
+            existing = _completed_user_message(session, session_id, request.generation_id, request.content)
+            if existing is not None:
+                return existing
+        raise
 
     if record.title is None:
         record.title = " ".join(request.content.split())[:40]
     record.updated_at = datetime.now(UTC)
     session.commit()
-    messages = session.scalars(
-        select(Message)
-        .where(Message.session_id == session_id, Message.trace_id == result.trace_id)
-        .order_by(Message.created_at, Message.id)
-    ).all()
+    existing = _completed_user_message(session, session_id, result.trace_id, request.content)
+    if existing is None:
+        raise HTTPException(status_code=500, detail="Chat persistence failed")
+    return existing
+
+
+def _completed_user_message(
+    session: Session, session_id: str, trace_id: UUID, content: str,
+) -> UserChatMessageResult | None:
+    messages = session.scalars(select(Message).where(
+        Message.session_id == session_id, Message.trace_id == trace_id,
+    )).all()
     user_message = next((message for message in messages if message.role == "user"), None)
     assistant_message = next((message for message in messages if message.role == "assistant"), None)
     if user_message is None or assistant_message is None:
-        raise HTTPException(status_code=500, detail="Chat persistence failed")
+        return None
+    if user_message.content != content:
+        raise HTTPException(status_code=409, detail="Generation id already belongs to a different message")
+    trace = session.get(InteractionTrace, trace_id)
+    if trace is None:
+        return None
+    provider, mode = trace.payload.get("provider"), trace.payload.get("runtime_mode")
+    if not isinstance(provider, str) or mode not in {"api", "local"}:
+        raise HTTPException(status_code=500, detail="Chat trace is missing provider metadata")
     return UserChatMessageResult(
         session_id=session_id,
         user_message=UserMessageRead.model_validate(user_message),
-        assistant_message=UserMessageRead.model_validate(assistant_message),
-        trace_id=result.trace_id,
-        provider=result.provider,
-        runtime_mode=result.runtime_mode,
+        assistant_message=UserMessageRead.model_validate(
+            {**UserMessageRead.model_validate(assistant_message).model_dump(),
+             "knowledge_sources": trace.payload.get("knowledge_sources", [])},
+        ),
+        trace_id=trace_id,
+        provider=provider,
+        runtime_mode=mode,
     )
 
 
@@ -2817,7 +2866,10 @@ def search_memory(request: MemorySearchRequest, session: Session = Depends(get_s
 def create_memory_candidate(
     candidate: MemoryCandidateCreate, session: Session = Depends(get_session)
 ) -> MemoryAtom:
-    memory = MemoryService(session).create_candidate(candidate)
+    try:
+        memory = MemoryService(session).create_candidate(candidate)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     session.commit()
     return memory
 

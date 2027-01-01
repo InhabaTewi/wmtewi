@@ -5,14 +5,12 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from packages.knowledge.embedding import EmbeddingProvider
+from packages.knowledge.embedding import EmbeddingProvider, cosine_similarity, validate_embeddings
 from packages.knowledge.repository import KnowledgeRepository
-from packages.persistence.config import DEFAULT_EMBEDDING_DIMENSION
 from packages.persistence.models import KnowledgeChunk as KnowledgeChunkRecord
 from packages.persistence.models import KnowledgeDocument
 from packages.schemas.chat import KnowledgeChunk
 from packages.schemas.knowledge import KnowledgeDocumentCreate, KnowledgeDocumentRead
-from packages.providers.base import ProviderResponseError
 
 
 class KnowledgeNotFoundError(Exception):
@@ -25,6 +23,8 @@ class KnowledgeService:
     GTE_QUERY_PREFIX = (
         "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: "
     )
+    MIN_SEMANTIC_SCORE = 0.42
+    EMBEDDING_BATCH_SIZE = 8
 
     def __init__(
         self,
@@ -37,59 +37,73 @@ class KnowledgeService:
         self.collection_id = collection_id
         self.repository = KnowledgeRepository(session, collection_id)
 
-    def ingest(self, request: KnowledgeDocumentCreate, force_reindex: bool = False) -> KnowledgeDocumentRead:
-        content = self._normalize(request.content)
-        sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
-        current = self.repository.active_by_source(request.source_uri)
-        if current is not None and current.sha256 == sha256 and not force_reindex:
-            return self._to_document_dto(current)
-        version = self.repository.next_version_for_source(request.source_uri)
-        self.repository.deactivate_source(request.source_uri)
-        document = self.repository.add_document(
-            KnowledgeDocument(
-                collection_id=self.collection_id,
-                is_active=self.collection_id is None,
-                collection_active=self.collection_id is not None,
-                source_uri=request.source_uri,
-                sha256=sha256,
-                version=version,
-                content=content,
-            )
-        )
-        chunks = self._split(content)
-        embeddings = self.embedding_provider.embed(chunks)
-        self._validate_vectors(embeddings, len(chunks))
-        for ordinal, (chunk_content, embedding) in enumerate(zip(chunks, embeddings, strict=True)):
-            self.repository.add_chunk(
-                KnowledgeChunkRecord(document_id=document.id, ordinal=ordinal, content=chunk_content),
-                embedding,
-                self.embedding_provider.model_id,
-            )
-        self.session.flush()
-        return self._to_document_dto(document)
+    def for_user_chat(self, owner_id: UUID) -> "KnowledgeService":
+        scoped = KnowledgeService(self.session, self.embedding_provider)
+        scoped.repository = KnowledgeRepository(self.session, reader_user_id=owner_id)
+        return scoped
 
-    async def aingest(self, request: KnowledgeDocumentCreate, force_reindex: bool = False) -> KnowledgeDocumentRead:
+    def ingest(
+        self, request: KnowledgeDocumentCreate, force_reindex: bool = False, *,
+        expected_document_id: UUID | None = None,
+    ) -> KnowledgeDocumentRead:
         content = self._normalize(request.content)
         sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
         current = self.repository.active_by_source(request.source_uri)
         if current is not None and current.sha256 == sha256 and not force_reindex:
             return self._to_document_dto(current)
-        version = self.repository.next_version_for_source(request.source_uri)
-        self.repository.deactivate_source(request.source_uri)
+        chunks = self._split(content)
+        embeddings: list[list[float]] = []
+        for start in range(0, len(chunks), self.EMBEDDING_BATCH_SIZE):
+            batch = chunks[start:start + self.EMBEDDING_BATCH_SIZE]
+            vectors = self.embedding_provider.embed(batch)
+            validate_embeddings(vectors, len(batch))
+            embeddings.extend(vectors)
+        return self._store_document(
+            request.source_uri, content, sha256, chunks, embeddings, force_reindex, expected_document_id,
+        )
+
+    async def aingest(
+        self, request: KnowledgeDocumentCreate, force_reindex: bool = False, *,
+        expected_document_id: UUID | None = None,
+    ) -> KnowledgeDocumentRead:
+        content = self._normalize(request.content)
+        sha256 = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        current = self.repository.active_by_source(request.source_uri)
+        if current is not None and current.sha256 == sha256 and not force_reindex:
+            return self._to_document_dto(current)
+        chunks = self._split(content)
+        embeddings: list[list[float]] = []
+        for start in range(0, len(chunks), self.EMBEDDING_BATCH_SIZE):
+            batch = chunks[start:start + self.EMBEDDING_BATCH_SIZE]
+            vectors = await self.embedding_provider.aembed(batch)
+            validate_embeddings(vectors, len(batch))
+            embeddings.extend(vectors)
+        return self._store_document(
+            request.source_uri, content, sha256, chunks, embeddings, force_reindex, expected_document_id,
+        )
+
+    def _store_document(
+        self, source_uri: str, content: str, sha256: str, chunks: list[str],
+        embeddings: list[list[float]], force_reindex: bool, expected_document_id: UUID | None,
+    ) -> KnowledgeDocumentRead:
+        current = self.repository.active_by_source(source_uri, for_update=True)
+        if expected_document_id is not None and (current is None or current.id != expected_document_id):
+            raise KnowledgeNotFoundError(str(expected_document_id))
+        if current is not None and current.sha256 == sha256 and not force_reindex:
+            return self._to_document_dto(current)
+        version = self.repository.next_version_for_source(source_uri)
+        self.repository.deactivate_source(source_uri)
         document = self.repository.add_document(
             KnowledgeDocument(
                 collection_id=self.collection_id,
                 is_active=self.collection_id is None,
                 collection_active=self.collection_id is not None,
-                source_uri=request.source_uri,
+                source_uri=source_uri,
                 sha256=sha256,
                 version=version,
                 content=content,
             )
         )
-        chunks = self._split(content)
-        embeddings = await self.embedding_provider.aembed(chunks)
-        self._validate_vectors(embeddings, len(chunks))
         for ordinal, (chunk_content, embedding) in enumerate(zip(chunks, embeddings, strict=True)):
             self.repository.add_chunk(
                 KnowledgeChunkRecord(document_id=document.id, ordinal=ordinal, content=chunk_content),
@@ -106,6 +120,7 @@ class KnowledgeService:
         return self.ingest(
             KnowledgeDocumentCreate(source_uri=document.source_uri, content=document.content),
             force_reindex=True,
+            expected_document_id=document_id,
         )
 
     async def areindex(self, document_id: UUID) -> KnowledgeDocumentRead:
@@ -115,55 +130,88 @@ class KnowledgeService:
         return await self.aingest(
             KnowledgeDocumentCreate(source_uri=document.source_uri, content=document.content),
             force_reindex=True,
+            expected_document_id=document_id,
         )
+
+    def list_documents(self) -> list[KnowledgeDocumentRead]:
+        return [self._to_document_dto(document) for document in self.repository.list_active()]
 
     def search(self, query: str, limit: int = 5) -> list[KnowledgeChunk]:
         self._validate_limit(limit)
         vectors = self.embedding_provider.embed([self._query_input(query)])
-        self._validate_vectors(vectors, 1)
+        validate_embeddings(vectors, 1)
         query_vector = vectors[0]
-        return self._search(query_vector, limit)
+        return self._search(query, query_vector, limit)
 
     async def asearch(self, query: str, limit: int = 5) -> list[KnowledgeChunk]:
         self._validate_limit(limit)
-        vectors = await self.embedding_provider.aembed([self._query_input(query)])
-        self._validate_vectors(vectors, 1)
-        query_vector = vectors[0]
-        return self._search(query_vector, limit)
+        return self.search_with_vector(query, await self.embed_query(query), limit)
 
-    @staticmethod
-    def _validate_vectors(vectors: list[list[float]], expected_count: int) -> None:
-        if len(vectors) != expected_count or any(
-            not isinstance(vector, list)
-            or len(vector) != DEFAULT_EMBEDDING_DIMENSION
-            or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in vector)
-            for vector in vectors
-        ):
-            raise ProviderResponseError("Embedding provider returned invalid vectors")
+    async def embed_query(self, query: str) -> list[float]:
+        vectors = await self.embedding_provider.aembed([self._query_input(query)])
+        validate_embeddings(vectors, 1)
+        return vectors[0]
+
+    def search_with_vector(self, query: str, query_vector: list[float], limit: int = 5) -> list[KnowledgeChunk]:
+        self._validate_limit(limit)
+        return self._search(query, query_vector, limit)
+
+    def keyword_search(self, query: str, limit: int = 5) -> list[KnowledgeChunk]:
+        self._validate_limit(limit)
+        return self._search(query, None, limit)
 
     def _query_input(self, query: str) -> str:
         if self.embedding_provider.model_id == self.GTE_INSTRUCT_MODEL:
             return self.GTE_QUERY_PREFIX + query
         return query
 
-    def _search(self, query_vector: list[float], limit: int) -> list[KnowledgeChunk]:
-        if self.repository.supports_vector_search:
-            return [
-                KnowledgeChunk(id=chunk.id, document_id=chunk.document_id, content=chunk.content, score=score)
-                for chunk, score in self.repository.search(query_vector, self.embedding_provider.model_id, limit)
-            ]
-        return self._score(query_vector, limit)
-
-    def _score(self, query_vector: list[float], limit: int) -> list[KnowledgeChunk]:
-        scored: list[KnowledgeChunk] = []
-        for chunk, embedding in self.repository.active_chunk_embeddings():
-            if embedding.embedding_model != self.embedding_provider.model_id:
+    def _search(self, query: str, query_vector: list[float] | None, limit: int) -> list[KnowledgeChunk]:
+        terms = self._terms(query)
+        candidates = self.repository.keyword_candidates(terms, limit * 8)
+        ranked: dict[UUID, tuple[KnowledgeChunkRecord, float]] = {
+            chunk.id: (chunk, 0.0) for chunk in candidates
+        }
+        if query_vector is not None:
+            if self.repository.supports_vector_search:
+                semantic = self.repository.search(query_vector, self.embedding_provider.model_id, limit * 4)
+            else:
+                semantic = [
+                    (chunk, cosine_similarity(query_vector, embedding.embedding))
+                    for chunk, embedding in self.repository.active_chunk_embeddings()
+                    if embedding.embedding_model == self.embedding_provider.model_id
+                ]
+            ranked.update((chunk.id, (chunk, score)) for chunk, score in semantic if math.isfinite(score))
+        scored = []
+        for chunk, semantic_score in ranked.values():
+            text = chunk.content.casefold()
+            matches = sum(term in text for term in terms)
+            keyword = matches / len(terms) if terms else 0.0
+            if semantic_score < self.MIN_SEMANTIC_SCORE and keyword < 0.3:
                 continue
-            score = self._cosine(query_vector, embedding.embedding)
-            scored.append(
-                KnowledgeChunk(id=chunk.id, document_id=chunk.document_id, content=chunk.content, score=score)
+            scored.append((chunk, semantic_score + 0.55 * keyword))
+        ordered = sorted(scored, key=lambda item: (-item[1], item[0].id))[:limit]
+        sources = self.repository.sources({chunk.document_id for chunk, _ in ordered})
+        return [
+            KnowledgeChunk(
+                id=chunk.id, document_id=chunk.document_id, content=chunk.content, score=score,
+                source_uri=sources[chunk.document_id].source_uri, document_version=sources[chunk.document_id].version,
+                ordinal=chunk.ordinal,
             )
-        return sorted(scored, key=lambda item: item.score or 0, reverse=True)[:limit]
+            for chunk, score in ordered if chunk.document_id in sources
+        ]
+
+    @staticmethod
+    def _terms(query: str) -> list[str]:
+        words = re.findall(r"[a-z0-9]{2,}|[\u3400-\u9fff]+", query.casefold())
+        terms = []
+        for word in words:
+            if word in {"the", "what", "which", "how", "please", "about", "where", "was", "does", "for", "and", "me", "is", "of", "in", "to"}:
+                continue
+            if "\u3400" <= word[0] <= "\u9fff":
+                terms.extend(word[i:i + 2] for i in range(len(word) - 1))
+            else:
+                terms.append(word)
+        return list(dict.fromkeys(terms))[:32]
 
     @classmethod
     def _validate_limit(cls, limit: int) -> None:
@@ -196,13 +244,6 @@ class KnowledgeService:
         if current:
             sections.append("\n".join(current).strip())
         return [section[index : index + max_length] for section in sections for index in range(0, len(section), max_length)]
-
-    @staticmethod
-    def _cosine(left: list[float], right: list[float]) -> float:
-        numerator = sum(a * b for a, b in zip(left, right, strict=True))
-        left_magnitude = math.sqrt(sum(value * value for value in left))
-        right_magnitude = math.sqrt(sum(value * value for value in right))
-        return numerator / (left_magnitude * right_magnitude or 1.0)
 
     @staticmethod
     def _to_document_dto(document: KnowledgeDocument) -> KnowledgeDocumentRead:

@@ -6,6 +6,7 @@ import re
 import signal
 import socket
 import subprocess
+from threading import Lock, RLock
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -63,6 +64,8 @@ class ModelServiceManager:
         self._verified_pid: int | None = None
         self._restart_count = 0
         self._active_client: httpx.Client | None = None
+        self._generation_lock = Lock()
+        self._lifecycle_lock = RLock()
 
     def _verify_inputs(self) -> None:
         _require_private_directory(self.config.identity_directory)
@@ -79,6 +82,10 @@ class ModelServiceManager:
             raise ModelServiceError("MODEL_HASH_MISMATCH")
 
     def start(self) -> None:
+        with self._lifecycle_lock:
+            self._start_owned()
+
+    def _start_owned(self) -> None:
         if self._process is not None:
             raise ModelServiceError("MODEL_ALREADY_OWNED")
         self._verify_inputs()
@@ -207,14 +214,23 @@ class ModelServiceManager:
     def chat_detailed(
         self, messages: list[dict[str, str]], max_tokens: int | None = None
     ) -> ChatResult:
-        if self.pid is None or self.pid != self._verified_pid:
-            raise ModelServiceError("MODEL_NOT_READY")
+        with self._generation_lock:
+            with self._lifecycle_lock:
+                process = self._process
+                if process is None or process.poll() is not None or process.pid != self._verified_pid:
+                    raise ModelServiceError("MODEL_NOT_READY")
+                client = self._client()
+                self._active_client = client
+            return self._chat_owned(process, client, messages, max_tokens)
+
+    def _chat_owned(
+        self, process: subprocess.Popen, client: httpx.Client, messages: list[dict[str, str]],
+        max_tokens: int | None,
+    ) -> ChatResult:
         token_budget = self.config.max_tokens if max_tokens is None else max_tokens
-        if not isinstance(token_budget, int) or not 1 <= token_budget <= 32768:
-            raise ModelServiceError("MODEL_MAX_TOKENS_INVALID")
-        client = self._client()
-        self._active_client = client
         try:
+            if not isinstance(token_budget, int) or not 1 <= token_budget <= 32768:
+                raise ModelServiceError("MODEL_MAX_TOKENS_INVALID")
             response = client.post("/v1/chat/completions", json={
                 "model": self.config.alias, "messages": messages,
                 "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
@@ -239,7 +255,7 @@ class ModelServiceManager:
             # A read timeout on llama-server (especially a Blackwell CUDA decode stall)
             # can leave slot 0 permanently wedged with is_processing=true. Force-stop
             # the wedged process so the pool can cleanly reload on the next request.
-            self.force_stop()
+            self._stop_timed_out_process(process)
             raise ModelServiceError("MODEL_GENERATION_TIMEOUT") from exc
         except httpx.HTTPError:
             if self._active_client is client and client.is_closed:
@@ -339,22 +355,24 @@ class ModelServiceManager:
         raise ModelServiceError("MODEL_STARTUP_TIMEOUT")
 
     def recover_if_exited(self) -> bool:
-        if self._process is None:
-            raise ModelServiceError("MODEL_NOT_STARTED")
-        if self._process.poll() is None:
-            return False
-        self._restart()
-        return True
+        with self._lifecycle_lock:
+            if self._process is None:
+                raise ModelServiceError("MODEL_NOT_STARTED")
+            if self._process.poll() is None:
+                return False
+            self._restart()
+            return True
 
     def recover_if_unhealthy(self) -> bool:
-        if self._process is None:
-            raise ModelServiceError("MODEL_NOT_STARTED")
-        if self.is_ready():
-            return False
-        if self._process.poll() is None:
-            self._stop_process(self._process, 30)
-        self._restart()
-        return True
+        with self._generation_lock, self._lifecycle_lock:
+            if self._process is None:
+                raise ModelServiceError("MODEL_NOT_STARTED")
+            if self.is_ready():
+                return False
+            if self._process.poll() is None:
+                self._stop_process(self._process, 30)
+            self._restart()
+            return True
 
     def _restart(self) -> None:
         self._verified_pid = None
@@ -369,6 +387,10 @@ class ModelServiceManager:
         self.verify_loaded()
 
     def stop(self, timeout: float = 30) -> None:
+        with self._lifecycle_lock:
+            self._stop_owned(timeout)
+
+    def _stop_owned(self, timeout: float) -> None:
         process = self._process
         if process is not None and process.poll() is None:
             self._stop_process(process, timeout)
@@ -379,8 +401,17 @@ class ModelServiceManager:
             self._log = None
         self._release_lock()
 
+    def _stop_timed_out_process(self, process: subprocess.Popen) -> None:
+        with self._lifecycle_lock:
+            if self._process is process:
+                self.force_stop()
+
     def force_stop(self, timeout: float = 5) -> None:
         """Terminate an owned wedged model process when graceful drain/exit cannot respond."""
+        with self._lifecycle_lock:
+            self._force_stop_owned(timeout)
+
+    def _force_stop_owned(self, timeout: float) -> None:
         process = self._process
         if process is not None and process.poll() is None:
             try:
@@ -389,8 +420,10 @@ class ModelServiceManager:
                 try:
                     process.kill()
                     process.wait(timeout=max(timeout, 5.0))
-                except (OSError, subprocess.SubprocessError):
-                    pass
+                except (OSError, subprocess.SubprocessError) as exc:
+                    if process.poll() is None:
+                        self._verified_pid = None
+                        raise ModelServiceError("MODEL_FORCED_STOP_UNCONFIRMED") from exc
         self._verified_pid = None
         self._process = None
         if self._log is not None:

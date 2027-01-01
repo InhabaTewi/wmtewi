@@ -43,12 +43,24 @@ export type ChatSession = {
   updated_at: string
 }
 
+export type PersonalMemoryPolicy = 'off' | 'review' | 'high_confidence' | 'explicit'
+export type PersonalMemory = {
+  id: string; type: string; content: string; confirmed: boolean; valid_to: string | null;
+  version: number; session_id: string | null; source_message_id: string | null; supersedes_id: string | null;
+}
+export type PersonalCollection = { id: string; name: string }
+export type PersonalDocument = { id: string; source_uri: string; version: number }
+export type PersonalHit = {
+  id: string; source_uri: string | null; document_version: number | null; ordinal: number | null; content: string;
+}
+
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant' | string
   content: string
   trace_id: string | null
   created_at: string
+  knowledge_sources?: { id: string; source_uri: string | null; document_version: number | null; ordinal: number | null }[]
 }
 
 export type ModelMode = 'LOCAL_ONLY' | 'EXTERNAL_ONLY' | 'HYBRID_AGENT'
@@ -463,6 +475,7 @@ export function apiUrl(path: string, apiBase = getApiBase()): string {
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
+  rawBody?: Blob
   authenticated?: boolean
 }
 
@@ -495,6 +508,44 @@ export class ApiClient {
 
   getCurrentUser(): Promise<User> {
     return this.request<User>('/me')
+  }
+
+  personalMemories(query: string, history: boolean): Promise<PersonalMemory[]> {
+    return this.request(`/user/memory?${new URLSearchParams({ query, history: String(history) })}`)
+  }
+  memoryPolicy(): Promise<{ policy: PersonalMemoryPolicy }> { return this.request('/user/memory/policy') }
+  saveMemoryPolicy(policy: PersonalMemoryPolicy): Promise<{ policy: PersonalMemoryPolicy }> {
+    return this.request('/user/memory/policy', { method: 'PUT', body: { policy } })
+  }
+  confirmMemory(id: string): Promise<PersonalMemory> {
+    return this.request(`/user/memory/${encodeURIComponent(id)}/confirm`, { method: 'POST' })
+  }
+  correctMemory(id: string, content: string): Promise<PersonalMemory> {
+    return this.request(`/user/memory/${encodeURIComponent(id)}`, { method: 'PATCH', body: { content } })
+  }
+  forgetMemory(id: string): Promise<void> {
+    return this.request(`/user/memory/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  }
+  personalCollections(): Promise<PersonalCollection[]> { return this.request('/user/knowledge/collections') }
+  createPersonalCollection(name: string): Promise<PersonalCollection> {
+    return this.request('/user/knowledge/collections', { method: 'POST', body: { name } })
+  }
+  personalDocuments(collection: string): Promise<PersonalDocument[]> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents`)
+  }
+  uploadPersonalDocument(collection: string, file: File): Promise<PersonalDocument> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/files?filename=${encodeURIComponent(file.name)}`, {
+      method: 'POST', rawBody: file,
+    })
+  }
+  reindexPersonalDocument(collection: string, id: string): Promise<PersonalDocument> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents/${encodeURIComponent(id)}/reindex`, { method: 'POST' })
+  }
+  deletePersonalDocument(collection: string, id: string): Promise<void> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  }
+  searchPersonalDocuments(collection: string, query: string): Promise<PersonalHit[]> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/search`, { method: 'POST', body: { query } })
   }
 
   logout(): Promise<void> {
@@ -798,7 +849,7 @@ export class ApiClient {
   }
 
   private async requestResponse(path: string, options: RequestOptions): Promise<Response> {
-    const { authenticated = true, body, ...requestOptions } = options
+    const { authenticated = true, body, rawBody, ...requestOptions } = options
     const headers = new Headers(requestOptions.headers)
     if (body !== undefined) {
       headers.set('Content-Type', 'application/json')
@@ -817,7 +868,7 @@ export class ApiClient {
       response = await fetch(apiUrl(path, this.apiBase), {
         ...requestOptions,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: rawBody ?? (body === undefined ? undefined : JSON.stringify(body)),
       })
     } catch {
       throw new ApiError(0, '连接失败')

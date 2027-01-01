@@ -31,14 +31,14 @@ class MemoryWorkspaceEditService:
     def schema(self, view_type: str, record_id: str):
         if view_type != "atom": return {"edit_supported": False, "reason": "This view is a derived projection or has no D-4A safe write contract.", "editable_fields": [], "validation_rules": {}, "current_record_hash": None, "safe_current_payload": {}, "destructive": False}
         atom = self.session.get(MemoryAtomRecord, UUID(record_id))
-        if not atom: raise MemoryWorkspaceNotFoundError()
+        if not atom or atom.scope == "personal": raise MemoryWorkspaceNotFoundError()
         return {"edit_supported": True, "reason": None, "editable_fields": self.editable_fields, "validation_rules": {"semantic_type": "approved semantic type", "content": "1-2000 characters; secret-like values rejected", "importance": "0..1", "confidence": "0..1"}, "current_record_hash": self._hash(atom), "safe_current_payload": self._snapshot(atom), "destructive": False}
 
     def delete_schema(self, view_type: str, record_id: str):
         if view_type != "atom": return {"delete_supported": False, "reason": "This Memory Workspace view has no D-5A safe delete contract.", "view_type": view_type, "record_id": record_id, "current_record_hash": None, "safe_record_preview": {}, "requires_confirm": True, "confirm_phrase": "DELETE_MEMORY_RECORD", "destructive": True, "soft_delete": False}
         try: atom = self.session.get(MemoryAtomRecord, UUID(record_id))
         except ValueError as error: raise MemoryWorkspaceNotFoundError() from error
-        if not atom: raise MemoryWorkspaceNotFoundError()
+        if not atom or atom.scope == "personal": raise MemoryWorkspaceNotFoundError()
         if atom.valid_to is not None: return {"delete_supported": False, "reason": "This atom is already soft-deleted.", "view_type": "atom", "record_id": record_id, "current_record_hash": self._hash(atom), "safe_record_preview": self._snapshot(atom), "requires_confirm": True, "confirm_phrase": "DELETE_MEMORY_RECORD", "destructive": True, "soft_delete": True}
         return {"delete_supported": True, "reason": None, "view_type": "atom", "record_id": record_id, "current_record_hash": self._hash(atom), "safe_record_preview": self._snapshot(atom), "requires_confirm": True, "confirm_phrase": "DELETE_MEMORY_RECORD", "destructive": True, "soft_delete": True}
 
@@ -48,7 +48,7 @@ class MemoryWorkspaceEditService:
     def patch_atom(self, record_id: str, expected_hash: str, confirm: str, payload: MemoryAtomEditPayload, actor: User, reason: str | None):
         try: atom = self.session.get(MemoryAtomRecord, UUID(record_id))
         except ValueError as error: raise MemoryWorkspaceNotFoundError() from error
-        if not atom: raise MemoryWorkspaceNotFoundError()
+        if not atom or atom.scope == "personal": raise MemoryWorkspaceNotFoundError()
         if confirm != "EDIT_MEMORY_RECORD":
             self._audit("reject", "atom", record_id, actor, "rejected", "Confirmation phrase rejected.", atom)
             self.session.commit()
@@ -75,7 +75,7 @@ class MemoryWorkspaceEditService:
     def delete_atom(self, record_id: str, expected_hash: str, confirm: str, actor: User, reason: str | None):
         try: atom = self.session.get(MemoryAtomRecord, UUID(record_id))
         except ValueError as error: raise MemoryWorkspaceNotFoundError() from error
-        if not atom: raise MemoryWorkspaceNotFoundError()
+        if not atom or atom.scope == "personal": raise MemoryWorkspaceNotFoundError()
         if atom.valid_to is not None:
             self._audit("delete", "atom", record_id, actor, "rejected", "Atom already soft-deleted.", atom)
             self.session.commit()

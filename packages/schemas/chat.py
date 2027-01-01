@@ -7,9 +7,15 @@ from pydantic import BaseModel, Field
 from packages.schemas.memory import MemoryAtom, MemoryCandidate
 
 
-class KnowledgeChunk(BaseModel):
+class KnowledgeSource(BaseModel):
     id: UUID
     document_id: UUID
+    source_uri: str | None = None
+    document_version: int | None = None
+    ordinal: int | None = None
+
+
+class KnowledgeChunk(KnowledgeSource):
     content: str
     score: float | None = None
 
@@ -18,6 +24,11 @@ class BehaviorExample(BaseModel):
     id: UUID
     input_text: str
     output_text: str
+
+
+class SessionSummaryEntry(BaseModel):
+    source_message_id: UUID
+    content: str
 
 
 class ToolCall(BaseModel):
@@ -62,12 +73,15 @@ class ChatResult(BaseModel):
     runtime_mode: Literal["local", "api"]
     provider: str
     response: "AgentResponse"
+    knowledge_sources: list[KnowledgeSource] = Field(default_factory=list)
 
 
 class AgentContext(BaseModel):
     persona_version: str
     persona_system_prompt: str
     recent_messages: list[dict[str, Any]]
+    session_summary: list[SessionSummaryEntry] = Field(default_factory=list)
+    memory_retrieval_ms: int | None = None
     memories: list[MemoryAtom]
     knowledge_chunks: list[KnowledgeChunk]
     behavior_examples: list[BehaviorExample]

@@ -9,13 +9,15 @@ import { DialogueLabView } from './DialogueLabView'
 import { LocalModelConsole } from './LocalModelConsole'
 import { R12ReviewView } from './R12ReviewView'
 import { UserManagement } from './UserManagement'
+import { PersonalWorkspace } from './PersonalWorkspace'
 import './App.css'
 
 const TOKEN_STORAGE_KEY = 'inaba.web.access_token'
 const devLoginAvailable = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_LOGIN !== 'false'
-type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users' | 'desktop-agent'
+type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users' | 'desktop-agent' | 'personal'
 
 export function viewFromHash(hash = window.location.hash): AppView {
+  if (hash === '#/personal') return 'personal'
   return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/admin/desktop-agent') ? 'desktop-agent' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
 }
 
@@ -61,7 +63,9 @@ function App() {
   const sendDisabled = sending || !draft.trim() || !!(chat && !chat.options.model_mode)
 
   const openView = (view: AppView) => {
-    if (view === 'users') {
+    if (view === 'personal') {
+      window.location.hash = '/personal'
+    } else if (view === 'users') {
       window.location.hash = '/users'
     } else if (view === 'local-model') {
       window.location.hash = '/admin/local-model'
@@ -350,6 +354,7 @@ function App() {
           <div className="header-actions">
             <nav className="app-nav" aria-label="应用导航">
               <button type="button" className={activeView === 'chat' ? 'nav-button active' : 'nav-button'} onClick={() => openView('chat')}>聊天</button>
+              <button type="button" className={activeView === 'personal' ? 'nav-button active' : 'nav-button'} onClick={() => openView('personal')}>记忆与知识库</button>
               {user.is_admin && <button type="button" className={activeView === 'dialogue-lab' ? 'nav-button active' : 'nav-button'} onClick={() => openView('dialogue-lab')}>对话实验室</button>}
               {user.is_admin && <button type="button" className={activeView === 'local-model' ? 'nav-button active' : 'nav-button'} onClick={() => openView('local-model')}>本地模型</button>}
               {user.is_admin && <button type="button" className={activeView === 'admin' ? 'nav-button active' : 'nav-button'} onClick={() => openView('admin')}>管理后台</button>}
@@ -363,7 +368,7 @@ function App() {
           </div>
         </header>
         {error && <p className="error-banner" role="alert">{error}</p>}
-        {activeView === 'desktop-agent' && !user.is_admin ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问桌面 Agent 的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'desktop-agent' ? <DesktopAgentView /> : activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
+        {activeView === 'personal' ? <PersonalWorkspace api={api} /> : activeView === 'desktop-agent' && !user.is_admin ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问桌面 Agent 的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'desktop-agent' ? <DesktopAgentView /> : activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
           <div className="empty-chat">
             <h2>选择或新建会话</h2>
             <p>会话和消息仅对当前用户可见。</p>
@@ -377,6 +382,16 @@ function App() {
                 <article className={`message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`} key={message.id}>
                   <p className="message-role">{message.role === 'user' ? '你' : '因幡未梦'}</p>
                   <p className="message-content">{message.content}</p>
+                  {!!message.knowledge_sources?.length && (
+                    <details className="message-sources">
+                      <summary>检索参考</summary>
+                      <ul>{message.knowledge_sources.map((source) => (
+                        <li key={source.id}>
+                          {source.source_uri ?? '未命名来源'} · v{source.document_version ?? '–'} · 片段 {(source.ordinal ?? 0) + 1}
+                        </li>
+                      ))}</ul>
+                    </details>
+                  )}
                   {chat && message.role === 'assistant' && <MessageSpeech chat={chat} messageId={message.id} />}
                 </article>
               ))}

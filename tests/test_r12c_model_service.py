@@ -272,3 +272,27 @@ def test_chat_timeout_force_stops_wedged_process_and_allows_clean_reload(setup_m
     assert killed == [wedged.pid]
     assert manager.pid is None
     assert not manager._lock_held
+
+
+def test_old_request_timeout_does_not_stop_replaced_process(setup_manager, monkeypatch):
+    manager, processes, _ = setup_manager
+    manager.start()
+    manager.verify_loaded()
+    original_client = manager._client
+
+    def timeout_after_replacement(_request):
+        processes[0].returncode = 1
+        monkeypatch.setattr(manager, "_client", original_client)
+        assert manager.recover_if_exited()
+        raise httpx.ReadTimeout("stale generation")
+
+    monkeypatch.setattr(manager, "_client", lambda: httpx.Client(
+        base_url="http://127.0.0.1:29187", transport=httpx.MockTransport(timeout_after_replacement),
+    ))
+    try:
+        with pytest.raises(ModelServiceError, match="MODEL_GENERATION_TIMEOUT"):
+            manager.complete("test")
+        assert manager.pid == processes[1].pid
+        assert not processes[1].signals and manager.is_ready()
+    finally:
+        manager.stop()

@@ -12,7 +12,10 @@ MemoryType = Literal[
     "state_change",
     "plot_point",
     "episodic_summary",
+    "event",
+    "task",
 ]
+MemoryPolicy = Literal["off", "review", "high_confidence", "explicit"]
 
 
 class MemoryAtom(BaseModel):
@@ -28,6 +31,7 @@ class MemoryAtom(BaseModel):
     confidence: float
     confirmed: bool
     source_event_id: UUID | None = None
+    source_message_id: UUID | None = None
     source_runtime_mode: Literal["local", "api", "import", "human"]
     valid_from: datetime | None = None
     valid_to: datetime | None = None

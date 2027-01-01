@@ -139,6 +139,8 @@ def test_model_service_cancel_active_closes_client():
 
 
 def test_chat_detailed_raises_cancelled_when_client_closed():
+    from threading import Lock, RLock
+
     class StubManager(ModelServiceManager):
         @property
         def pid(self) -> int:
@@ -158,6 +160,9 @@ def test_chat_detailed_raises_cancelled_when_client_closed():
     manager = StubManager.__new__(StubManager)
     manager.config = Mock(max_tokens=100, alias="qwen", generation_timeout_seconds=5)
     manager._verified_pid = 1234
+    manager._generation_lock = Lock()
+    manager._lifecycle_lock = RLock()
+    manager._process = Mock(pid=1234, poll=Mock(return_value=None))
     manager._active_client = None
     manager._fake = fake
 

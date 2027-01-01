@@ -1,21 +1,25 @@
 from collections.abc import Callable
-from datetime import UTC, datetime
 from datetime import UTC, datetime, timedelta
+import logging
 from time import perf_counter
 from uuid import UUID, uuid4
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from packages.context_builder.builder import ContextBuilder
 from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, R12C10_TEST_MODE, InferenceJobService
 from packages.knowledge.service import KnowledgeService
-from packages.memory.service import MemoryService
+from packages.memory.service import MemoryNotFoundError, MemoryService, personal_recall_requested
+from packages.persistence.config import settings
 from packages.persistence.models import InteractionTrace, Message, R12C13RequestExecution, SessionRecord
 from packages.providers.base import ProviderError
+from packages.providers.pool_chat import ChatModeRouter
 from packages.providers.router import ProviderRouter
-from packages.schemas.chat import AgentResponse, ChatEvent, ChatRequest, ChatResult
+from packages.schemas.chat import AgentResponse, ChatEvent, ChatRequest, ChatResult, KnowledgeSource
 from packages.schemas.inference import InferenceJobPayload
-from packages.schemas.memory import MemoryCandidateCreate
+
+logger = logging.getLogger(__name__)
 
 
 class ChatService:
@@ -70,7 +74,12 @@ class ChatService:
         session.flush()
         return job.id
 
-    async def chat(self, request: ChatRequest, debug_observer: Callable[[object, list[dict[str, str]]], None] | None = None) -> ChatResult:
+    async def chat(
+        self, request: ChatRequest,
+        debug_observer: Callable[[object, list[dict[str, str]]], None] | None = None,
+        *, memory_owner: UUID | None = None, enable_personal_memory: bool = True,
+        allow_knowledge_embedding: bool = True,
+    ) -> ChatResult:
         chat_started = perf_counter()
         trace_id = request.generation_id or uuid4()
         event = ChatEvent(
@@ -83,31 +92,81 @@ class ChatService:
             timestamp=datetime.now(UTC),
             metadata=request.metadata,
         )
+        record = self.session.get(SessionRecord, event.session_id)
+        if record is not None and (
+            record.user_id != event.user_id or record.channel != event.channel
+            or (record.channel == "web" and record.owner_user_id is not None and record.owner_user_id != memory_owner)
+        ):
+            raise LookupError("Session not found")
+        if memory_owner is not None and not (
+            record is not None and record.owner_user_id == memory_owner and event.channel == "web"
+            and event.user_id == str(memory_owner)
+        ):
+            raise LookupError("Session not found")
         selection_started = perf_counter()
         route = await self.router.select()
+        private_memory_enabled = memory_owner is not None and enable_personal_memory
+        private_context_allowed = private_memory_enabled and self.router.mode == "local_worker"
+        external_history_only = private_memory_enabled and not private_context_allowed
         timing_metadata: dict[str, int | None] = {
             "local_worker_selection_ms": round((perf_counter() - selection_started) * 1000),
             "memory_retrieval_ms": None,
         }
         knowledge_started = perf_counter()
-        knowledge_chunks = await self.knowledge_service.asearch(event.text) if self.knowledge_service else []
+        knowledge_chunks = []
+        query_embedding: tuple[str, list[float]] | None = None
+        memory_service = MemoryService(self.session)
+        if self.knowledge_service is not None and not external_history_only:
+            has_documents = self.knowledge_service.repository.has_active_documents()
+            model = self.knowledge_service.embedding_provider.model_id
+            want_vectors = has_documents or (
+                allow_knowledge_embedding and private_context_allowed and personal_recall_requested(event.text)
+                and memory_service.repository.has_personal_embedding(event.user_id, request.persona_id, model)
+            )
+            try:
+                if allow_knowledge_embedding and want_vectors:
+                    embedding_started = perf_counter()
+                    vector = await self.knowledge_service.embed_query(event.text)
+                    timing_metadata["embedding_ms"] = round((perf_counter() - embedding_started) * 1000)
+                    query_embedding = model, vector
+                    if has_documents:
+                        knowledge_chunks = self.knowledge_service.search_with_vector(event.text, vector)
+                elif has_documents:
+                    timing_metadata["knowledge_keyword_only"] = 1
+                    knowledge_chunks = self.knowledge_service.keyword_search(event.text)
+            except ProviderError as exc:
+                if memory_owner is None:
+                    raise
+                logger.warning("Chat retrieval unavailable trace=%s kind=%s", trace_id, type(exc).__name__)
+                timing_metadata["knowledge_unavailable"] = 1
+                if has_documents:
+                    knowledge_chunks = self.knowledge_service.keyword_search(event.text)
         timing_metadata["knowledge_retrieval_ms"] = round((perf_counter() - knowledge_started) * 1000)
         context_started = perf_counter()
-        context = ContextBuilder(self.session).build(
+        builder = (
+            ContextBuilder(self.session, context_window=settings.web_local_context_tokens)
+            if private_context_allowed else ContextBuilder(self.session)
+        )
+        context = builder.build(
             event,
             route.runtime_mode,
             request.persona_id,
             request.card_id,
             knowledge_chunks,
+            allow_personal=private_context_allowed,
+            external_history_only=external_history_only,
+            memory_query_embedding=query_embedding,
         )
         timing_metadata["context_build_ms"] = round((perf_counter() - context_started) * 1000)
+        timing_metadata["memory_retrieval_ms"] = context.memory_retrieval_ms
         started_at = perf_counter()
         model_messages = ContextBuilder.to_messages(context, event)
         if debug_observer is not None:
             debug_observer(context, model_messages)
         try:
+            provider_options = {"current_user_text": event.text} if isinstance(self.router, ChatModeRouter) else {}
             response, route = await self.router.generate(
-                model_messages, AgentResponse, str(trace_id), route, session_id=request.session_id
+                model_messages, AgentResponse, str(trace_id), route, session_id=request.session_id, **provider_options,
             )
         except ProviderError as exc:
             trace_metadata = getattr(exc, "failover_trace_metadata", None)
@@ -121,13 +180,38 @@ class ChatService:
         timing_metadata.update(route.trace_metadata or {})
         timing_metadata.setdefault("total_provider_ms", latency_ms)
         timing_metadata["total_chat_ms"] = round((perf_counter() - chat_started) * 1000)
-        self._persist(event, context, response, route, latency_ms, request.persona_id, timing_metadata)
+        sources = [
+            KnowledgeSource(
+                id=chunk.id, document_id=chunk.document_id, source_uri=chunk.source_uri,
+                document_version=chunk.document_version, ordinal=chunk.ordinal,
+            )
+            for chunk in context.knowledge_chunks
+        ]
+        user_message = self._persist(event, context, response, route, latency_ms, timing_metadata, sources)
         self.session.commit()
+        if memory_owner is not None and enable_personal_memory and isinstance(response, AgentResponse):
+            try:
+                memory = memory_service.extract_personal(
+                    owner=memory_owner, persona_id=request.persona_id, session_id=event.session_id,
+                    source_message_id=user_message.id, source_event_id=event.event_id, text=event.text,
+                    proposals=response.memory_candidates, runtime_mode=route.runtime_mode,
+                )
+                self.session.commit()
+            except (MemoryNotFoundError, SQLAlchemyError) as exc:
+                self.session.rollback()
+                logger.warning("Personal memory write failed trace=%s kind=%s", trace_id, type(exc).__name__)
+            else:
+                if (
+                    memory is not None and private_context_allowed and allow_knowledge_embedding
+                    and self.knowledge_service is not None
+                ):
+                    await memory_service.index_personal(memory_owner, memory, self.knowledge_service.embedding_provider)
         return ChatResult(
             trace_id=trace_id,
             runtime_mode=route.runtime_mode,
             provider=route.provider.name,
             response=response,
+            knowledge_sources=sources,
         )
 
     def _persist(
@@ -137,9 +221,9 @@ class ChatService:
         response,
         route,
         latency_ms: int,
-        persona_id: str,
         timing_metadata: dict[str, object],
-    ) -> None:
+        knowledge_sources: list[KnowledgeSource],
+    ) -> Message:
         session_record = self.session.get(SessionRecord, event.session_id)
         if session_record is None:
             session_record = SessionRecord(
@@ -151,16 +235,13 @@ class ChatService:
             self.session.flush()
         user_created_at = datetime.now(UTC)
         assistant_created_at = user_created_at + timedelta(microseconds=1)
+        user_message = Message(
+            session_id=event.session_id, role="user", content=event.text, trace_id=event.trace_id,
+            created_at=user_created_at, updated_at=user_created_at,
+        )
         self.session.add_all(
             [
-                Message(
-                    session_id=event.session_id,
-                    role="user",
-                    content=event.text,
-                    trace_id=event.trace_id,
-                    created_at=user_created_at,
-                    updated_at=user_created_at,
-                ),
+                user_message,
                 Message(
                     session_id=event.session_id,
                     role="assistant",
@@ -171,22 +252,6 @@ class ChatService:
                 ),
             ]
         )
-        memory_service = MemoryService(self.session)
-        for candidate in response.memory_candidates:
-            memory_service.create_candidate(
-                MemoryCandidateCreate(
-                    **(
-                        candidate.model_dump()
-                        | {
-                            "source_event_id": event.event_id,
-                            "source_runtime_mode": route.runtime_mode,
-                            "persona_id": persona_id,
-                            "subject_id": event.user_id,
-                            "session_id": event.session_id,
-                        }
-                    ),
-                )
-            )
         self.session.add(
             InteractionTrace(
                 id=event.trace_id,
@@ -197,17 +262,20 @@ class ChatService:
                     "persona_version": context.persona_version,
                     "memory_ids": [str(memory.id) for memory in context.memories],
                     "knowledge_chunk_ids": [str(chunk.id) for chunk in context.knowledge_chunks],
+                    "knowledge_sources": [source.model_dump(mode="json") for source in knowledge_sources],
+                    "summary_source_message_ids": [str(entry.source_message_id) for entry in context.session_summary],
                     "behavior_example_ids": [str(example.id) for example in context.behavior_examples],
                     "runtime_mode": route.runtime_mode,
                     "provider": route.provider.name,
                     "model_id": route.provider.model_id,
-                    "response": response.model_dump(mode="json"),
+                    "response": response.model_dump(mode="json", exclude={"memory_candidates"}),
                     "latency_ms": latency_ms,
                     **(route.trace_metadata or {}),
                     "timing": timing_metadata,
                 },
             )
         )
+        return user_message
 
     def _persist_failure_trace(
         self,

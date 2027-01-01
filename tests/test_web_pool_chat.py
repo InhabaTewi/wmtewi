@@ -56,7 +56,7 @@ async def test_hybrid_requires_permission_and_keeps_context_local(monkeypatch):
     assert rejected.value.status_code == 403
     messages = [{"role": "system", "content": "private"}, {"role": "user", "content": "task"}]
     response, route = await ChatModeRouter("HYBRID_AGENT", local, external, analyze=True).generate(
-        messages, AgentResponse, "trace")
+        messages, AgentResponse, "trace", current_user_text="task")
     assert response.speech == "local" and route.runtime_mode == "local"
     assert "private" not in str(external.generate.await_args)
     assert "reference" in local.generate.await_args.args[0][-1]["content"]
@@ -229,11 +229,13 @@ async def test_qq_hybrid_keeps_external_scope_to_current_question():
     external.generate.return_value = Analysis(analysis="reference")
     messages = [
         {"role": "system", "content": "private persona and history"},
-        {"role": "user", "content": "task"},
+        {"role": "user", "content": "private retrieved data\n\ntask"},
     ]
     response, route = await ChatModeRouter("HYBRID_AGENT", local, external, analyze=True).generate(
-        messages, AgentResponse, "trace")
+        messages, AgentResponse, "trace", current_user_text="task")
     assert response.speech == "local" and route.runtime_mode == "local"
     assert "private persona and history" not in str(external.generate.await_args)
+    assert "private retrieved data" not in str(external.generate.await_args)
+    assert "private retrieved data" in str(local.generate.await_args)
     assert "task" in str(external.generate.await_args)
     assert route.trace_metadata["external_analysis"] is True

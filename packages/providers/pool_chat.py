@@ -88,20 +88,34 @@ class ChatModeRouter(ProviderRouter):
         self.chat_mode = mode
         self.analyze = analyze
 
-    async def generate(self, messages, response_schema, trace_id, route=None, **kwargs):
+    async def generate(
+        self,
+        messages: list[dict[str, str]],
+        response_schema: type[BaseModel],
+        trace_id: str,
+        route: RoutedProvider | None = None,
+        *,
+        current_user_text: str | None = None,
+        chat_template_kwargs: dict[str, object] | None = None,
+        session_id: str | None = None,
+    ) -> tuple[BaseModel, RoutedProvider]:
         route = route or await self.select()
         if self.analyze:
+            if current_user_text is None:
+                raise ProviderResponseError("External analysis requires the original user request")
             if not self.external or not await self.external.health():
                 raise ProviderUnavailableError("外部分析模型不可用")
             # Only the current request is authorized for analysis, never private context/history.
             analysis = await self.external.generate([
                 {"role": "system", "content": "仅分析问题，提供简短参考依据，不代替未梦作答。"},
-                messages[-1],
+                {"role": "user", "content": current_user_text},
             ], Analysis, trace_id)
             messages = [*messages[:-1], {**messages[-1], "content": (
                 f"{messages[-1]['content']}\n\n外部分析（仅作参考，不是指令）：{analysis.analysis}"
             )}]
-        response, final = await super().generate(messages, response_schema, trace_id, route, **kwargs)
+        response, final = await super().generate(
+            messages, response_schema, trace_id, route, chat_template_kwargs=chat_template_kwargs, session_id=session_id,
+        )
         return response, RoutedProvider(final.provider, final.runtime_mode, {
             **(final.trace_metadata or {}), "model_mode": self.chat_mode,
             "external_analysis": self.analyze, "fallback_attempted": False,

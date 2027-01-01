@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
+from packages.schemas.chat import KnowledgeSource
+
 
 class DevLoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
@@ -103,6 +105,7 @@ class UserMessageRead(BaseModel):
     content: str
     trace_id: UUID | None
     created_at: datetime
+    knowledge_sources: list[KnowledgeSource] = Field(default_factory=list)
 
 
 ChatMode = Literal["LOCAL_ONLY", "EXTERNAL_ONLY", "HYBRID_AGENT"]

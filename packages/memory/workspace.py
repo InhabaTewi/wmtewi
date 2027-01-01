@@ -47,7 +47,9 @@ class MemoryWorkspaceService:
             raise ValueError("Unsupported Memory Workspace view or sort field.")
 
     def _atom_statement(self, filters: MemoryWorkspaceFilters):
-        statement = select(MemoryAtomRecord).where(MemoryAtomRecord.valid_to.is_(None))
+        statement = select(MemoryAtomRecord).where(
+            MemoryAtomRecord.valid_to.is_(None), MemoryAtomRecord.scope != "personal",
+        )
         if filters.scope:
             statement = statement.where(MemoryAtomRecord.scope == filters.scope)
         if filters.card_id:

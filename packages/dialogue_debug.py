@@ -165,7 +165,12 @@ class DialogueDebugService:
         captured: dict[str, object] = {}
         def observe(context: Any, messages: list[dict[str, str]]) -> None:
             captured.update({"context": summarizeContextBuilderInput(context), "model_messages": summarizeModelMessages(messages)})
-        result = await ChatService(self.session, self._override_router(provider_override, model_override), self.knowledge_service).chat(ChatRequest(channel="web", session_id=debug.session_id, user_id=str(actor.id), text=content), debug_observer=observe)
+        result = await ChatService(
+            self.session, self._override_router(provider_override, model_override), self.knowledge_service,
+        ).chat(
+            ChatRequest(channel="web", session_id=debug.session_id, user_id=str(actor.id), text=content),
+            debug_observer=observe, memory_owner=actor.id, enable_personal_memory=False,
+        )
         trace = self.session.get(InteractionTrace, result.trace_id)
         payload = trace.payload if trace is not None else {}
         timing = payload.get("timing") if isinstance(payload.get("timing"), dict) else {}

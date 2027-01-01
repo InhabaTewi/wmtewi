@@ -1,3 +1,6 @@
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, SecretStr
@@ -5,12 +8,14 @@ from pydantic import BaseModel, SecretStr
 from apps.control_api import dependencies
 from apps.control_api.main import app, get_knowledge_service, get_provider_router
 from packages.chat.service import ChatService
+from packages.context_builder.builder import ContextBuilder
 from packages.knowledge.embedding import HashEmbeddingProvider
 from packages.knowledge.service import KnowledgeService
 from packages.memory.service import MemoryService
+from packages.persistence.models import Message, SessionRecord, User
 from packages.persona.repository import PersonaRepository
 from packages.providers.router import ProviderRouter
-from packages.schemas.chat import AgentResponse, ChatRequest
+from packages.schemas.chat import AgentResponse, ChatEvent, ChatRequest
 from packages.schemas.knowledge import KnowledgeDocumentCreate
 from packages.schemas.memory import MemoryCandidateCreate
 from packages.schemas.persona import PersonaPackage
@@ -41,33 +46,53 @@ async def test_chat_combines_persona_matching_memory_and_knowledge(session) -> N
             system_prompt="Unique persona instruction.",
         )
     )
-    memory = MemoryService(session).create_candidate(
-        MemoryCandidateCreate(
-            type="preference",
-            content="User prefers jasmine tea.",
-            scope="shared",
-            persona_id="inaba",
-            subject_id="user-1",
-            session_id="prior-session",
-            source_runtime_mode="human",
-        )
-    )
-    MemoryService(session).confirm(memory.id)
+    owner = User(display_name="Synthetic owner", auth_type="local", is_active=True)
+    session.add(owner)
+    session.flush()
+    for session_id in ("prior-session", "session-1"):
+        session.add(SessionRecord(id=session_id, channel="web", user_id=str(owner.id), owner_user_id=owner.id))
     knowledge = KnowledgeService(session, HashEmbeddingProvider())
     knowledge.ingest(
         KnowledgeDocumentCreate(source_uri="knowledge/tea.md", content="# Tea\nJasmine tea is fragrant.")
     )
     provider = CapturingProvider()
-
-    result = await ChatService(session, ProviderRouter(external=provider), knowledge).chat(
-        ChatRequest(channel="web", session_id="session-1", user_id="user-1", text="Tell me about jasmine tea")
+    memory_service = MemoryService(session)
+    memory_service.set_policy(owner.id, "high_confidence")
+    session.commit()
+    chat_service = ChatService(session, ProviderRouter(external=None, local=provider, mode="local_worker"), knowledge)
+    await chat_service.chat(
+        ChatRequest(channel="web", session_id="prior-session", user_id=str(owner.id), text="I prefer jasmine tea"),
+        memory_owner=owner.id,
+    )
+    result = await chat_service.chat(
+        ChatRequest(channel="web", session_id="session-1", user_id=str(owner.id), text="Tell me about jasmine tea"),
+        memory_owner=owner.id,
     )
     joined_prompt = "\n".join(message["content"] for message in provider.messages)
 
     assert result.response.speech == "Context received."
     assert "Unique persona instruction." in joined_prompt
-    assert "User prefers jasmine tea." in joined_prompt
+    assert "I prefer jasmine tea" in joined_prompt
     assert "Jasmine tea is fragrant." in joined_prompt
+    assert result.knowledge_sources[0].source_uri == "knowledge/tea.md"
+    assert result.knowledge_sources[0].document_version == 1
+    assert "content" not in result.knowledge_sources[0].model_dump()
+
+    external = CapturingProvider()
+    external_chat = ChatService(session, ProviderRouter(external=external), knowledge)
+    for prompt in ("Tell me about jasmine tea", "What did I just ask?"):
+        await external_chat.chat(
+            ChatRequest(channel="web", session_id="prior-session", user_id=str(owner.id), text=prompt),
+            memory_owner=owner.id,
+        )
+    external_prompt = "\n".join(message["content"] for message in external.messages)
+    assert "Tell me about jasmine tea" in external_prompt
+    assert "I prefer jasmine tea" not in external_prompt
+    assert "Jasmine tea is fragrant." not in external_prompt
+    with pytest.raises(LookupError, match="Session not found"):
+        await external_chat.chat(
+            ChatRequest(channel="web", session_id="prior-session", user_id=str(owner.id), text="No authenticated owner"),
+        )
 
 
 def test_chat_endpoint_passes_persona_memory_and_knowledge_to_provider(session, monkeypatch) -> None:
@@ -128,3 +153,38 @@ def test_chat_endpoint_passes_persona_memory_and_knowledge_to_provider(session, 
     assert "Endpoint persona instruction." in prompt
     assert "Endpoint memory." in prompt
     assert "Endpoint knowledge." in prompt
+
+
+def test_local_summary_has_bounded_source_only_from_its_session(session):
+    PersonaRepository(session).upsert_version(PersonaPackage(
+        persona_id="inaba", version="unit", display_name="Synthetic", system_prompt="Reply using supplied evidence.",
+    ))
+    start = datetime.now(UTC)
+    for thread, owner in (("summary-test", "owner"), ("other-summary", "other")):
+        session.add(SessionRecord(id=thread, channel="web", user_id=owner))
+    session.flush()
+    goal = Message(
+        session_id="summary-test", role="user", content="This session we are cataloging synthetic meteors.",
+        created_at=start,
+    )
+    session.add_all([goal, Message(
+        session_id="other-summary", role="user", content="This session is a different user's task.",
+        created_at=start,
+    )])
+    for turn in range(1, 14):
+        session.add(Message(
+            session_id="summary-test", role="user", content="Intervening detail. " * 50,
+            created_at=start + timedelta(seconds=turn),
+        ))
+    session.flush()
+    event = ChatEvent(
+        event_id=uuid4(), trace_id=uuid4(), channel="web", session_id="summary-test",
+        user_id="owner", text="What are we cataloging?", timestamp=start + timedelta(seconds=14),
+    )
+    builder = ContextBuilder(session, context_window=3072, answer_reserve=1024)
+    context = builder.build(event, "local", allow_personal=True)
+    assert [entry.source_message_id for entry in context.session_summary] == [goal.id]
+    messages = builder.to_messages(context, event)
+    assert "cataloging synthetic meteors" in messages[-1]["content"]
+    assert "different user" not in str(messages)
+    assert sum(len(message["content"].encode("utf-8")) + 12 for message in messages) <= 2048

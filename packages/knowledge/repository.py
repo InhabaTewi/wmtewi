@@ -2,16 +2,19 @@ from uuid import UUID
 
 import math
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from packages.persistence.models import KnowledgeChunk, KnowledgeDocument, KnowledgeEmbedding
+from packages.persistence.models import KnowledgeChunk, KnowledgeCollection, KnowledgeDocument, KnowledgeEmbedding
 
 
 class KnowledgeRepository:
-    def __init__(self, session: Session, collection_id: UUID | None = None) -> None:
+    def __init__(
+        self, session: Session, collection_id: UUID | None = None, *, reader_user_id: UUID | None = None,
+    ) -> None:
         self.session = session
         self.collection_id = collection_id
+        self.reader_user_id = reader_user_id
 
     def _scope_condition(self):
         if self.collection_id is None:
@@ -23,14 +26,22 @@ class KnowledgeRepository:
             return KnowledgeDocument.is_active.is_(True)
         return KnowledgeDocument.collection_active.is_(True)
 
-    def active_by_source(self, source_uri: str) -> KnowledgeDocument | None:
-        return self.session.scalar(
-            select(KnowledgeDocument).where(
-                KnowledgeDocument.source_uri == source_uri,
-                self._active_condition(),
-                self._scope_condition(),
-            )
+    def _visible(self):
+        if self.reader_user_id is None:
+            return and_(self._active_condition(), self._scope_condition())
+        owned = select(KnowledgeCollection.id).where(KnowledgeCollection.owner_user_id == self.reader_user_id)
+        return or_(
+            and_(KnowledgeDocument.collection_id.is_(None), KnowledgeDocument.is_active.is_(True)),
+            and_(KnowledgeDocument.collection_id.in_(owned), KnowledgeDocument.collection_active.is_(True)),
         )
+
+    def active_by_source(self, source_uri: str, *, for_update: bool = False) -> KnowledgeDocument | None:
+        statement = select(KnowledgeDocument).where(
+            KnowledgeDocument.source_uri == source_uri,
+            self._active_condition(),
+            self._scope_condition(),
+        )
+        return self.session.scalar(statement.with_for_update() if for_update else statement)
 
     def next_version_for_source(self, source_uri: str) -> int:
         current_max = self.session.scalar(
@@ -52,12 +63,11 @@ class KnowledgeRepository:
 
     def has_active_documents(self) -> bool:
         return self.session.scalar(select(KnowledgeDocument.id).where(
-            self._active_condition(), self._scope_condition()).limit(1)) is not None
+            self._visible()).limit(1)) is not None
 
     def list_active(self, source_uri: str | None = None) -> list[KnowledgeDocument]:
         statement = select(KnowledgeDocument).where(
-            self._active_condition(),
-            self._scope_condition(),
+            self._visible(),
         )
         if source_uri is not None:
             statement = statement.where(KnowledgeDocument.source_uri == source_uri)
@@ -91,12 +101,26 @@ class KnowledgeRepository:
             select(KnowledgeChunk, KnowledgeEmbedding)
             .join(KnowledgeEmbedding, KnowledgeEmbedding.chunk_id == KnowledgeChunk.id)
             .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
-            .where(
-                self._active_condition(),
-                self._scope_condition(),
-            )
+            .where(self._visible())
         )
         return list(self.session.execute(statement).all())
+
+    def keyword_candidates(self, terms: list[str], limit: int) -> list[KnowledgeChunk]:
+        if not terms:
+            return []
+        conditions = [KnowledgeChunk.content.icontains(term, autoescape=True) for term in terms]
+        return list(self.session.scalars(select(KnowledgeChunk).join(KnowledgeDocument).where(
+            self._visible(), or_(*conditions),
+        ).order_by(KnowledgeChunk.ordinal, KnowledgeChunk.id).limit(limit)))
+
+    def sources(self, document_ids: set[UUID]) -> dict[UUID, KnowledgeDocument]:
+        if not document_ids:
+            return {}
+        return {item.id: item for item in self.session.scalars(
+            select(KnowledgeDocument).where(
+                KnowledgeDocument.id.in_(document_ids), self._visible(),
+            ),
+        )}
 
     @property
     def supports_vector_search(self) -> bool:
@@ -112,11 +136,10 @@ class KnowledgeRepository:
             .join(KnowledgeEmbedding, KnowledgeEmbedding.chunk_id == KnowledgeChunk.id)
             .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
             .where(
-                self._active_condition(),
-                self._scope_condition(),
+                self._visible(),
                 KnowledgeEmbedding.embedding_model == model_id,
             )
-            .order_by(distance)
+            .order_by(distance, KnowledgeChunk.id)
             .limit(limit)
         )
         return [(chunk, 1.0 - float(distance)) for chunk, distance in self.session.execute(statement)]

@@ -132,6 +132,7 @@ def _owned_collection(
         select(KnowledgeCollection).where(
             KnowledgeCollection.id == collection_id,
             KnowledgeCollection.owner_principal_id == UUID(principal.identifier),
+            KnowledgeCollection.owner_user_id.is_(None),
         )
     )
     if collection is None:

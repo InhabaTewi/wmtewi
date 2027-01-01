@@ -318,6 +318,10 @@ async def get_knowledge_service(
         await knowledge.embedding_provider.aclose()
 
 
+def personal_gte_available(knowledge: KnowledgeService) -> bool:
+    return settings.personal_gte_enabled and knowledge.embedding_provider.model_id == KnowledgeService.GTE_INSTRUCT_MODEL
+
+
 def get_operations_service(session: Session = Depends(get_session)) -> OperationsService:
     return OperationsService(session, operations_runner())
 

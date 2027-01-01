@@ -1,21 +1,67 @@
 from datetime import UTC, datetime
+import hashlib
+import json
+import logging
+import re
 from uuid import UUID
 
+from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from packages.knowledge.embedding import EmbeddingProvider, cosine_similarity, validate_embeddings
+from packages.memory.extraction import extract_fact, fact_slot, fact_text, may_store
 from packages.memory.repository import MemoryRepository
-from packages.persistence.models import MemoryAtomRecord
+from packages.persistence.config import settings
+from packages.persistence.models import (
+    MemoryAtomRecord, PersonalMemoryEmbedding, PersonalMemoryPreference, SessionRecord, User,
+)
+from packages.providers.base import ProviderError
 from packages.schemas.memory import (
     MemoryAtom,
+    MemoryCandidate,
     MemoryCandidateCreate,
     MemoryImportAtom,
+    MemoryPolicy,
     MemorySearchRequest,
     MemorySupersedeRequest,
 )
 
+logger = logging.getLogger(__name__)
+_GREETING = re.compile(r"(?:早|早安|你好|你好呀|晚上好|晚安|hi|hello|hey|good (?:morning|evening|night))[!！.。？?\s]*", re.I)
+_STOP_WORDS = {"what", "which", "who", "why", "the", "me", "my", "we", "is", "a", "do", "i", "you", "did", "name"}
+
+
+def personal_recall_requested(text: str) -> bool:
+    return _GREETING.fullmatch(text.strip()) is None
+
+
+def _recall_terms(text: str) -> set[str]:
+    terms = set()
+    for word in re.findall(r"[a-z]{2,}|[0-9]{2,}|[\u3400-\u9fff]+", fact_text(text)):
+        if "\u3400" <= word[0] <= "\u9fff":
+            terms.update(word[index:index + 2] for index in range(len(word) - 1))
+        elif word not in _STOP_WORDS:
+            terms.add(word.removesuffix("s") if len(word) > 4 else word)
+    return terms
+
 
 class MemoryNotFoundError(Exception):
     pass
+
+
+class MemoryWriteError(ValueError):
+    pass
+
+
+def qq_memory_group(record: SessionRecord | None) -> str | None:
+    if record is None or record.channel != "qq" or not record.channel_user_key:
+        return None
+    prefix, suffix = "qq:group:", f":user:{record.channel_user_key}"
+    if not record.id.startswith(prefix) or not record.id.endswith(suffix):
+        return None
+    group_id = record.id[len(prefix):-len(suffix)]
+    return f"qq:{group_id}" if group_id.isascii() and group_id.isdecimal() else None
 
 
 class MemoryService:
@@ -27,10 +73,15 @@ class MemoryService:
         return [self._to_dto(record) for record in self.repository.search(**request.model_dump())]
 
     def create_candidate(self, candidate: MemoryCandidateCreate) -> MemoryAtom:
+        if candidate.scope == "personal":
+            raise MemoryWriteError("Personal memory requires an authenticated owner")
+        group_key = self._candidate_group(candidate)
         duplicate = self.repository.find_duplicate(
             content=candidate.content,
             scope=candidate.scope,
             subject_id=candidate.subject_id,
+            persona_id=candidate.persona_id,
+            session_id=candidate.session_id,
         )
         if duplicate is not None:
             return self._to_dto(duplicate)
@@ -43,6 +94,7 @@ class MemoryService:
             session_id=candidate.session_id,
             content=candidate.content,
             scope=candidate.scope,
+            group_key=group_key,
             importance=candidate.importance,
             confidence=candidate.confidence,
             confirmed=False,
@@ -59,6 +111,9 @@ class MemoryService:
 
     def supersede(self, memory_id: UUID, replacement: MemorySupersedeRequest) -> MemoryAtom:
         previous = self._require(memory_id)
+        if replacement.scope == "personal":
+            raise MemoryWriteError("Personal memory requires an authenticated owner")
+        group_key = self._candidate_group(replacement)
         previous.valid_to = datetime.now(UTC)
         record = MemoryAtomRecord(
             type=replacement.type,
@@ -68,6 +123,7 @@ class MemoryService:
             session_id=replacement.session_id,
             content=replacement.content,
             scope=replacement.scope,
+            group_key=group_key,
             importance=replacement.importance,
             confidence=replacement.confidence,
             confirmed=False,
@@ -78,15 +134,243 @@ class MemoryService:
         )
         return self._to_dto(self.repository.add(record))
 
-    def by_context(self, *, persona_id: str, subject_id: str, session_id: str) -> list[MemoryAtom]:
-        return [
-            self._to_dto(record)
-            for record in self.repository.search_for_context(
-                persona_id=persona_id,
-                subject_id=subject_id,
-                session_id=session_id,
-            )
-        ]
+    def _candidate_group(self, candidate: MemoryCandidateCreate) -> str | None:
+        if candidate.scope != "group" or candidate.session_id is None:
+            return None
+        source = self.session.get(SessionRecord, candidate.session_id)
+        group_key = qq_memory_group(source)
+        if group_key is not None and (source is None or source.user_id != candidate.subject_id):
+            raise MemoryWriteError("Group memory subject does not match its source session")
+        return group_key
+
+    def by_subject(self, subject_id: str) -> list[MemoryAtom]:
+        return self.search(MemorySearchRequest(subject_id=subject_id))
+
+    def by_context(
+        self, *, persona_id: str, subject_id: str, session_id: str, allow_personal: bool = False,
+        query: str | None = None, query_embedding: tuple[str, list[float]] | None = None,
+    ) -> list[MemoryAtom]:
+        record = self.session.get(SessionRecord, session_id)
+        if record is not None and record.user_id != subject_id:
+            return []
+        group_key = qq_memory_group(record)
+        personal = (
+            allow_personal and record is not None and record.channel == "web"
+            and record.owner_user_id is not None and str(record.owner_user_id) == subject_id
+        )
+        if query is not None and not personal_recall_requested(query):
+            personal = False
+        atoms = self.repository.search_for_context(
+            persona_id=persona_id, subject_id=subject_id, session_id=session_id,
+            allow_personal=personal, group_key=group_key,
+            limit=settings.personal_memory_candidate_limit if personal and query is not None else 20,
+        )
+        if personal and query is not None:
+            scoped = [atom for atom in atoms if atom.scope == "personal"]
+            legacy = [atom for atom in atoms if atom.scope != "personal"][:20]
+            atoms = self._rank_personal(scoped, query, query_embedding) + legacy
+        return [self._to_dto(atom) for atom in atoms]
+
+    def _rank_personal(
+        self, atoms: list[MemoryAtomRecord], query: str, query_embedding: tuple[str, list[float]] | None,
+    ) -> list[MemoryAtomRecord]:
+        model, vector = query_embedding if query_embedding is not None else ("", [])
+        embeddings = self.repository.personal_embeddings({atom.id for atom in atoms}, model) if vector else {}
+        query_terms = _recall_terms(query)
+        ranked: list[tuple[float, MemoryAtomRecord]] = []
+        for atom in atoms:
+            keyword = len(query_terms & _recall_terms(atom.content))
+            embedding = embeddings.get(atom.id)
+            semantic = cosine_similarity(vector, embedding) if embedding is not None else 0.0
+            if keyword or semantic >= 0.37:
+                score = semantic + 0.22 * min(keyword, 4) + 0.06 * atom.importance + 0.04 * atom.confidence
+                ranked.append((score, atom))
+        ranked.sort(key=lambda result: -result[0])
+        return [atom for _, atom in ranked[:settings.personal_memory_context_limit]]
+
+    def policy(self, user_id: UUID) -> MemoryPolicy:
+        record = self.session.get(PersonalMemoryPreference, user_id)
+        value = record.policy if record else "review"
+        if value == "high_confidence":
+            return "high_confidence"
+        if value == "explicit":
+            return "explicit"
+        if value == "review":
+            return "review"
+        return "off"
+
+    def set_policy(self, user_id: UUID, policy: MemoryPolicy) -> None:
+        self._lock_owner(user_id)
+        self.session.merge(PersonalMemoryPreference(user_id=user_id, policy=policy))
+
+    def extract_personal(
+        self,
+        *,
+        owner: UUID,
+        persona_id: str,
+        session_id: str,
+        source_message_id: UUID,
+        source_event_id: UUID,
+        text: str,
+        proposals: list[MemoryCandidate],
+        runtime_mode: str,
+    ) -> MemoryAtom | None:
+        fact = extract_fact(text, proposals)
+        if fact is None:
+            return None
+        self._lock_owner(owner)
+        policy = self.policy(owner)
+        if policy == "off" or (policy == "explicit" and not fact.explicit):
+            return None
+        key = self._fact_key(owner, persona_id, fact.content)
+        if self._has_fact(key):
+            return None
+        conflict = self._conflicting_fact(owner, persona_id, fact.type, fact.content)
+        record = self.repository.add(MemoryAtomRecord(
+            type=fact.type,
+            subject_id=str(owner),
+            persona_id=persona_id,
+            session_id=session_id,
+            content=fact.content,
+            scope="personal",
+            importance=0.7 if fact.explicit else 0.5,
+            confidence=0.95 if fact.eligible_for_auto_confirm else 0.5,
+            confirmed=conflict is None and policy in {"high_confidence", "explicit"} and fact.eligible_for_auto_confirm,
+            source_event_id=source_event_id,
+            source_message_id=source_message_id,
+            source_runtime_mode=runtime_mode,
+            active_fact_key=key,
+            supersedes_id=conflict.id if conflict is not None else None,
+        ))
+        return self._to_dto(record)
+
+    async def index_personal(self, owner: UUID, memory: MemoryAtom, provider: EmbeddingProvider) -> None:
+        try:
+            vectors = await provider.aembed([memory.content])
+            validate_embeddings(vectors, 1)
+            self._lock_owner(owner)
+            current = self._active_personal(owner, memory.id)
+            if current.content != memory.content:
+                raise MemoryNotFoundError(str(memory.id))
+            self.session.merge(PersonalMemoryEmbedding(
+                memory_id=memory.id, embedding_model=provider.model_id, embedding=vectors[0],
+            ))
+            self.session.commit()
+        except (ProviderError, SQLAlchemyError, MemoryNotFoundError) as exc:
+            self.session.rollback()
+            logger.warning("Personal memory indexing did not complete memory=%s kind=%s", memory.id, type(exc).__name__)
+
+    def personal_memories(
+        self, owner: UUID, *, query: str | None = None, limit: int = 50, include_history: bool = False,
+    ) -> list[MemoryAtom]:
+        statement = select(MemoryAtomRecord).where(
+            MemoryAtomRecord.subject_id == str(owner),
+            MemoryAtomRecord.scope == "personal",
+            MemoryAtomRecord.forgotten_fact_key.is_(None),
+        )
+        if not include_history:
+            statement = statement.where(MemoryAtomRecord.valid_to.is_(None))
+        if query:
+            statement = statement.where(MemoryAtomRecord.content.icontains(query, autoescape=True))
+        statement = statement.order_by(MemoryAtomRecord.updated_at.desc(), MemoryAtomRecord.id).limit(limit)
+        return [self._to_dto(record) for record in self.session.scalars(statement)]
+
+    def confirm_personal(self, owner: UUID, memory_id: UUID) -> MemoryAtom:
+        self._lock_owner(owner)
+        record = self._active_personal(owner, memory_id)
+        if not record.confirmed:
+            previous = self._conflicting_fact(owner, record.persona_id, record.type, record.content)
+            if (previous.id if previous is not None else None) != record.supersedes_id:
+                raise MemoryWriteError("The prior fact changed; resolve the conflict with the current fact")
+            if previous is not None:
+                previous.valid_to = datetime.now(UTC)
+                previous.active_fact_key = None
+                record.version = previous.version + 1
+        record.confirmed = True
+        self.session.flush()
+        return self._to_dto(record)
+
+    def correct_personal(self, owner: UUID, memory_id: UUID, content: str) -> MemoryAtom:
+        if not may_store(content):
+            raise MemoryWriteError("Memory is empty, too large, or may contain credentials")
+        self._lock_owner(owner)
+        old = self._active_personal(owner, memory_id)
+        if not old.confirmed and old.supersedes_id is not None:
+            raise MemoryWriteError("Confirm or discard the conflicting candidate before correcting it")
+        key = self._fact_key(owner, old.persona_id, content)
+        if key == old.active_fact_key and old.confirmed and old.content == content:
+            return self._to_dto(old)
+        if key != old.active_fact_key and self._has_fact(key):
+            raise MemoryWriteError("A matching fact already exists or was forgotten")
+        competing = self._conflicting_fact(owner, old.persona_id, old.type, content)
+        if competing is not None and competing.id != old.id:
+            raise MemoryWriteError("Correct the existing confirmed fact instead")
+        old.valid_to = datetime.now(UTC)
+        old.active_fact_key = None
+        self.session.flush()
+        return self._to_dto(self.repository.add(MemoryAtomRecord(
+            type=old.type, subject_id=str(owner), persona_id=old.persona_id, session_id=old.session_id,
+            content=content, scope="personal", importance=old.importance, confidence=1.0, confirmed=True,
+            source_runtime_mode="human", active_fact_key=key, supersedes_id=old.id, version=old.version + 1,
+        )))
+
+    def forget_personal(self, owner: UUID, memory_id: UUID) -> None:
+        self._lock_owner(owner)
+        record: MemoryAtomRecord | None = self._active_personal(owner, memory_id)
+        while record is not None:
+            ancestor = record.supersedes_id if record.confirmed else None
+            record.forgotten_fact_key = self._fact_key(owner, record.persona_id, record.content)
+            record.content = ""
+            record.confirmed = False
+            record.valid_to = datetime.now(UTC)
+            record.active_fact_key = None
+            self.session.execute(delete(PersonalMemoryEmbedding).where(PersonalMemoryEmbedding.memory_id == record.id))
+            record = self.session.scalar(select(MemoryAtomRecord).where(
+                MemoryAtomRecord.id == ancestor,
+                MemoryAtomRecord.scope == "personal",
+                MemoryAtomRecord.subject_id == str(owner),
+            )) if ancestor else None
+        self.session.flush()
+
+    def _lock_owner(self, owner: UUID) -> None:
+        if self.session.scalar(select(User.id).where(User.id == owner).with_for_update()) is None:
+            raise MemoryNotFoundError(str(owner))
+
+    def _active_personal(self, owner: UUID, memory_id: UUID) -> MemoryAtomRecord:
+        record = self.session.scalar(select(MemoryAtomRecord).where(
+            MemoryAtomRecord.id == memory_id,
+            MemoryAtomRecord.scope == "personal",
+            MemoryAtomRecord.subject_id == str(owner),
+            MemoryAtomRecord.valid_to.is_(None),
+        ))
+        if record is None:
+            raise MemoryNotFoundError(str(memory_id))
+        return record
+
+    def _conflicting_fact(
+        self, owner: UUID, persona_id: str | None, fact_type: str, content: str,
+    ) -> MemoryAtomRecord | None:
+        slot = fact_slot(content)
+        if slot is None:
+            return None
+        active = self.session.scalars(select(MemoryAtomRecord).where(
+            MemoryAtomRecord.subject_id == str(owner),
+            MemoryAtomRecord.persona_id == persona_id,
+            MemoryAtomRecord.scope == "personal",
+            MemoryAtomRecord.type == fact_type,
+            MemoryAtomRecord.confirmed.is_(True),
+            MemoryAtomRecord.valid_to.is_(None),
+        ).order_by(MemoryAtomRecord.created_at.desc(), MemoryAtomRecord.id))
+        return next((record for record in active if fact_slot(record.content) == slot), None)
+
+    def _has_fact(self, key: str) -> bool:
+        return self.session.scalar(select(MemoryAtomRecord.id).where(
+            (MemoryAtomRecord.active_fact_key == key) | (MemoryAtomRecord.forgotten_fact_key == key)
+        ).limit(1)) is not None
+
+    @staticmethod
+    def _fact_key(owner: UUID, persona_id: str | None, content: str) -> str:
+        return hashlib.sha256(json.dumps([str(owner), persona_id, fact_text(content)]).encode()).hexdigest()
 
     def export_records(
         self,
@@ -111,6 +395,8 @@ class MemoryService:
         ]
 
     def import_record(self, atom: MemoryImportAtom, *, on_conflict: str = "error") -> str:
+        if atom.scope == "personal":
+            raise MemoryWriteError("Personal memory cannot be restored from a legacy export")
         existing = self.repository.get(atom.id)
         if existing is not None:
             if existing.content == atom.content:
@@ -147,7 +433,7 @@ class MemoryService:
 
     def _require(self, memory_id: UUID) -> MemoryAtomRecord:
         record = self.repository.get(memory_id)
-        if record is None:
+        if record is None or record.scope == "personal":
             raise MemoryNotFoundError(str(memory_id))
         return record
 
@@ -166,6 +452,7 @@ class MemoryService:
             confidence=record.confidence,
             confirmed=record.confirmed,
             source_event_id=record.source_event_id,
+            source_message_id=record.source_message_id,
             source_runtime_mode=record.source_runtime_mode,
             valid_from=record.valid_from,
             valid_to=record.valid_to,

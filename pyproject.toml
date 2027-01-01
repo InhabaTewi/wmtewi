@@ -12,10 +12,13 @@ dependencies = [
     "alembic>=1.14,<2",
     "fastapi>=0.115,<1",
     "httpx>=0.28,<1",
+    "openpyxl>=3.1,<4",
     "pgvector>=0.3,<1",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
     "psycopg[binary]>=3.2,<4",
+    "pypdf>=6.7,<7",
+    "python-docx>=1.2,<2",
     "PyYAML>=6.0,<7",
     "SQLAlchemy>=2.0,<3",
     "uvicorn[standard]>=0.34,<1",
@@ -24,6 +27,7 @@ dependencies = [
 [project.optional-dependencies]
 postgres = []
 dev = ["pytest>=8.3,<9", "pytest-asyncio>=0.25,<1"]
+acceptance = ["pywin32>=310; sys_platform == 'win32'"]
 desktop = ["pywinauto>=0.6.9,<1", "Pillow>=11,<13"]
 
 [tool.hatch.build.targets.wheel]

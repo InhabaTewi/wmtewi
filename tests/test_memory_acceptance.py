@@ -1,8 +1,11 @@
+from uuid import uuid4
+
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from packages.memory.service import MemoryService
-from packages.persistence.models import Base
+from packages.memory.service import MemoryService, MemoryWriteError
+from packages.persistence.models import Base, Message, SessionRecord, User
 from packages.schemas.memory import MemoryCandidateCreate, MemorySearchRequest
 
 
@@ -53,7 +56,7 @@ def test_memory_persists_when_database_is_reopened(tmp_path) -> None:
     assert [memory.content for memory in memories] == ["prefers tea"]
 
 
-def test_memory_isolated_by_persona_and_user_but_shared_across_sessions(session) -> None:
+def test_legacy_shared_memory_remains_in_its_source_session(session) -> None:
     service = MemoryService(session)
     _confirmed_memory(service, persona_id="inaba", user_id="user-1", session_id="session-1", content="visible")
     _confirmed_memory(service, persona_id="other", user_id="user-1", session_id="session-1", content="other persona")
@@ -83,6 +86,63 @@ def test_memory_isolated_by_persona_and_user_but_shared_across_sessions(session)
 
     assert {memory.content for memory in memories} == {
         "visible",
-        "shared across sessions",
         "current-session group memory",
     }
+
+
+def test_conflict_requires_owner_confirmation_or_can_be_discarded(session):
+    owner = User(display_name="Synthetic owner")
+    session.add(owner)
+    session.flush()
+    source = SessionRecord(id="personal-conflict", channel="web", user_id=str(owner.id), owner_user_id=owner.id)
+    session.add(source)
+    session.flush()
+    service = MemoryService(session)
+    service.set_policy(owner.id, "high_confidence")
+    session.flush()
+
+    def extract(text: str):
+        message = Message(session_id=source.id, role="user", content=text)
+        session.add(message)
+        session.flush()
+        service.extract_personal(
+            owner=owner.id, persona_id="inaba", session_id=source.id, source_message_id=message.id,
+            source_event_id=uuid4(), text=text, proposals=[], runtime_mode="local",
+        )
+        return next(memory for memory in service.personal_memories(owner.id) if memory.content == text)
+
+    old = extract("My cat is named CalciteMoth")
+    discarded = extract("My cat is named AmberBirch")
+    assert old.confirmed and not discarded.confirmed and discarded.supersedes_id == old.id
+    service.forget_personal(owner.id, discarded.id)
+    assert [memory.id for memory in service.personal_memories(owner.id)] == [old.id]
+    pending = extract("My cat is named StoneLark")
+    stale = extract("My cat is named OpalDove")
+    confirmed = service.confirm_personal(owner.id, pending.id)
+    assert confirmed.version == 2 and confirmed.supersedes_id == old.id
+    with pytest.raises(MemoryWriteError, match="prior fact changed"):
+        service.confirm_personal(owner.id, stale.id)
+    assert [memory.id for memory in service.by_context(
+        persona_id="inaba", subject_id=str(owner.id), session_id=source.id, allow_personal=True,
+    )] == [confirmed.id]
+
+
+def test_group_candidates_follow_persisted_group_not_sender(session):
+    service = MemoryService(session)
+    for group, user in (("101", "8001"), ("101", "8002"), ("202", "8001")):
+        session.add(SessionRecord(
+            id=f"qq:group:{group}:user:{user}", channel="qq", user_id=user, channel_user_key=user,
+        ))
+    session.flush()
+    _confirmed_memory(
+        service, persona_id="inaba", user_id="8001", session_id="qq:group:101:user:8001",
+        content="Group one task: count the synthetic stars", scope="group",
+    )
+    assert len(service.by_context(persona_id="inaba", subject_id="8002", session_id="qq:group:101:user:8002")) == 1
+    assert not service.by_context(persona_id="inaba", subject_id="8001", session_id="qq:group:202:user:8001")
+    assert not service.by_context(persona_id="inaba", subject_id="8001", session_id="qq:group:101:user:8002")
+    with pytest.raises(MemoryWriteError, match="does not match"):
+        _confirmed_memory(
+            service, persona_id="inaba", user_id="8002", session_id="qq:group:101:user:8001",
+            content="Invalid group claim", scope="group",
+        )

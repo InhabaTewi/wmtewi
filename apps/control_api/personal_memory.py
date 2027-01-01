@@ -1,0 +1,86 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from apps.control_api import dependencies
+from packages.knowledge.service import KnowledgeService
+from packages.memory.service import MemoryNotFoundError, MemoryService, MemoryWriteError
+from packages.persistence.models import User
+from packages.schemas.memory import MemoryAtom, MemoryPolicy
+
+router = APIRouter(prefix="/user/memory", tags=["personal-memory"])
+Owner = Annotated[User, Depends(dependencies.require_current_user)]
+Database = Annotated[Session, Depends(dependencies.get_session)]
+
+
+class Policy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy: MemoryPolicy
+
+
+class Correction(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    content: str = Field(min_length=1, max_length=512)
+
+
+@router.get("/policy")
+def get_policy(owner: Owner, session: Database) -> Policy:
+    return Policy(policy=MemoryService(session).policy(owner.id))
+
+
+@router.put("/policy")
+def put_policy(payload: Policy, owner: Owner, session: Database) -> Policy:
+    MemoryService(session).set_policy(owner.id, payload.policy)
+    session.commit()
+    return payload
+
+
+@router.get("")
+def list_memories(
+    owner: Owner, session: Database, query: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50, history: bool = False,
+) -> list[MemoryAtom]:
+    return MemoryService(session).personal_memories(owner.id, query=query, limit=limit, include_history=history)
+
+
+@router.post("/{memory_id}/confirm")
+def confirm(memory_id: UUID, owner: Owner, session: Database) -> MemoryAtom:
+    try:
+        memory = MemoryService(session).confirm_personal(owner.id, memory_id)
+    except MemoryNotFoundError as exc:
+        raise HTTPException(404, "Memory not found") from exc
+    except MemoryWriteError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    session.commit()
+    return memory
+
+
+@router.patch("/{memory_id}")
+async def correct(
+    memory_id: UUID, payload: Correction, owner: Owner, session: Database,
+    knowledge: Annotated[KnowledgeService, Depends(dependencies.get_knowledge_service)],
+) -> MemoryAtom:
+    memory_service = MemoryService(session)
+    try:
+        memory = memory_service.correct_personal(owner.id, memory_id, payload.content)
+    except MemoryNotFoundError as exc:
+        raise HTTPException(404, "Memory not found") from exc
+    except MemoryWriteError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    session.commit()
+    if dependencies.personal_gte_available(knowledge):
+        await memory_service.index_personal(owner.id, memory, knowledge.embedding_provider)
+    return memory
+
+
+@router.delete("/{memory_id}", status_code=204)
+def forget(memory_id: UUID, owner: Owner, session: Database) -> Response:
+    try:
+        MemoryService(session).forget_personal(owner.id, memory_id)
+    except MemoryNotFoundError as exc:
+        raise HTTPException(404, "Memory not found") from exc
+    session.commit()
+    return Response(status_code=204)

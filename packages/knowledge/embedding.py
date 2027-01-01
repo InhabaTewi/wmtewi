@@ -32,6 +32,22 @@ class EmbeddingProvider(Protocol):
     async def aembed(self, texts: list[str]) -> list[list[float]]: ...
 
 
+def validate_embeddings(vectors: list[list[float]], expected_count: int) -> None:
+    if len(vectors) != expected_count or any(
+        not isinstance(vector, list)
+        or len(vector) != DEFAULT_EMBEDDING_DIMENSION
+        or any(type(value) not in {int, float} or not math.isfinite(value) for value in vector)
+        for vector in vectors
+    ):
+        raise ProviderResponseError("Embedding provider returned invalid vectors")
+
+
+def cosine_similarity(left: list[float], right: list[float]) -> float:
+    numerator = sum(a * b for a, b in zip(left, right, strict=True))
+    magnitude = math.sqrt(sum(value * value for value in left) * sum(value * value for value in right))
+    return numerator / (magnitude or 1.0)
+
+
 class ExternalOpenAIEmbeddingProvider:
     def __init__(
         self,

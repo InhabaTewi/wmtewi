@@ -379,11 +379,30 @@ class MemoryAtomRecord(TimestampedModel, Base):
     confidence: Mapped[float] = mapped_column(Float)
     confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     source_event_id: Mapped[uuid.UUID | None]
+    source_message_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("messages.id", ondelete="SET NULL"))
+    group_key: Mapped[str | None] = mapped_column(String(256))
+    active_fact_key: Mapped[str | None] = mapped_column(String(64), unique=True)
+    forgotten_fact_key: Mapped[str | None] = mapped_column(String(64), index=True)
     source_runtime_mode: Mapped[str] = mapped_column(String(16))
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     valid_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     version: Mapped[int] = mapped_column(Integer, default=1)
     supersedes_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memory_atoms.id"))
+
+
+class PersonalMemoryEmbedding(Base):
+    __tablename__ = "personal_memory_embeddings"
+
+    memory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("memory_atoms.id", ondelete="CASCADE"), primary_key=True)
+    embedding_model: Mapped[str] = mapped_column(String(256))
+    embedding: Mapped[list[float]] = mapped_column(Vector(DEFAULT_EMBEDDING_DIMENSION).with_variant(JSON, "sqlite"))
+
+
+class PersonalMemoryPreference(Base):
+    __tablename__ = "personal_memory_preferences"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    policy: Mapped[str] = mapped_column(String(24))
 
 
 class MemoryLink(Base):
@@ -588,6 +607,7 @@ class KnowledgeCollection(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     owner_principal_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
