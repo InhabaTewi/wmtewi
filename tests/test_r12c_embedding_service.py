@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from apps.local_model_worker.r12c_embedding_service import DIMENSION, MODEL_ID, create_app
+from packages.embedding_contract import EMBEDDING_PRIORITY_HEADER
 
 
 KEY = "test-key-not-a-real-credential-12345678"
@@ -90,3 +91,46 @@ async def test_timeout_does_not_release_capacity_until_inference_actually_exits(
             ).json()["completed"] == 0:
                 await asyncio.sleep(.01)
         assert (await client.post("/v1/embeddings", json=payload)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_query_reserves_queue_capacity_and_passes_waiting_indexing():
+    started = threading.Event()
+    release = threading.Event()
+    order = []
+
+    class BlockingEngine(Engine):
+        def embed(self, texts):
+            order.append(texts[0])
+            if texts == ["active batch"]:
+                started.set()
+                if not release.wait(5):
+                    raise RuntimeError("Blocked acceptance fixture")
+            return super().embed(texts)
+
+    async with httpx.AsyncClient(
+        base_url="http://local.test", headers={"Authorization": f"Bearer {KEY}"},
+        transport=httpx.ASGITransport(app=create_app(BlockingEngine(), KEY, max_queue=2)),
+    ) as client:
+        def request(text, *, query=False):
+            return client.post("/v1/embeddings", json={"model": MODEL_ID, "input": text},
+                               headers={EMBEDDING_PRIORITY_HEADER: "query"} if query else None)
+
+        async def wait_queued(count):
+            async with asyncio.timeout(2):
+                while (await client.get("/v1/status")).json()["queued_requests"] != count:
+                    await asyncio.sleep(.01)
+
+        tasks = [asyncio.create_task(request("active batch"))]
+        try:
+            assert await asyncio.to_thread(started.wait, 2)
+            tasks.append(asyncio.create_task(request("waiting batch")))
+            await wait_queued(1)
+            assert (await request("extra batch")).status_code == 429
+            tasks.append(asyncio.create_task(request("interactive query", query=True)))
+            await wait_queued(2)
+        finally:
+            release.set()
+            results = await asyncio.gather(*tasks)
+        assert [response.status_code for response in results] == [200, 200, 200]
+        assert order == ["active batch", "interactive query", "waiting batch"]

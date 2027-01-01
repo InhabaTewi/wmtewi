@@ -2,9 +2,11 @@ import json
 
 import httpx
 import pytest
+from sqlalchemy.orm import Session
 
-from packages.embedding_contract import GTE_MODEL_ID
+from packages.embedding_contract import EMBEDDING_PRIORITY_HEADER, GTE_MODEL_ID
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
+from packages.knowledge.service import KnowledgeService
 from packages.providers.base import (
     ProviderAuthenticationError,
     ProviderRateLimitError,
@@ -16,6 +18,26 @@ from packages.providers.base import (
 
 def vector() -> list[float]:
     return [0.0] * 1536
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model", [GTE_MODEL_ID, "external-embedding"])
+async def test_query_priority_is_only_sent_for_gte_queries(model) -> None:
+    markers = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        markers.append(request.headers.get(EMBEDDING_PRIORITY_HEADER))
+        return httpx.Response(200, json={"model": model, "data": [{"index": 0, "embedding": [1.0, *vector()[1:]]}]})
+
+    provider = ExternalOpenAIEmbeddingProvider(base_url="https://embedding.example/v1", api_key="synthetic-key",
+                                                model_id=model, transport=httpx.MockTransport(handler))
+    try:
+        with Session() as session:
+            await KnowledgeService(session, provider).embed_query("synthetic lookup")
+            await provider.aembed(["synthetic document"])
+    finally:
+        await provider.aclose()
+    assert markers == ["query" if model == GTE_MODEL_ID else None, None]
 
 
 @pytest.mark.asyncio

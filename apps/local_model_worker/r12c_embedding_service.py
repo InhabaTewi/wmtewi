@@ -25,7 +25,7 @@ from pydantic import BaseModel, ValidationError
 
 from apps.local_model_worker.config import _require_private_directory, _require_private_file
 from apps.local_model_worker.private_file import PrivateSingleInstanceLock, open_private
-from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, GTE_MODEL_ID
+from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, EMBEDDING_PRIORITY_HEADER, GTE_MODEL_ID
 
 if TYPE_CHECKING:
     import uvicorn
@@ -387,11 +387,41 @@ def create_app(
         raise ValueError("A distinct embedding probe key of at least 32 characters is required")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     lifecycle = lifecycle or EmbeddingLifecycle()
-    slot = asyncio.Semaphore(1)
+    slot_in_use = False
+    foreground: deque[asyncio.Future[None]] = deque()
+    background: deque[asyncio.Future[None]] = deque()
     pending = 0
     requests = {"completed": 0, "failed": 0, "overloaded": 0, "timed_out": 0, "rate_limited": 0}
     credit = float(RATE_BURST)
     updated = time.monotonic()
+
+    def release_slot() -> None:
+        nonlocal slot_in_use
+        for queue in (foreground, background):
+            while queue:
+                waiter = queue.popleft()
+                if not waiter.done():
+                    waiter.set_result(None)
+                    return
+        slot_in_use = False
+
+    async def acquire_slot(is_query: bool) -> None:
+        nonlocal slot_in_use
+        if not slot_in_use:
+            slot_in_use = True
+            return
+        queue = foreground if is_query else background
+        waiter = asyncio.get_running_loop().create_future()
+        queue.append(waiter)
+        try:
+            await waiter
+        except asyncio.CancelledError:
+            if waiter.cancelled():
+                if waiter in queue:
+                    queue.remove(waiter)
+            else:
+                release_slot()
+            raise
 
     async def authorize(authorization: str | None = Header(default=None)) -> None:
         prefix = "Bearer "
@@ -435,6 +465,7 @@ def create_app(
     @app.post("/v1/embeddings", dependencies=[Depends(authorize)])
     async def embeddings(request: Request) -> dict:
         nonlocal pending, credit, updated
+        is_query = request.headers.get(EMBEDDING_PRIORITY_HEADER) == "query"
         now = time.monotonic()
         credit = min(float(RATE_BURST), credit + (now - updated) * REQUESTS_PER_SECOND)
         updated = now
@@ -463,7 +494,8 @@ def create_app(
             or any(not text.strip() or len(text) > 8192 for text in texts)
         ):
             raise HTTPException(status_code=400, detail="Invalid embedding request")
-        if pending >= 1 + max_queue:
+        limit = 1 + max_queue if is_query else max(1, max_queue)
+        if pending >= limit:
             requests["overloaded"] += 1
             raise HTTPException(status_code=429, detail="Embedding queue full", headers={"Retry-After": "1"})
         pending += 1
@@ -471,7 +503,7 @@ def create_app(
         acquired = False
         try:
             async with asyncio.timeout(request_timeout):
-                await slot.acquire()
+                await acquire_slot(is_query)
                 acquired = True
                 if await request.is_disconnected():
                     raise HTTPException(status_code=408, detail="Embedding request disconnected")
@@ -487,7 +519,7 @@ def create_app(
                 def on_finished(result: asyncio.Task[list[list[float]]]) -> None:
                     nonlocal pending
                     pending -= 1
-                    slot.release()
+                    release_slot()
                     if result.cancelled() or result.exception() is not None:
                         requests["failed"] += 1
                     else:
@@ -502,7 +534,7 @@ def create_app(
             if task is None:
                 pending -= 1
                 if acquired:
-                    slot.release()
+                    release_slot()
         return {
             "object": "list", "model": MODEL_ID,
             "data": [{"object": "embedding", "index": index, "embedding": vector} for index, vector in enumerate(vectors)],

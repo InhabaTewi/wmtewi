@@ -10,7 +10,7 @@ import httpx
 from pydantic import SecretStr
 
 from packages.knowledge.maintenance import GTEGate, GTEGateUnavailable, GTEMaintenanceError
-from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, GTE_MODEL_ID
+from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, EMBEDDING_PRIORITY_HEADER, GTE_MODEL_ID
 from packages.providers.base import (
     ProviderAuthenticationError,
     ProviderConfigurationError,
@@ -195,13 +195,22 @@ class ExternalOpenAIEmbeddingProvider:
         return ProviderHealth("healthy", "inference probe succeeded")
 
     async def aembed(self, texts: list[str]) -> list[list[float]]:
+        return await self._aembed(texts, foreground=False)
+
+    async def aembed_query(self, text: str) -> list[list[float]]:
+        return await self._aembed([text], foreground=True)
+
+    async def _aembed(self, texts: list[str], *, foreground: bool) -> list[list[float]]:
         self._require_configuration()
         if not texts:
             raise ProviderResponseError("Embedding input must not be empty")
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        if foreground and self.model_id == GTE_MODEL_ID:
+            headers[EMBEDDING_PRIORITY_HEADER] = "query"
         response = await self._request(
             "POST",
             "/embeddings",
-            headers={"Authorization": f"Bearer {self.api_key}"},
+            headers=headers,
             json={"model": self.model_id, "input": texts, "dimensions": self.dimension},
         )
         try:

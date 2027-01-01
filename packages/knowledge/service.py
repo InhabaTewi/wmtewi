@@ -8,7 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from packages.embedding_contract import GTE_MODEL_ID
-from packages.knowledge.embedding import EmbeddingProvider, cosine_similarity, validate_embeddings
+from packages.knowledge.embedding import (
+    EmbeddingProvider, ExternalOpenAIEmbeddingProvider, cosine_similarity, validate_embeddings,
+)
 from packages.knowledge.repository import KnowledgeRepository
 from packages.persistence.models import KnowledgeChunk as KnowledgeChunkRecord
 from packages.persistence.models import KnowledgeCollection, KnowledgeDocument
@@ -182,7 +184,11 @@ class KnowledgeService:
         return self.search_with_vector(query, await self.embed_query(query), limit)
 
     async def embed_query(self, query: str) -> list[float]:
-        vectors = await self.embedding_provider.aembed([self._query_input(query)])
+        provider, text = self.embedding_provider, self._query_input(query)
+        if isinstance(provider, ExternalOpenAIEmbeddingProvider):
+            vectors = await provider.aembed_query(text)
+        else:
+            vectors = await provider.aembed([text])
         validate_embeddings(vectors, 1)
         return vectors[0]
 
