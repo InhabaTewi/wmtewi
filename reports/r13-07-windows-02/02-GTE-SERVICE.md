@@ -4,6 +4,8 @@
 
 日常部署候选使用 CPU 常驻、4 线程；原 CUDA supervisor 仍保持其既有准入与停机行为。CPU GTE 启动到监听 **9.299 秒**，最近一次受控启动 **9.337 秒**；预热完成分别为 **9.239 秒**和 **9.277 秒**。工作集单次约 **5,480 MiB**，不是峰值。预热后短文本平均/P50/P95 **73.3 / 72.95 / 77.28 ms**（100 次，0 失败），不是每轮重载。
 
-一键控制脚本可选读取运行目录下的 `r13-07-embedding.json`，私有 JSON 字段为 `python`、`model_directory`、`port`、`cpu_threads`，同目录提供 ACL 已收紧的 `embedding.key`。不得把实际配置、密钥或模型绝对路径放入 Git。独立控制支持 `start`、`status`、`stop`、`restart`；状态基于鉴权、预热和服务响应，不以 PID 当作就绪。排空超时明确报错，不强杀未知进程。
+一键控制脚本可选读取运行目录下的 `r13-07-embedding.json`，私有 JSON 字段为 `python`、`model_directory`、`port`、`cpu_threads` 和可选的 `remote_socket`，同目录提供 ACL 已收紧的 `embedding.key`。不得把实际配置、密钥或模型绝对路径放入 Git。独立控制支持 `start`、`status`、`stop`、`restart`；GTE 状态基于鉴权、预热和服务响应，不以 PID 当作就绪。配置反向 socket 后，先启动 GTE、再启动受控隧道，停止顺序相反；隧道 `SUPERVISING` 只表示监督进程活跃，不能代替 Core 容器探针。修改私有配置后应重启。排空超时明确报错，不强杀未知进程。
 
-验证了由一键 PowerShell 入口以 `-NoBrowser -EmbeddingOnly` 执行的两整轮：启动 → 真预热及 HTTP_READY → 状态查询 → 排空停止 → STOPPED。最终脚本在并行 CPU 验收期间从命令开始到就绪分别为 17.464 秒和 16.161 秒，与单服务冷启动口径不同。没有验证两轮完整 Worker、隧道、GTE 联合启停。已有 `-NoBrowser`、`--no-browser` 和 `--no-pause` 行为保留。Embedding 启动失败时通告降级、继续原聊天/语音准备。
+验证了由一键 PowerShell 入口以 `-NoBrowser -EmbeddingOnly` 执行的两整轮仅 GTE 测试：启动 → 真预热及 HTTP_READY → 状态查询 → 排空停止 → STOPPED。该阶段在并行 CPU 验收期间从命令开始到就绪分别为 17.464 秒和 16.161 秒，与单服务冷启动口径不同。已有 `-NoBrowser`、`--no-browser` 和 `--no-pause` 行为保留。Embedding 启动失败时通告降级、继续原聊天/语音准备。
+
+补验带 `remote_socket` 的两轮一键启动在捕获标准输出的自动化入口分别于 **12.432 / 12.438 秒**返回。每轮随后从隔离阿里云容器取得两个真实 1536 维向量；停止后不能再通过该隧道调用。首轮调试发现后台子进程继承控制器的输出管道，导致捕获输出的调用方等待；更新启动方式后通过同一方式重测。两轮不包含在线 GPU Worker 切换。
