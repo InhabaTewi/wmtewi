@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import Select, select
+from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from packages.persistence.models import MemoryAtomRecord
@@ -51,6 +51,31 @@ class MemoryRepository:
         if query:
             statement = statement.where(MemoryAtomRecord.content.ilike(f"%{query}%"))
         statement = statement.order_by(MemoryAtomRecord.importance.desc()).limit(limit)
+        return list(self.session.scalars(statement))
+
+    def search_for_context(
+        self,
+        *,
+        persona_id: str,
+        subject_id: str,
+        session_id: str,
+        limit: int = 20,
+    ) -> list[MemoryAtomRecord]:
+        statement: Select[tuple[MemoryAtomRecord]] = (
+            select(MemoryAtomRecord)
+            .where(
+                MemoryAtomRecord.valid_to.is_(None),
+                MemoryAtomRecord.confirmed.is_(True),
+                MemoryAtomRecord.subject_id == subject_id,
+                MemoryAtomRecord.persona_id == persona_id,
+                or_(
+                    MemoryAtomRecord.session_id == session_id,
+                    MemoryAtomRecord.scope == "shared",
+                ),
+            )
+            .order_by(MemoryAtomRecord.importance.desc())
+            .limit(limit)
+        )
         return list(self.session.scalars(statement))
 
     def add(self, record: MemoryAtomRecord) -> MemoryAtomRecord:

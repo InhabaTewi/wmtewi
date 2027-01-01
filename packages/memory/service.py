@@ -79,13 +79,14 @@ class MemoryService:
         return self._to_dto(self.repository.add(record))
 
     def by_context(self, *, persona_id: str, subject_id: str, session_id: str) -> list[MemoryAtom]:
-        return self.search(
-            MemorySearchRequest(
+        return [
+            self._to_dto(record)
+            for record in self.repository.search_for_context(
                 persona_id=persona_id,
                 subject_id=subject_id,
                 session_id=session_id,
             )
-        )
+        ]
 
     def export_records(
         self,

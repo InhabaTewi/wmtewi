@@ -48,7 +48,7 @@ async def test_chat_combines_persona_matching_memory_and_knowledge(session) -> N
             scope="shared",
             persona_id="inaba",
             subject_id="user-1",
-            session_id="session-1",
+            session_id="prior-session",
             source_runtime_mode="human",
         )
     )
