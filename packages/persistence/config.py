@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     external_model_endpoints: list[str] = Field(default_factory=list)
     external_model_internal_endpoints: list[str] = Field(default_factory=list)
     external_model_user_daily_calls: int = Field(default=25, ge=1, le=10000)
+    external_model_user_daily_budget_micros: dict[Literal["USD", "CNY"], int] = Field(default_factory=dict)
+    external_model_provider_daily_budget_micros: dict[Literal["USD", "CNY"], int] = Field(default_factory=dict)
+    external_model_system_daily_budget_micros: dict[Literal["USD", "CNY"], int] = Field(default_factory=dict)
+    external_model_ca_bundle: Path | None = None
     web_tts_voice_name: str | None = Field(default=None, min_length=1, max_length=100)
     web_local_context_tokens: int = Field(default=4096, ge=2048, le=32768)
     personal_gte_enabled: bool = False
@@ -121,8 +125,26 @@ class Settings(BaseSettings):
             )
         return value
 
+    @field_validator(
+        "external_model_user_daily_budget_micros",
+        "external_model_provider_daily_budget_micros",
+        "external_model_system_daily_budget_micros",
+    )
+    @classmethod
+    def validate_external_model_budgets(cls, value: dict[str, int]) -> dict[str, int]:
+        if any(amount < 0 or amount > 10**12 for amount in value.values()):
+            raise ValueError("external model daily budgets must be between 0 and 10^12 micros")
+        return value
+
     @model_validator(mode="after")
     def validate_production(self) -> "Settings":
+        budget_currencies = [
+            set(self.external_model_user_daily_budget_micros),
+            set(self.external_model_provider_daily_budget_micros),
+            set(self.external_model_system_daily_budget_micros),
+        ]
+        if any(budget_currencies) and not all(currencies == budget_currencies[0] for currencies in budget_currencies):
+            raise ValueError("user, provider, and system budget currency sets must match")
         if self.r12c10_exact_worker_id is not None and (
             self.app_env != "test" or self.llm_provider_mode != "local_worker"
         ):

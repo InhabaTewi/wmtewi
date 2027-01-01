@@ -2,16 +2,18 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 import json
+import os
 from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.orm import sessionmaker
 
 from packages.persistence.models import (
     Base, ExternalDataGrant, ExternalModelCall, GenerationCancellation, ManagedModel, ManagedProvider, User,
 )
+from packages.persistence.config import settings
 from packages.providers.base import ProviderError
 from packages.providers.managed_chat import ManagedChatRouter
 from packages.providers.managed_endpoint import ManagedOpenAIProvider, PinnedTransport, approved_endpoint
@@ -330,6 +332,160 @@ def test_concurrent_daily_budget_reservation_cannot_double_spend(managed):
 
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(try_reserve, [a, b])) == ["daily_cost", "reserved"]
+
+
+def test_cross_model_user_budget_and_currency_separation(managed, monkeypatch):
+    db, a, _ = managed
+    budgets = {"USD": 3000, "CNY": 3000}
+    monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", budgets)
+    monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", budgets)
+    monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", budgets)
+    with db.begin() as session:
+        alpha = session.get(ManagedModel, "alpha")
+        session.add(ManagedModel(id="beta", provider_id="fixture", config={
+            **alpha.config, "alias": "Second model", "remote_model": "contract-model-v2",
+        }))
+        session.add(ManagedModel(id="gamma", provider_id="fixture", config={
+            **alpha.config, "alias": "CNY model", "remote_model": "contract-model-cny",
+            "price": {
+                "currency": "CNY", "version": "synthetic-v1",
+                "input_micros_per_million": 1_000_000, "output_micros_per_million": 2_000_000,
+            },
+        }))
+    with db() as session:
+        alpha = available_target(session, "alpha", "EXTERNAL_ONLY")
+        beta = available_target(session, "beta", "EXTERNAL_ONLY")
+        gamma = available_target(session, "gamma", "EXTERNAL_ONLY")
+
+    reserve(db, alpha, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    with pytest.raises(ModelRoutingError) as blocked:
+        reserve(db, beta, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    assert blocked.value.diagnostic_code == "user_daily_budget"
+    reserve(db, gamma, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+
+
+@pytest.mark.parametrize(("budget_scope", "expected"), [
+    ("provider", "provider_daily_budget"), ("system", "system_daily_budget"),
+])
+def test_cross_model_provider_and_system_budgets_serialize(managed, monkeypatch, budget_scope, expected):
+    db, a, b = managed
+    cap = {"USD": 3000}
+    high = {"USD": 10000}
+    monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", high)
+    monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", cap if budget_scope == "provider" else high)
+    monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", cap if budget_scope == "system" else high)
+    with db.begin() as session:
+        alpha = session.get(ManagedModel, "alpha")
+        session.add(ManagedModel(id="beta", provider_id="fixture", config={
+            **alpha.config, "alias": "Second model", "remote_model": "contract-model-v2",
+        }))
+    with db() as session:
+        alpha = available_target(session, "alpha", "EXTERNAL_ONLY")
+        beta = available_target(session, "beta", "EXTERNAL_ONLY")
+    reserve(db, alpha, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    with pytest.raises(ModelRoutingError) as blocked:
+        reserve(db, beta, b, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    assert blocked.value.diagnostic_code == expected
+
+
+def test_cross_model_budget_rejects_unpriced_models_and_unknown_ledger_cost(managed, monkeypatch):
+    db, a, _ = managed
+    cap = {"USD": 10000}
+    monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", cap)
+    monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", cap)
+    monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", cap)
+    with db.begin() as session:
+        model = session.get(ManagedModel, "alpha")
+        model.config = {**model.config, "price": None}
+    with db() as session:
+        target = available_target(session, "alpha", "EXTERNAL_ONLY")
+    with pytest.raises(ModelRoutingError) as no_price:
+        reserve(db, target, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    assert no_price.value.diagnostic_code == "price_required"
+
+    with db.begin() as session:
+        model = session.get(ManagedModel, "alpha")
+        model.config = {
+            **model.config, "price": {
+                "currency": "USD", "version": "synthetic-v1",
+                "input_micros_per_million": 1_000_000, "output_micros_per_million": 2_000_000,
+            },
+        }
+        session.add(ExternalModelCall(
+            trace_id=uuid4(), model_id="old-unknown", provider_id="fixture", owner_id=a,
+            session_id="synthetic-sid", mode="EXTERNAL_ONLY", scopes=["question"],
+            started_at=datetime.now(UTC), expires_at=datetime.now(UTC) + timedelta(seconds=30),
+            status="unknown", metering="unknown",
+        ))
+    with db() as session:
+        target = available_target(session, "alpha", "EXTERNAL_ONLY")
+    with pytest.raises(ModelRoutingError) as unknown:
+        reserve(db, target, a, "synthetic-sid", "EXTERNAL_ONLY", uuid4(), {"question"}, {"question"}, 200, 10)
+    assert unknown.value.diagnostic_code == "cost_unknown"
+
+
+def test_postgres_cross_model_system_budget_is_serialized(monkeypatch):
+    database_url = os.getenv("WMTEWI_TEST_BUDGET_POSTGRES_URL")
+    if not database_url:
+        pytest.skip("Requires a designated empty disposable PostgreSQL database")
+    engine = create_engine(database_url, pool_size=4, max_overflow=0)
+    tables = [
+        User.__table__, ManagedProvider.__table__, ManagedModel.__table__, ExternalDataGrant.__table__,
+        ExternalModelCall.__table__, GenerationCancellation.__table__,
+    ]
+    created = False
+    try:
+        if inspect(engine).get_table_names():
+            pytest.fail("PostgreSQL budget test requires a fresh disposable database")
+        created = True
+        Base.metadata.create_all(engine, tables=tables)
+        factory = sessionmaker(engine, expire_on_commit=False)
+        a, b = uuid4(), uuid4()
+        provider = ProviderInput(name="Fixture", protocol="openai", endpoint="https://api.openai.com/v1",
+                                 secret_ref="FAKE", enabled=True)
+        model = ModelInput(
+            provider="fixture", remote_model="contract-model", alias="Example", enabled=True,
+            modes={"EXTERNAL_ONLY"}, default_for={"EXTERNAL_ONLY"}, price={
+                "currency": "USD", "version": "synthetic-v1",
+                "input_micros_per_million": 1_000_000, "output_micros_per_million": 2_000_000,
+            },
+        )
+        with factory.begin() as session:
+            session.add_all([
+                User(id=a, display_name="Synthetic A"), User(id=b, display_name="Synthetic B"),
+                ManagedProvider(id="fixture", config=provider.model_dump(mode="json")),
+            ])
+            session.flush()
+            session.add_all([
+                ManagedModel(id="alpha", provider_id="fixture", config=model.model_dump(mode="json")),
+                ManagedModel(id="beta", provider_id="fixture", config={
+                    **model.model_dump(mode="json"), "remote_model": "contract-model-v2",
+                }),
+            ])
+        budgets = {"USD": 3000}
+        monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", budgets)
+        monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", budgets)
+        monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", budgets)
+        with factory() as session:
+            alpha = available_target(session, "alpha", "EXTERNAL_ONLY")
+            beta = available_target(session, "beta", "EXTERNAL_ONLY")
+
+        def reserve_once(target, owner):
+            try:
+                reserve(factory, target, owner, "synthetic-sid", "EXTERNAL_ONLY", uuid4(),
+                        {"question"}, {"question"}, 200, 10)
+            except ModelRoutingError as failure:
+                return failure.diagnostic_code
+            return "reserved"
+
+        with ThreadPoolExecutor(2) as pool:
+            assert sorted(pool.map(lambda pair: reserve_once(*pair), [(alpha, a), (beta, b)])) == [
+                "reserved", "system_daily_budget",
+            ]
+    finally:
+        if created:
+            Base.metadata.drop_all(engine, tables=tables)
+        engine.dispose()
 
 
 @pytest.mark.parametrize("endpoint", ["https://unapproved.example/v1", "http://api.openai.com/v1",

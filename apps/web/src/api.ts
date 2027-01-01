@@ -114,9 +114,25 @@ export type ExternalUsage = {
   trace_id: string; provider: string; model: string; status: string; metering: string
   total_tokens: number | null; cost_micros: number | null; reserved_micros: number | null; currency: string | null
 }
+export type ManagedProviderConfig = {
+  name: string; protocol: string; endpoint: string; secret_ref: string; enabled: boolean; internal: boolean
+  connect_timeout: number; read_timeout: number; health_retries: number; max_concurrent: number
+}
+export type ManagedModelConfig = {
+  provider: string; remote_model: string; alias: string; enabled: boolean; modes: string[]
+  default_for: string[]; allowed_scopes: string[]; max_input_tokens: number; max_output_tokens: number
+  daily_calls: number; user_daily_calls: number; daily_cost_micros: number | null
+  user_daily_cost_micros: number | null; request_cost_micros: number | null
+  price: { currency: string; version: string; input_micros_per_million: number; output_micros_per_million: number } | null
+}
 export type ModelAdministration = {
-  providers: { id: string; config: Record<string, unknown>; last_success_at: string | null; last_error: string | null }[]
-  models: { id: string; config: Record<string, unknown> }[]
+  providers: { id: string; config: ManagedProviderConfig; key_configured: boolean; last_success_at: string | null; last_error: string | null }[]
+  models: { id: string; config: ManagedModelConfig }[]
+  budgets: {
+    user_daily_cost_micros: Record<string, number>
+    provider_daily_cost_micros: Record<string, number>
+    system_daily_cost_micros: Record<string, number>
+  }
   usage: ExternalUsage[]
 }
 

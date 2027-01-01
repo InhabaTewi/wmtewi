@@ -77,9 +77,11 @@ def stack(tmp_path, monkeypatch):
         self.transport = httpx.MockTransport(reply)
 
     monkeypatch.setattr(ManagedOpenAIProvider, "prepare", prepare)
-    passwords = {name: f"Fixture!9{uuid4().hex}" for name in ("synth-a", "synth-b")}
+    passwords = {name: f"Fixture!9{uuid4().hex}" for name in ("synth-a", "synth-b", "synth-admin")}
     with factory.begin() as db:
         accounts = {name: User(username=name, display_name=name, auth_type="password") for name in passwords}
+        accounts["synth-admin"].is_admin = True
+        accounts["synth-admin"].role = "admin"
         db.add_all(accounts.values())
         db.add(PersonaVersion(persona_id="inaba", version="test-v4", display_name="Test persona",
                               system_prompt="INTERNAL_WEB_CONTEXT", is_active=True))
@@ -96,7 +98,7 @@ def stack(tmp_path, monkeypatch):
         for name, account in accounts.items():
             db.add(UserPasswordCredential(user_id=account.id, password_hash=main.hash_password(passwords[name]),
                                           password_algorithm=main.PASSWORD_ALGORITHM))
-        a, b = (accounts[name].id for name in passwords)
+        a, b = accounts["synth-a"].id, accounts["synth-b"].id
         MemoryService(db).set_policy(a, "off")
         collections = [
             KnowledgeCollection(owner_user_id=owner, name=name)
@@ -138,6 +140,12 @@ def test_managed_web_api_selects_document_by_id_and_model_by_session(stack):
     revision = catalog["models"][0]["target_revision"]
     assert "api.openai.com" not in json.dumps(catalog) and "secret_ref" not in json.dumps(catalog)
     assert client.get("/admin/model-routing", headers=a).status_code == 403
+    admin_catalog = client.get("/admin/model-routing", headers=login(client, passwords, "synth-admin")).json()
+    assert admin_catalog["providers"][0]["key_configured"] is True
+    assert os.environ["WMTEWI_EXTERNAL_KEY_CONTRACT"] not in json.dumps(admin_catalog)
+    assert admin_catalog["budgets"] == {
+        "user_daily_cost_micros": {}, "provider_daily_cost_micros": {}, "system_daily_cost_micros": {},
+    }
     for document in (docs[0], docs[3]):
         assert client.post(path, headers=a, json={"content": "Calibration", "knowledge_document_id": str(document)}).status_code == 404
     response = client.post(path, headers=a, json={"content": "Calibration", "knowledge_document_id": str(docs[1])})

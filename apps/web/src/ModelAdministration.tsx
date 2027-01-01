@@ -35,6 +35,13 @@ export function ModelAdministration({ api }: { api: ApiClient }) {
     setConfig(JSON.stringify(record ?? (value === 'providers' ? providerTemplate : modelTemplate), null, 2))
   }
 
+  function budgetText(value: Record<string, number>) {
+    const entries = Object.entries(value)
+    return entries.length
+      ? entries.map(([currency, micros]) => `${currency} ${(micros / 1_000_000).toFixed(6)}`).join(' · ')
+      : '未设置'
+  }
+
   async function run(action: () => Promise<string>) {
     setBusy(true); setError(''); setNotice('')
     try {
@@ -49,17 +56,35 @@ export function ModelAdministration({ api }: { api: ApiClient }) {
     <h2>外部模型管理</h2>
     <p>端点必须获部署方批准。只填写 Secret 引用名，不在页面输入密钥。价格和限额以百万 token 单价、微货币单位记录。</p>
     {catalog && <>
+      <details>
+        <summary>跨模型每日预算</summary>
+        <p>用户总额：{budgetText(catalog.budgets.user_daily_cost_micros)}</p>
+        <p>单供应商总额：{budgetText(catalog.budgets.provider_daily_cost_micros)}</p>
+        <p>系统总额：{budgetText(catalog.budgets.system_daily_cost_micros)}</p>
+        <p>不同币种分别计算；无价格、未知费用或未配置币种会阻止受预算控制的调用。</p>
+      </details>
       <fieldset disabled={busy}>
         <legend>供应商与模型</legend>
         <button type="button" onClick={() => edit('providers', '')}>新增供应商</button>
         <button type="button" onClick={() => edit('models', '')}>新增模型</button>
         {catalog.providers.map((row) => <p key={row.id}>
           <button type="button" onClick={() => edit('providers', row.id, row.config)}>编辑供应商 {row.id}</button>
-          {' · '}{row.config.enabled ? '启用' : '禁用'} · {row.last_error ?? row.last_success_at ?? '未探测'}
+          {' · '}{row.config.name} · {row.config.protocol} · {row.config.enabled ? '启用' : '禁用'}
+          {' · 密钥'}{row.key_configured ? '已配置' : '未配置'}
+          {' · '}{row.last_error ?? (row.last_success_at ? `上次探测 ${row.last_success_at}` : '未探测')}
         </p>)}
         {catalog.models.map((row) => <p key={row.id}>
-          <button type="button" onClick={() => edit('models', row.id, row.config)}>编辑模型 {row.id}</button>
+          <button type="button" onClick={() => edit('models', row.id, row.config)}>编辑模型 {row.config.alias} ({row.id})</button>
+          {' · 远端 ID '}{row.config.remote_model} · {row.config.modes.join('、') || '无模式'}
           {' · '}{row.config.enabled ? '启用' : '禁用'}
+          {' · 价格 '}{row.config.price
+            ? `${row.config.price.currency} ${row.config.price.version}`
+            : '未配置'}
+          {' · 限额 '}{row.config.daily_calls} 次/日，用户 {row.config.user_daily_calls} 次/日
+          {row.config.daily_cost_micros != null &&
+            `，模型 ${row.config.price?.currency ?? '未知币种'} ${(row.config.daily_cost_micros / 1_000_000).toFixed(6)}/日`}
+          {row.config.user_daily_cost_micros != null &&
+            `，用户/模型 ${row.config.price?.currency ?? '未知币种'} ${(row.config.user_daily_cost_micros / 1_000_000).toFixed(6)}/日`}
           <button type="button" onClick={() => void run(async () => `模型状态：${(await api.testManagedModel(row.id)).state}`)}>测试连接</button>
         </p>)}
         <form onSubmit={(event) => {

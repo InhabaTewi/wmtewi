@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Callable
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, select, text
 from sqlalchemy.orm import Session
 
 from packages.persistence.config import settings
@@ -97,10 +97,23 @@ def reserve(
     if tokens > model.max_input_tokens:
         raise ModelRoutingError("input_limit", "已授权外发上下文超过模型输入预算", 422)
     reserved = None if model.price is None else cost(model.price, tokens, model.max_output_tokens)
+    user_budgets = settings.external_model_user_daily_budget_micros
+    provider_budgets = settings.external_model_provider_daily_budget_micros
+    system_budgets = settings.external_model_system_daily_budget_micros
+    budgets_enabled = bool(user_budgets or provider_budgets or system_budgets)
+    if budgets_enabled and model.price is None:
+        raise ModelRoutingError("price_required", "跨模型费用预算需要已配置价格", 429)
+    currency = model.price.currency if model.price is not None else None
+    if budgets_enabled and (
+        currency is None or any(currency not in budget for budget in (user_budgets, provider_budgets, system_budgets))
+    ):
+        raise ModelRoutingError("budget_currency_unconfigured", "此币种尚未配置完整的跨模型预算", 429)
     if model.request_cost_micros is not None and (reserved is None or reserved > model.request_cost_micros):
         raise ModelRoutingError("request_budget", "单次估算费用超过限制或缺少价格", 429)
     with factory() as session:
         lock_writes(session)
+        if budgets_enabled and session.get_bind().dialect.name == "postgresql":
+            session.execute(text("SELECT pg_advisory_xact_lock(130802)"))
         active_user = session.scalar(select(User).where(User.id == owner).with_for_update())
         session.scalar(select(ManagedProvider.id).where(ManagedProvider.id == model.provider).with_for_update())
         if active_user is None or not active_user.is_active:
@@ -141,6 +154,30 @@ def reserve(
                                  (model.user_daily_cost_micros, daily_cost.where(call.owner_id == owner))):
                 if limit is not None and (session.scalar(query) or 0) + reserved > limit:
                     raise ModelRoutingError("daily_cost", "已达到每日费用限制", 429)
+        if budgets_enabled:
+            assert currency is not None and reserved is not None
+            dimensions = (
+                ("user_daily_budget", user_budgets[currency], (call.owner_id == owner,)),
+                ("provider_daily_budget", provider_budgets[currency], (call.provider_id == model.provider,)),
+                ("system_daily_budget", system_budgets[currency], ()),
+            )
+            for code, limit, scope in dimensions:
+                base_filters = (call.started_at >= day, *scope)
+                unknown = session.scalar(select(call.trace_id).where(
+                    *base_filters,
+                    and_(
+                        (call.currency.is_(None))
+                        | and_(call.currency == currency, call.cost_micros.is_(None),
+                               call.reserved_micros.is_(None))
+                    ),
+                ).limit(1))
+                if unknown is not None:
+                    raise ModelRoutingError("cost_unknown", "存在无法计入跨模型预算的调用费用", 429)
+                spent = session.scalar(select(func.sum(func.coalesce(call.cost_micros, call.reserved_micros))).where(
+                    *base_filters, call.currency == currency,
+                )) or 0
+                if spent + reserved > limit:
+                    raise ModelRoutingError(code, "已达到跨模型每日费用预算", 429)
         session.add(call(
             trace_id=trace, owner_id=owner, session_id=sid, provider_id=model.provider, model_id=target.model_id,
             mode=mode, scopes=sorted(scopes), started_at=now, expires_at=now + timedelta(seconds=deadline + 10),

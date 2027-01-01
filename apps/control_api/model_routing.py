@@ -1,4 +1,5 @@
 import asyncio
+import os
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -163,12 +164,24 @@ def set_consent(body: ConsentInput, user: Current, session: Database, sid: str |
 @router.get("/admin/model-routing")
 def admin_catalog(_: Admin, session: Database) -> dict:
     _enabled()
+    providers = []
+    for row in session.scalars(select(ManagedProvider).order_by(ManagedProvider.id)):
+        config = ProviderInput.model_validate(row.config)
+        providers.append({
+            "id": row.id, "config": row.config,
+            "key_configured": bool(os.environ.get(f"WMTEWI_EXTERNAL_KEY_{config.secret_ref}")),
+            "last_success_at": row.last_success_at, "last_error": row.last_error,
+        })
     return {
-        "providers": [dict(id=row.id, config=row.config, last_success_at=row.last_success_at, last_error=row.last_error)
-                      for row in session.scalars(select(ManagedProvider).order_by(ManagedProvider.id))],
+        "providers": providers,
         "models": [dict(id=row.id, config=row.config) for row in session.scalars(
             select(ManagedModel).order_by(ManagedModel.id)
         )],
+        "budgets": {
+            "user_daily_cost_micros": settings.external_model_user_daily_budget_micros,
+            "provider_daily_cost_micros": settings.external_model_provider_daily_budget_micros,
+            "system_daily_cost_micros": settings.external_model_system_daily_budget_micros,
+        },
         "usage": [_call(row, admin=True) for row in session.scalars(select(ExternalModelCall).order_by(
             ExternalModelCall.started_at.desc(),
         ).limit(100))],

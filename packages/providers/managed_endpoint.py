@@ -3,6 +3,8 @@ from ipaddress import ip_address, ip_network
 import os
 import re
 import socket
+import ssl
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -75,8 +77,16 @@ async def resolve_endpoint(endpoint: str, *, internal: bool) -> str:
 
 
 class PinnedTransport(httpx.AsyncHTTPTransport):
-    def __init__(self, endpoint: str, address: str):
-        super().__init__(trust_env=False)
+    def __init__(self, endpoint: str, address: str, ca_bundle: Path | None = None):
+        context = ssl.create_default_context()
+        if ca_bundle is not None:
+            try:
+                context.load_verify_locations(cafile=ca_bundle)
+            except (OSError, ssl.SSLError) as exc:
+                raise ProviderConfigurationError(
+                    "模型服务 CA 文件不可用", diagnostic_code="ca_bundle_unavailable",
+                ) from exc
+        super().__init__(verify=context, trust_env=False)
         self.hostname = urlsplit(endpoint).hostname
         self.address = address
 
@@ -106,7 +116,7 @@ class ManagedOpenAIProvider(ExternalOpenAIProvider):
         if self.transport is None:
             endpoint = approved_endpoint(self.configuration)
             address = await resolve_endpoint(endpoint, internal=self.configuration.internal)
-            self.transport = PinnedTransport(endpoint, address)
+            self.transport = PinnedTransport(endpoint, address, settings.external_model_ca_bundle)
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         await self.prepare()
