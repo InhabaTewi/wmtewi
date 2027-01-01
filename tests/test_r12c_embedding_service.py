@@ -6,7 +6,13 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from apps.local_model_worker.r12c_embedding_service import DIMENSION, MODEL_ID, create_app
+from apps.local_model_worker.r12c_embedding_service import (
+    DIMENSION,
+    MODEL_ID,
+    EmbeddingEngine,
+    create_app,
+    pack_background_batches,
+)
 from packages.embedding_contract import EMBEDDING_PRIORITY_HEADER
 
 
@@ -58,6 +64,82 @@ def test_embedding_does_not_report_invalid_or_faulted_vectors_as_success():
         response = client.post("/v1/embeddings", headers=headers, json={"model": MODEL_ID, "input": "text"})
         assert response.status_code == 503
         assert "sensitive detail" not in response.text
+
+
+class SlicedEngine(EmbeddingEngine):
+    def __init__(self):
+        self.started = threading.Event()
+        self.release = threading.Event()
+        self.order = []
+
+    def background_batches(self, texts, timings):
+        return pack_background_batches(texts, [350 if text.startswith("long") else 20 for text in texts])
+
+    def embed_timed(self, texts, timings):
+        self.order.extend(texts)
+        if texts[0] == "long first":
+            self.started.set()
+            if not self.release.wait(5):
+                raise RuntimeError("Blocked acceptance fixture")
+        return [[float(len(text))] + [0.0] * (DIMENSION - 1) for text in texts]
+
+
+@pytest.mark.asyncio
+async def test_cpu_index_yields_at_token_boundaries_and_preserves_order_under_query_bursts():
+    engine = SlicedEngine()
+    async with httpx.AsyncClient(
+        base_url="http://local.test", headers={"Authorization": f"Bearer {KEY}"},
+        transport=httpx.ASGITransport(app=create_app(engine, KEY, max_queue=8, device="cpu")),
+    ) as client:
+        def request(text, *, query=False):
+            return client.post("/v1/embeddings", json={"model": MODEL_ID, "input": text},
+                               headers={EMBEDDING_PRIORITY_HEADER: "query"} if query else None)
+
+        async def wait_queued(count):
+            async with asyncio.timeout(2):
+                while (await client.get("/v1/status")).json()["queued_requests"] != count:
+                    await asyncio.sleep(.01)
+
+        index = asyncio.create_task(request(["long first", "long second", "tiny"]))
+        tasks = [index]
+        try:
+            assert await asyncio.to_thread(engine.started.wait, 2)
+            tasks.append(asyncio.create_task(request("other index")))
+            await wait_queued(1)
+            for i in range(6):
+                tasks.append(asyncio.create_task(request(f"query {i}", query=True)))
+                await wait_queued(i + 2)
+        finally:
+            engine.release.set()
+            results = await asyncio.gather(*tasks)
+        assert all(response.status_code == 200 for response in results)
+        assert engine.order == ["long first", "query 0", "query 1", "query 2", "query 3", "other index",
+                                "query 4", "query 5", "long second", "tiny"]
+        assert [(item["index"], item["embedding"][0]) for item in index.result().json()["data"]] == [
+            (0, 10.0), (1, 11.0), (2, 4.0),
+        ]
+        assert "residual;dur=" in results[2].headers["Server-Timing"]
+
+
+@pytest.mark.asyncio
+async def test_timed_out_cpu_index_never_starts_another_slice():
+    engine = SlicedEngine()
+    async with httpx.AsyncClient(
+        base_url="http://local.test", headers={"Authorization": f"Bearer {KEY}"},
+        transport=httpx.ASGITransport(app=create_app(engine, KEY, device="cpu", request_timeout=.05)),
+    ) as client:
+        payload = {"model": MODEL_ID, "input": ["long first", "long second"]}
+        task = asyncio.create_task(client.post("/v1/embeddings", json=payload))
+        try:
+            assert await asyncio.to_thread(engine.started.wait, 2)
+            assert (await task).status_code == 504
+        finally:
+            engine.release.set()
+        async with asyncio.timeout(2):
+            while (await client.get("/v1/status")).json()["active_requests"]:
+                await asyncio.sleep(.01)
+        assert (await client.post("/v1/embeddings", json={"model": MODEL_ID, "input": "next query"})).status_code == 200
+        assert engine.order == ["long first", "next query"]
 
 
 @pytest.mark.asyncio

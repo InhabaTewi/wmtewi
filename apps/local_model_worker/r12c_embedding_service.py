@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 
 from apps.local_model_worker.config import _require_private_directory, _require_private_file
@@ -36,6 +37,9 @@ MAX_BODY_BYTES = 8 * 8192 * 12 + 1024
 RATE_BURST = 8
 REQUESTS_PER_SECOND = 40
 BODY_TIMEOUT_SECONDS = 5
+MODEL_TOKEN_LIMIT = 512
+CPU_BACKGROUND_TOKEN_LIMIT = 384
+MAX_QUERY_BURST = 4
 MAINTENANCE_FILE = "r12c21-embedding-maintenance.stop"
 INFERENCE_FAILURE_WINDOW_SECONDS = 120.0
 ASSET_HASHES = {
@@ -359,21 +363,56 @@ class EmbeddingEngine:
             self.progress.emit("EMBEDDING_PROBE_DONE")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        return self.embed_timed(texts, {})
+
+    def background_batches(self, texts: list[str], timings: dict[str, float]) -> list[list[str]]:
+        if self._tokenizer is None:
+            raise RuntimeError("EMBEDDING_NOT_LOADED")
+        start = time.perf_counter()
+        lengths = self._tokenizer(texts, max_length=MODEL_TOKEN_LIMIT, truncation=True)["input_ids"]
+        timings["tokenization"] = time.perf_counter() - start
+        return pack_background_batches(texts, [len(tokens) for tokens in lengths])
+
+    def embed_timed(self, texts: list[str], timings: dict[str, float]) -> list[list[float]]:
         if self._model is None or self._tokenizer is None or self._torch is None:
             raise RuntimeError("EMBEDDING_NOT_LOADED")
         torch = self._torch
         with self._lock, torch.inference_mode():
-            inputs = self._tokenizer(texts, max_length=512, padding=True, truncation=True, return_tensors="pt")
+            start = time.perf_counter()
+            inputs = self._tokenizer(texts, max_length=MODEL_TOKEN_LIMIT, padding=True, truncation=True, return_tensors="pt")
             inputs = {key: value.to(self.device) for key, value in inputs.items()}
+            forward_start = time.perf_counter()
+            timings["tokenization"] = timings.get("tokenization", 0) + forward_start - start
             # Full-sequence embeddings never reuse the decoder's generation cache.
             hidden = self._model(**inputs, use_cache=False).last_hidden_state
+            if self.device == "cuda":
+                torch.cuda.synchronize()
+            normalize_start = time.perf_counter()
+            timings["forward"] = timings.get("forward", 0) + normalize_start - forward_start
             mask = inputs["attention_mask"]
             if bool((mask[:, -1].sum() == mask.shape[0]).item()):
                 pooled = hidden[:, -1]
             else:
                 indices = mask.sum(dim=1) - 1
                 pooled = hidden[torch.arange(hidden.shape[0], device=self.device), indices]
-            return torch.nn.functional.normalize(pooled.float(), p=2, dim=1).cpu().tolist()
+            vectors = torch.nn.functional.normalize(pooled.float(), p=2, dim=1).cpu().tolist()
+            timings["normalize"] = timings.get("normalize", 0) + time.perf_counter() - normalize_start
+            return vectors
+
+
+def pack_background_batches(texts: list[str], lengths: list[int]) -> list[list[str]]:
+    batches: list[list[str]] = []
+    current: list[str] = []
+    longest = 0
+    for text, length in zip(texts, lengths, strict=True):
+        if current and (len(current) + 1) * max(longest, length) > CPU_BACKGROUND_TOKEN_LIMIT:
+            batches.append(current)
+            current, longest = [], 0
+        current.append(text)
+        longest = max(longest, length)
+    if current:
+        batches.append(current)
+    return batches
 
 
 def create_app(
@@ -390,20 +429,28 @@ def create_app(
     slot_in_use = False
     foreground: deque[asyncio.Future[None]] = deque()
     background: deque[asyncio.Future[None]] = deque()
+    query_burst = 0
+    active_batch: asyncio.Task[list[list[float]]] | None = None
     pending = 0
     requests = {"completed": 0, "failed": 0, "overloaded": 0, "timed_out": 0, "rate_limited": 0}
     credit = float(RATE_BURST)
     updated = time.monotonic()
 
     def release_slot() -> None:
-        nonlocal slot_in_use
-        for queue in (foreground, background):
+        nonlocal slot_in_use, query_burst
+        lanes = (
+            (background, foreground)
+            if device == "cpu" and query_burst >= MAX_QUERY_BURST else (foreground, background)
+        )
+        for queue in lanes:
             while queue:
                 waiter = queue.popleft()
                 if not waiter.done():
+                    query_burst = query_burst + 1 if queue is foreground and background else 0
                     waiter.set_result(None)
                     return
         slot_in_use = False
+        query_burst = 0
 
     async def acquire_slot(is_query: bool) -> None:
         nonlocal slot_in_use
@@ -443,11 +490,14 @@ def create_app(
             logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
             raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
 
-    def run_embedding(texts: list[str]) -> list[list[float]]:
+    def run_embedding(texts: list[str], timings: dict[str, float] | None = None) -> list[list[float]]:
         success = False
         try:
             try:
-                vectors = engine.embed(texts)
+                vectors = (
+                    engine.embed_timed(texts, timings)
+                    if timings is not None and isinstance(engine, EmbeddingEngine) else engine.embed(texts)
+                )
             except RuntimeError as exc:
                 logging.error("Embedding inference failed: %s", type(exc).__name__)
                 raise HTTPException(status_code=503, detail="Embedding inference unavailable") from exc
@@ -463,9 +513,11 @@ def create_app(
             lifecycle.finish(success)
 
     @app.post("/v1/embeddings", dependencies=[Depends(authorize)])
-    async def embeddings(request: Request) -> dict:
-        nonlocal pending, credit, updated
+    async def embeddings(request: Request) -> JSONResponse:
+        nonlocal pending, credit, updated, active_batch
         is_query = request.headers.get(EMBEDDING_PRIORITY_HEADER) == "query"
+        started = time.perf_counter()
+        timings: dict[str, float] = {"queue": 0, "residual": 0}
         now = time.monotonic()
         credit = min(float(RATE_BURST), credit + (now - updated) * REQUESTS_PER_SECOND)
         updated = now
@@ -483,6 +535,8 @@ def create_app(
         except TimeoutError as exc:
             requests["timed_out"] += 1
             raise HTTPException(status_code=408, detail="Embedding request body timed out") from exc
+        validated = time.perf_counter()
+        timings["receive"] = validated - started
         try:
             payload = EmbeddingRequest.model_validate_json(body)
         except ValidationError:
@@ -494,6 +548,7 @@ def create_app(
             or any(not text.strip() or len(text) > 8192 for text in texts)
         ):
             raise HTTPException(status_code=400, detail="Invalid embedding request")
+        timings["validate"] = time.perf_counter() - validated
         limit = 1 + max_queue if is_query else max(1, max_queue)
         if pending >= limit:
             requests["overloaded"] += 1
@@ -501,44 +556,82 @@ def create_app(
         pending += 1
         task = None
         acquired = False
+        vectors: list[list[float]] = []
+
+        def on_finished(result: asyncio.Task[list[list[float]]]) -> None:
+            nonlocal active_batch
+            if not result.cancelled():
+                result.exception()
+            active_batch = None
+            release_slot()
+
+        def record_completion(result: asyncio.Task[list[list[float]]]) -> None:
+            if not result.cancelled() and result.exception() is None:
+                requests["completed"] += 1
+
+        def retire_abandoned(_: asyncio.Task[list[list[float]]]) -> None:
+            nonlocal pending
+            pending -= 1
+
         try:
             async with asyncio.timeout(request_timeout):
-                await acquire_slot(is_query)
-                acquired = True
-                if await request.is_disconnected():
-                    raise HTTPException(status_code=408, detail="Embedding request disconnected")
-                try:
-                    admitted = lifecycle.begin()
-                except (OSError, ValueError) as exc:
-                    logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
-                    raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
-                if not admitted:
-                    raise HTTPException(status_code=503, detail="Embedding service in maintenance")
-                task = asyncio.create_task(asyncio.to_thread(run_embedding, texts))
+                if not is_query and len(texts) > 1 and isinstance(engine, EmbeddingEngine) and device == "cpu":
+                    batches = await asyncio.to_thread(engine.background_batches, texts, timings)
+                else:
+                    batches = [texts]
+                for index, batch in enumerate(batches):
+                    queued = time.perf_counter()
+                    previous = active_batch
 
-                def on_finished(result: asyncio.Task[list[list[float]]]) -> None:
-                    nonlocal pending
-                    pending -= 1
-                    release_slot()
-                    if result.cancelled() or result.exception() is not None:
-                        requests["failed"] += 1
-                    else:
-                        requests["completed"] += 1
+                    def record_residual(_: asyncio.Task[list[list[float]]], since: float = queued) -> None:
+                        timings["residual"] += time.perf_counter() - since
 
-                task.add_done_callback(on_finished)
-                vectors = await asyncio.shield(task)
+                    if previous is not None:
+                        previous.add_done_callback(record_residual)
+                    try:
+                        await acquire_slot(is_query)
+                    finally:
+                        if previous is not None:
+                            previous.remove_done_callback(record_residual)
+                    timings["queue"] += time.perf_counter() - queued
+                    acquired = True
+                    if await request.is_disconnected():
+                        raise HTTPException(status_code=408, detail="Embedding request disconnected")
+                    try:
+                        admitted = lifecycle.begin()
+                    except (OSError, ValueError) as exc:
+                        logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+                        raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+                    if not admitted:
+                        raise HTTPException(status_code=503, detail="Embedding service in maintenance")
+                    task = asyncio.create_task(asyncio.to_thread(run_embedding, batch, timings))
+                    active_batch = task
+                    acquired = False
+                    task.add_done_callback(on_finished)
+                    if index == len(batches) - 1:
+                        task.add_done_callback(record_completion)
+                    vectors.extend(await asyncio.shield(task))
         except TimeoutError as exc:
             requests["timed_out"] += 1
             raise HTTPException(status_code=504, detail="Embedding request timed out") from exc
+        except HTTPException:
+            requests["failed"] += 1
+            raise
         finally:
-            if task is None:
+            if task is not None and not task.done():
+                task.add_done_callback(retire_abandoned)
+            else:
                 pending -= 1
-                if acquired:
-                    release_slot()
-        return {
+            if acquired:
+                release_slot()
+        serialized = time.perf_counter()
+        response = JSONResponse({
             "object": "list", "model": MODEL_ID,
             "data": [{"object": "embedding", "index": index, "embedding": vector} for index, vector in enumerate(vectors)],
-        }
+        })
+        timings["serialize"] = time.perf_counter() - serialized
+        response.headers["Server-Timing"] = ", ".join(f"{key};dur={value * 1000:.3f}" for key, value in timings.items())
+        return response
 
     if probe_key is not None:
         def authorize_probe(authorization: str | None) -> None:
