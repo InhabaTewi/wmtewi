@@ -161,10 +161,12 @@ require_verified_backup() {
     pg_image="$(podman inspect "$PG_CONTAINER" | jq -r '.[0].ImageName')"
     [[ "$pg_image" == "localhost/wmtewi-postgres-pgvector:17-v1.0.0" ]] \
         || die "R13-08 PostgreSQL image identity changed"
-    podman run --rm --network none \
-        --volume "$BACKUP_DIR/database-0043.dump:/tmp/r13-08-database.dump:ro" \
-        "$pg_image" pg_restore --list /tmp/r13-08-database.dump >/dev/null \
-        || die "R13-08 database archive is unreadable"
+    if ((!DRY_RUN)); then
+        podman run --rm --network none \
+            --volume "$BACKUP_DIR/database-0043.dump:/tmp/r13-08-database.dump:ro" \
+            "$pg_image" pg_restore --list /tmp/r13-08-database.dump >/dev/null \
+            || die "R13-08 database archive is unreadable"
+    fi
 }
 
 require_candidate_source() {
@@ -227,7 +229,8 @@ write_runtime_env() {
         key=${line%%=*}
         value=${line#*=}
         [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die "invalid Core environment key"
-        if [[ "$key" =~ (_TOKEN|_SECRET|_API_KEY|_PASSWORD)$ || "$key" == DATABASE_URL ]]; then
+        if [[ "$key" =~ (_TOKEN|_SECRET|_API_KEY|_PASSWORD)$ ||
+              "$key" == DATABASE_URL || "$key" == WMTEWI_EXTERNAL_KEY_CONTRACT ]]; then
             secret_name="wmtewi-r13-08-${REVISION:0:8}-${key,,}-${stamp}"
             secret_file="$ACTIVE_RUNTIME_DIR/$key.secret"
             printf '%s' "$value" > "$secret_file"
