@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+import shlex
 import signal
 import subprocess
 import time
@@ -10,6 +11,28 @@ from pathlib import Path
 
 from apps.local_model_worker.config import _require_private_directory
 from scripts.windows_worker_heartbeat import SingleInstanceLock
+
+SSH = ["ssh", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10"]
+SSH_HOST = "AliyunServer2"
+
+
+def prepare_remote_socket(remote_socket: str) -> bool:
+    source = Path(__file__).with_name("r13_07_prepare_embedding_socket.py").read_bytes()
+    command = shlex.join(["python3", "-", remote_socket])
+    try:
+        result = subprocess.run(
+            [*SSH, "-T", SSH_HOST, command], input=source, stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE, timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        print("EMBEDDING_SOCKET_PREPARE_TIMEOUT", flush=True)
+        return False
+    if result.returncode:
+        diagnostic = re.search(rb"EMBEDDING_SOCKET_PREPARE_FAILED ([A-Za-z]+)", result.stderr)
+        kind = diagnostic[1].decode("ascii") if diagnostic else "SSH_OR_PREPARE_COMMAND_FAILED"
+        print(f"EMBEDDING_SOCKET_PREPARE_FAILED {kind} exit={result.returncode}", flush=True)
+        return False
+    return True
 
 
 def run(identity_directory: Path, remote_socket: str | None = None, local_port: int = 25110) -> None:
@@ -29,12 +52,16 @@ def run(identity_directory: Path, remote_socket: str | None = None, local_port: 
         raise RuntimeError("Another process owns the embedding tunnel")
     try:
         while not stop.exists():
+            if remote_socket and not prepare_remote_socket(remote_socket):
+                time.sleep(5)
+                continue
+            if stop.exists():
+                break
             process = subprocess.Popen(
                 [
-                    "ssh", "-N", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
-                    "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=10",
+                    *SSH, "-N", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=10",
                     "-o", "ServerAliveCountMax=2", "-R",
-                    f"{remote}:127.0.0.1:{local_port}", "AliyunServer2",
+                    f"{remote}:127.0.0.1:{local_port}", SSH_HOST,
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
@@ -47,12 +74,14 @@ def run(identity_directory: Path, remote_socket: str | None = None, local_port: 
                     time.sleep(2)
             finally:
                 if process.poll() is None:
-                    process.send_signal(signal.CTRL_BREAK_EVENT)
                     try:
+                        process.send_signal(signal.CTRL_BREAK_EVENT)
                         process.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
-                        print("EMBEDDING_TUNNEL_GRACEFUL_STOP_WAITING", flush=True)
-                        process.wait()
+                    except (OSError, subprocess.TimeoutExpired):
+                        if process.poll() is None:
+                            print("EMBEDDING_TUNNEL_STOPPING_OWNED_CHILD", flush=True)
+                            process.terminate()
+                            process.wait(timeout=5)
             print("EMBEDDING_TUNNEL_CHILD_EXITED", process.returncode, flush=True)
             if not stop.exists():
                 time.sleep(5)

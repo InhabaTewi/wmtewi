@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from apps.local_model_worker import r12c_tunnel
+from scripts.r13_07_prepare_embedding_socket import prepare
 from scripts import windows_r12c14_embedding_tunnel
 from scripts.windows_worker_heartbeat import SingleInstanceLock
 
@@ -99,3 +100,59 @@ def test_embedding_tunnel_refuses_existing_owner(tmp_path, monkeypatch):
             windows_r12c14_embedding_tunnel.run(tmp_path)
     finally:
         lock.release()
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="Uses the Linux SSH host filesystem")
+def test_remote_socket_cleanup_removes_only_a_stale_owned_socket(tmp_path):
+    path = tmp_path / "gte.sock"
+    with socket.socket(socket.AF_UNIX) as server:
+        server.bind(str(path))
+        server.listen()
+        with pytest.raises(FileExistsError, match="active listener"):
+            prepare(path)
+        assert path.is_socket()
+    prepare(path)
+    assert not path.exists()
+    prepare(path)
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="Uses the Linux SSH host filesystem")
+def test_remote_socket_cleanup_refuses_symlink_and_public_directory(tmp_path):
+    path = tmp_path / "gte.sock"
+    target = tmp_path / "keep"
+    target.write_text("preserve")
+    path.symlink_to(target)
+    with pytest.raises(PermissionError, match="owned Unix socket"):
+        prepare(path)
+    assert path.is_symlink() and target.read_text() == "preserve"
+    path.unlink()
+    tmp_path.chmod(0o755)
+    with pytest.raises(PermissionError, match="mode-0700"):
+        prepare(path)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Uses Windows process groups")
+def test_reverse_tunnel_retries_preparation_after_an_owned_child_exits(tmp_path, monkeypatch):
+    stop = tmp_path / "r12c14-embedding-tunnel.stop"
+    remote = "/tmp/dedicated/gte.sock"
+    prep_calls = []
+    starts = []
+
+    def prep(path):
+        prep_calls.append(path)
+        return len(prep_calls) > 1
+
+    def launch(args, **kwargs):
+        starts.append(args)
+        if len(starts) == 2:
+            stop.touch()
+        return type("Exited", (), {"pid": 123, "poll": lambda self: 1, "returncode": 1})()
+
+    monkeypatch.setattr(windows_r12c14_embedding_tunnel, "_require_private_directory", lambda _: None)
+    monkeypatch.setattr(windows_r12c14_embedding_tunnel, "prepare_remote_socket", prep)
+    monkeypatch.setattr(windows_r12c14_embedding_tunnel.subprocess, "Popen", launch)
+    monkeypatch.setattr(windows_r12c14_embedding_tunnel.time, "sleep", lambda _: None)
+    windows_r12c14_embedding_tunnel.run(tmp_path, remote, 25572)
+    assert prep_calls == [remote, remote, remote]
+    assert len(starts) == 2
+    assert all(f"{remote}:127.0.0.1:25572" in command for command in starts)
