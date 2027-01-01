@@ -82,6 +82,7 @@ class PinnedTransport(httpx.AsyncHTTPTransport):
         if ca_bundle is not None:
             try:
                 context.load_verify_locations(cafile=ca_bundle)
+                context.verify_flags |= ssl.VERIFY_X509_PARTIAL_CHAIN
             except (OSError, ssl.SSLError) as exc:
                 raise ProviderConfigurationError(
                     "模型服务 CA 文件不可用", diagnostic_code="ca_bundle_unavailable",
