@@ -1,6 +1,7 @@
 """Explicit three-mode chat routing (Web + QQ); never use the legacy automatic failover path."""
 
 import base64
+import math
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -48,6 +49,8 @@ class PoolProvider(LocalWorkerProvider):
         )
         self.worker_id = worker_id
         self.capability = capability
+        if capability == WorkerCapability.LLM_INFERENCE:
+            self.inference_execution_timeout_seconds = math.ceil(self.inference_timeout_seconds)
         self.model_id = "tts-test" if capability == WorkerCapability.TTS else "qwen-test"
 
     def _select_worker(self) -> WorkerInfo | None:

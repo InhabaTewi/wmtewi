@@ -127,10 +127,14 @@ def test_exited_ready_provider_is_recycled_and_reloaded_on_next_lease():
     pool = MultiModelManager(device.inventory, reserve_mib=1)
     register(pool, device, "a", 1)
     assert pool.infer("a", "first") == "first"
-    # Simulate force_stop after a generation timeout: process gone, VRAM released.
-    provider = pool.slots["a"].runtime
-    del device.used[provider.pid]
-    provider.pid = None
+    with pytest.raises(TimeoutError, match="stalled generation"):
+        with pool.lease("a") as provider:
+            del device.used[provider.pid]
+            provider.pid = None
+            raise TimeoutError("stalled generation")
+    suspended = pool.status("a")["models"][0]
+    assert suspended["state"] == "SUSPENDED"
+    assert suspended["pid"] is None and suspended["active_requests"] == 0
     assert pool.infer("a", "recovered") == "recovered"
     assert pool.status("a")["models"][0]["state"] == "READY"
     assert [e for e in device.events if e == (1, "start")] == [(1, "start"), (1, "start")]

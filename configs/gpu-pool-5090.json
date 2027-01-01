@@ -24,6 +24,7 @@
       "alias": "r13-qwen35-9b",
       "max_tokens": 2048,
       "ctx_size": 4096,
+      "context_checkpoints": 0,
       "generation_timeout_seconds": 600
     },
     "port": 25122,

@@ -44,6 +44,7 @@ class ModelServiceConfig(BaseModel):
     router_child: bool = False
     max_tokens: int = Field(default=2048, ge=1, le=32768)
     ctx_size: int = Field(default=4096, ge=1024, le=131072)
+    context_checkpoints: int | None = Field(default=None, ge=0)
     generation_timeout_seconds: float = Field(default=300, gt=0, le=3600)
 
     @field_validator("executable", "model", "api_key_file", "identity_directory")
@@ -167,7 +168,8 @@ class ModelServiceManager:
                     "--api-key-file", str(self.config.api_key_file), "--no-webui", "--parallel", "1",
                     "--slot-prompt-similarity", "0",
                     "--cache-ram", "0",
-                    "--verbose",
+                    *(["--ctx-checkpoints", str(self.config.context_checkpoints)]
+                      if self.config.context_checkpoints is not None else []),
                 ],
                 stdin=subprocess.PIPE if self.config.router_child else None,
                 env=env,
@@ -213,6 +215,7 @@ class ModelServiceManager:
 
     def chat_detailed(
         self, messages: list[dict[str, str]], max_tokens: int | None = None, *, json_schema: dict | None = None,
+        timeout_seconds: float | None = None,
     ) -> ChatResult:
         with self._generation_lock:
             with self._lifecycle_lock:
@@ -221,22 +224,26 @@ class ModelServiceManager:
                     raise ModelServiceError("MODEL_NOT_READY")
                 client = self._client()
                 self._active_client = client
-            return self._chat_owned(process, client, messages, max_tokens, json_schema)
+            return self._chat_owned(process, client, messages, max_tokens, json_schema, timeout_seconds)
 
     def _chat_owned(
         self, process: subprocess.Popen, client: httpx.Client, messages: list[dict[str, str]],
-        max_tokens: int | None, json_schema: dict | None = None,
+        max_tokens: int | None, json_schema: dict | None = None, timeout_seconds: float | None = None,
     ) -> ChatResult:
         token_budget = self.config.max_tokens if max_tokens is None else max_tokens
         try:
             if not isinstance(token_budget, int) or not 1 <= token_budget <= 32768:
                 raise ModelServiceError("MODEL_MAX_TOKENS_INVALID")
+            configured_timeout = self.config.generation_timeout_seconds
+            timeout = configured_timeout if timeout_seconds is None else min(configured_timeout, timeout_seconds)
+            if timeout <= 0:
+                raise ModelServiceError("MODEL_GENERATION_TIMEOUT")
             response = client.post("/v1/chat/completions", json={
                 "model": self.config.alias, "messages": messages,
                 "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
                 "max_tokens": token_budget,
                 **({"response_format": {"type": "json_object", "schema": json_schema}} if json_schema else {}),
-            }, timeout=self.config.generation_timeout_seconds)
+            }, timeout=timeout)
             body = response.raise_for_status().json()
             choice = body["choices"][0]
             content = choice["message"]["content"]
@@ -251,12 +258,11 @@ class ModelServiceManager:
                 total_tokens=usage.get("total_tokens"),
             )
         except httpx.TimeoutException as exc:
-            if self._active_client is client and client.is_closed:
-                raise ModelServiceError("MODEL_GENERATION_CANCELLED") from exc
-            # A read timeout on llama-server (especially a Blackwell CUDA decode stall)
-            # can leave slot 0 permanently wedged with is_processing=true. Force-stop
-            # the wedged process so the pool can cleanly reload on the next request.
+            cancelled = self._active_client is client and client.is_closed
+            # A stalled owned process must be recycled even if Core has dropped the request.
             self._stop_timed_out_process(process)
+            if cancelled:
+                raise ModelServiceError("MODEL_GENERATION_CANCELLED") from exc
             raise ModelServiceError("MODEL_GENERATION_TIMEOUT") from exc
         except httpx.HTTPError:
             if self._active_client is client and client.is_closed:

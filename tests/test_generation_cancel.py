@@ -193,10 +193,11 @@ def test_pool_worker_execute_converts_cancellation():
     claim = InferenceJobClaim(
         id=uuid4(), request_id=uuid4(), trace_id=uuid4(), worker_id="w1",
         claim_token="t" * 32, lease_expires_at=datetime.now(UTC) + timedelta(seconds=60),
-        payload=_payload(), model_alias="qwen-test",
+        payload=_payload().model_copy(update={"execution_timeout_seconds": 30}), model_alias="qwen-test",
     )
     with pytest.raises(GenerationCancelledError):
         worker.execute(claim)
+    assert 0 < provider.chat_detailed.call_args.kwargs["timeout_seconds"] <= 22
 
 
 @pytest.fixture

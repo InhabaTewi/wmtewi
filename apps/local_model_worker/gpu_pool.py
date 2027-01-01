@@ -305,6 +305,8 @@ class MultiModelManager:
                 else:
                     slot.active.remove(task["task_id"])
                     slot.last_used = time.time()
+                    if slot.state == "READY" and slot.runtime.pid is None:
+                        slot.state = "SUSPENDED"
                 self.history.append({**task, "status": outcome, "finished_at": time.time()})
                 self._notify()
 

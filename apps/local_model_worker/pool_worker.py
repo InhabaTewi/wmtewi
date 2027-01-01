@@ -34,6 +34,7 @@ from packages.schemas.worker import (
 
 CAPABILITIES = {"qwen-test": WorkerCapability.LLM_INFERENCE, "tts-test": WorkerCapability.TTS}
 logger = logging.getLogger(__name__)
+MODEL_RECOVERY_RESERVE_SECONDS = 8
 
 HEARTBEAT_ATTEMPTS = 6
 HEARTBEAT_BASE_DELAY = 0.5
@@ -137,13 +138,18 @@ class PoolWorker:
             if name == "qwen-test":
                 if not isinstance(provider, QwenProvider):
                     raise ValueError("WRONG_CHAT_PROVIDER")
+                remaining = (deadline - datetime.now(UTC)).total_seconds()
+                if payload.execution_timeout_seconds is not None:
+                    remaining = min(remaining, payload.execution_timeout_seconds - (time.monotonic() - started))
+                generation_timeout = remaining - MODEL_RECOVERY_RESERVE_SECONDS
+                if generation_timeout <= 0:
+                    raise TimeoutError("LEASE_BUDGET_EXHAUSTED")
                 try:
-                    if semantic:
-                        chat_result = provider.chat_detailed(
-                            messages, max_tokens=256, json_schema=SemanticExtraction.model_json_schema(),
-                        )
-                    else:
-                        chat_result = provider.chat_detailed(messages, max_tokens=payload.max_tokens)
+                    chat_result = provider.chat_detailed(
+                        messages, max_tokens=256 if semantic else payload.max_tokens,
+                        json_schema=SemanticExtraction.model_json_schema() if semantic else None,
+                        timeout_seconds=generation_timeout,
+                    )
                 except ModelServiceError as exc:
                     if str(exc) == "MODEL_GENERATION_CANCELLED":
                         raise GenerationCancelledError() from exc

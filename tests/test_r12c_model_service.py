@@ -219,8 +219,9 @@ def test_spawn_port_conflict_writes_diagnostic_log_and_clear_error(setup_manager
     assert "held by PID 12000" in content
 
 
-def test_spawn_sets_graph_reuse_disable_and_slot_prompt_similarity(setup_manager, monkeypatch):
+def test_spawn_sets_graph_reuse_disable_and_pool_checkpoint_policy(setup_manager, monkeypatch):
     manager, _processes, _healthy = setup_manager
+    manager.config.context_checkpoints = 0
     captured = {}
     original_popen = module.subprocess.Popen
 
@@ -239,6 +240,7 @@ def test_spawn_sets_graph_reuse_disable_and_slot_prompt_similarity(setup_manager
         assert argv[argv.index("--slot-prompt-similarity") + 1] == "0"
         assert "--cache-ram" in argv
         assert argv[argv.index("--cache-ram") + 1] == "0"
+        assert argv[argv.index("--ctx-checkpoints") + 1] == "0"
     finally:
         manager.stop()
 
@@ -261,14 +263,15 @@ def test_chat_timeout_force_stops_wedged_process_and_allows_clean_reload(setup_m
     wedged.send_signal = hang_signal
     wedged.kill = kill
 
-    def timeout_handler(_request):
+    def timeout_handler(request):
+        assert request.extensions["timeout"]["read"] == 1.25
         raise httpx.ReadTimeout("decode stall")
 
     monkeypatch.setattr(manager, "_client", lambda: httpx.Client(
         base_url="http://127.0.0.1:29187", transport=httpx.MockTransport(timeout_handler)
     ))
     with pytest.raises(ModelServiceError, match="MODEL_GENERATION_TIMEOUT"):
-        manager.chat_detailed([{"role": "user", "content": "hi"}])
+        manager.chat_detailed([{"role": "user", "content": "hi"}], timeout_seconds=1.25)
     assert killed == [wedged.pid]
     assert manager.pid is None
     assert not manager._lock_held

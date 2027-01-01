@@ -31,6 +31,7 @@ class LocalWorkerExecution:
 class LocalWorkerProvider:
     inference_job_type = "local_inference"
     inference_max_tokens: int | None = None
+    inference_execution_timeout_seconds: int | None = None
     name = "local-worker"
     model_id = "local-worker"
 
@@ -275,6 +276,7 @@ class LocalWorkerProvider:
                 evaluation_mode=R12C10_TEST_MODE if exact else None,
                 session_id=session_id,
                 max_tokens=self.inference_max_tokens,
+                execution_timeout_seconds=self.inference_execution_timeout_seconds,
             )
             if exact:
                 if session.get_bind().dialect.name == "postgresql":

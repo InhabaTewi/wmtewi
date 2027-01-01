@@ -81,11 +81,12 @@ class QwenProvider:
 
     def chat_detailed(
         self, messages: list[dict[str, str]], max_tokens: int | None = None, *, json_schema: dict | None = None,
+        timeout_seconds: float | None = None,
     ) -> ChatResult:
         _check_listener(self.service.config.port, self.pid)
-        if json_schema is not None:
-            return self.service.chat_detailed(messages, max_tokens, json_schema=json_schema)
-        return self.service.chat_detailed(messages, max_tokens)
+        return self.service.chat_detailed(
+            messages, max_tokens, json_schema=json_schema, timeout_seconds=timeout_seconds,
+        )
 
     def cancel_active(self) -> None:
         self.service.cancel_active()
