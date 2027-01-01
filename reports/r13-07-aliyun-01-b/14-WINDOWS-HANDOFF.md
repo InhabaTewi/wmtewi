@@ -22,3 +22,7 @@
 - 最后做 Qwen/TTS 与 900 秒双用户混合业务验收。
 
 由于当前完整认证验收仍被凭据/fixture 阻塞，本交接不代表 Windows 已连接到新候选版本，也不要求重启 Worker。
+
+## 离线 Git 交付
+
+受限交付目录另有 `WMTEWI-R13-07-ALIYUN-01-B.bundle`、包含二进制文件差异的 `.patch`、`SHA256SUMS.txt` 和获取说明。Bundle 以集成提交 `c99a0e737b8c1f7ac22217dfd21b322763229f21` 为 prerequisite；先确认 Windows 仓库已包含该 commit，再校验 checksum 和执行 `git bundle verify`。GitHub push 未尝试；未 force-push 或修改 main。

@@ -36,7 +36,7 @@
 | 26 | 900 秒跨端负载？ | 未执行。 |
 | 27 | 非预期 500/503 或任务丢失？ | 本轮健康与代理探针未见非预期 500/503；队列为空，无法评估任务丢失。 |
 | 28 | Windows 是否必须更新 candidate.json？ | 若 SHA pin 仍是旧值则必须更新；本轮未读取或修改私有配置。 |
-| 29 | GitHub / Git bundle 状态？ | GitHub 未尝试；离线 bundle、patch 与 checksum 状态待最终生成/验证。 |
+| 29 | GitHub / Git bundle 状态？ | GitHub 未尝试；最终离线 bundle、二进制 patch 与 SHA256SUMS 将在最终文档提交后生成并验证。 |
 | 30 | 是否具备长期记忆/知识库日常试用条件？ | 否；最终裁定 PARTIAL，等待授权业务验收。 |
 
 ## 最终交付边界
