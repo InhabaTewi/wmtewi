@@ -1,5 +1,8 @@
 """Health readiness capability split: 8 dimensions, LOCAL_ONLY not blocked by absent external."""
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
 from apps.control_api import dependencies as deps
@@ -99,7 +102,38 @@ async def test_external_llm_not_configured_when_base_url_missing(monkeypatch):
 @pytest.mark.asyncio
 async def test_embedding_not_configured_when_base_url_missing(monkeypatch):
     monkeypatch.setattr(deps.settings, "embedding_base_url", None)
+    monkeypatch.setattr(deps.settings, "embedding_unix_socket", None)
     assert await deps.check_embedding_readiness() == "not_configured"
+
+
+@pytest.mark.asyncio
+async def test_embedding_readiness_uses_unix_socket_when_base_url_missing(monkeypatch):
+    monkeypatch.setattr(deps.settings, "embedding_base_url", None)
+    monkeypatch.setattr(deps.settings, "embedding_unix_socket", Path("/run/gte.sock"))
+
+    class FakeProvider:
+        closed = False
+
+        async def health_status(self):
+            return SimpleNamespace(state="healthy")
+
+        async def aclose(self):
+            self.closed = True
+
+    class FakeSession:
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    provider = FakeProvider()
+    session = FakeSession()
+    knowledge = SimpleNamespace(session=session, embedding_provider=provider)
+    monkeypatch.setattr(deps, "create_knowledge_service", lambda _: knowledge)
+
+    assert await deps.check_embedding_readiness() == "healthy"
+    assert session.closed
+    assert provider.closed
 
 
 def test_graph_memory_not_configured_when_backend_not_neo4j(monkeypatch):

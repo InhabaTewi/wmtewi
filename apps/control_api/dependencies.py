@@ -453,7 +453,7 @@ async def check_tts_readiness() -> ReadinessState:
 
 
 async def check_embedding_readiness() -> ReadinessState:
-    if settings.embedding_base_url is None:
+    if settings.embedding_base_url is None and settings.embedding_unix_socket is None:
         return "not_configured"
     knowledge = create_knowledge_service(SessionLocal())
     try:
