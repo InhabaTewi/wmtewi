@@ -71,12 +71,15 @@ class SlicedEngine(EmbeddingEngine):
         self.started = threading.Event()
         self.release = threading.Event()
         self.order = []
+        self.index_widths = []
 
     def background_batches(self, texts, timings):
         return pack_background_batches(texts, [350 if text.startswith("long") else 20 for text in texts])
 
-    def embed_timed(self, texts, timings):
+    def embed_timed(self, texts, timings, *, padded_width=None):
         self.order.extend(texts)
+        if padded_width is not None:
+            self.index_widths.append((tuple(texts), padded_width))
         if texts[0] == "long first":
             self.started.set()
             if not self.release.wait(5):
@@ -118,6 +121,7 @@ async def test_cpu_index_yields_at_token_boundaries_and_preserves_order_under_qu
         assert [(item["index"], item["embedding"][0]) for item in index.result().json()["data"]] == [
             (0, 10.0), (1, 11.0), (2, 4.0),
         ]
+        assert engine.index_widths == [(("long first",), 350), (("long second",), 350), (("tiny",), 350)]
         assert "residual;dur=" in results[2].headers["Server-Timing"]
 
 

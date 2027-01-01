@@ -365,7 +365,7 @@ class EmbeddingEngine:
     def embed(self, texts: list[str]) -> list[list[float]]:
         return self.embed_timed(texts, {})
 
-    def background_batches(self, texts: list[str], timings: dict[str, float]) -> list[list[str]]:
+    def background_batches(self, texts: list[str], timings: dict[str, float]) -> tuple[list[list[str]], int]:
         if self._tokenizer is None:
             raise RuntimeError("EMBEDDING_NOT_LOADED")
         start = time.perf_counter()
@@ -373,13 +373,18 @@ class EmbeddingEngine:
         timings["tokenization"] = time.perf_counter() - start
         return pack_background_batches(texts, [len(tokens) for tokens in lengths])
 
-    def embed_timed(self, texts: list[str], timings: dict[str, float]) -> list[list[float]]:
+    def embed_timed(
+        self, texts: list[str], timings: dict[str, float], *, padded_width: int | None = None,
+    ) -> list[list[float]]:
         if self._model is None or self._tokenizer is None or self._torch is None:
             raise RuntimeError("EMBEDDING_NOT_LOADED")
         torch = self._torch
         with self._lock, torch.inference_mode():
             start = time.perf_counter()
-            inputs = self._tokenizer(texts, max_length=MODEL_TOKEN_LIMIT, padding=True, truncation=True, return_tensors="pt")
+            inputs = self._tokenizer(
+                texts, max_length=padded_width or MODEL_TOKEN_LIMIT,
+                padding="max_length" if padded_width else True, truncation=True, return_tensors="pt",
+            )
             inputs = {key: value.to(self.device) for key, value in inputs.items()}
             forward_start = time.perf_counter()
             timings["tokenization"] = timings.get("tokenization", 0) + forward_start - start
@@ -400,19 +405,11 @@ class EmbeddingEngine:
             return vectors
 
 
-def pack_background_batches(texts: list[str], lengths: list[int]) -> list[list[str]]:
-    batches: list[list[str]] = []
-    current: list[str] = []
-    longest = 0
-    for text, length in zip(texts, lengths, strict=True):
-        if current and (len(current) + 1) * max(longest, length) > CPU_BACKGROUND_TOKEN_LIMIT:
-            batches.append(current)
-            current, longest = [], 0
-        current.append(text)
-        longest = max(longest, length)
-    if current:
-        batches.append(current)
-    return batches
+def pack_background_batches(texts: list[str], lengths: list[int]) -> tuple[list[list[str]], int]:
+    # Keep the original padding width so the pinned model sees the same token positions.
+    width = max(lengths)
+    rows = max(1, CPU_BACKGROUND_TOKEN_LIMIT // width)
+    return [texts[start:start + rows] for start in range(0, len(texts), rows)], width
 
 
 def create_app(
@@ -490,12 +487,14 @@ def create_app(
             logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
             raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
 
-    def run_embedding(texts: list[str], timings: dict[str, float] | None = None) -> list[list[float]]:
+    def run_embedding(
+        texts: list[str], timings: dict[str, float] | None = None, padded_width: int | None = None,
+    ) -> list[list[float]]:
         success = False
         try:
             try:
                 vectors = (
-                    engine.embed_timed(texts, timings)
+                    engine.embed_timed(texts, timings, padded_width=padded_width)
                     if timings is not None and isinstance(engine, EmbeddingEngine) else engine.embed(texts)
                 )
             except RuntimeError as exc:
@@ -576,9 +575,9 @@ def create_app(
         try:
             async with asyncio.timeout(request_timeout):
                 if not is_query and len(texts) > 1 and isinstance(engine, EmbeddingEngine) and device == "cpu":
-                    batches = await asyncio.to_thread(engine.background_batches, texts, timings)
+                    batches, padded_width = await asyncio.to_thread(engine.background_batches, texts, timings)
                 else:
-                    batches = [texts]
+                    batches, padded_width = [texts], None
                 for index, batch in enumerate(batches):
                     queued = time.perf_counter()
                     previous = active_batch
@@ -604,7 +603,7 @@ def create_app(
                         raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
                     if not admitted:
                         raise HTTPException(status_code=503, detail="Embedding service in maintenance")
-                    task = asyncio.create_task(asyncio.to_thread(run_embedding, batch, timings))
+                    task = asyncio.create_task(asyncio.to_thread(run_embedding, batch, timings, padded_width))
                     active_batch = task
                     acquired = False
                     task.add_done_callback(on_finished)
