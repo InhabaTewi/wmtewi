@@ -29,7 +29,7 @@
 21. **浏览器通过多少？** 1 个 Playwright E2E 用例通过，内含多项断言；不报告为 35 个独立测试。
 22. **后端/前端结果？** Linux pytest 411 PASS / 0 FAIL / 11 SKIP；Vitest 40 PASS；typecheck/build PASS；lint 退出码 0（保留既存警告）。
 23. **仍有哪些 FAIL/BLOCKED/NOT_RUN？** 最终回归无 FAIL。SSH 登录、GTE、真实 UDS、Worker ONLINE、Qwen/TTS、真实索引/RAG 为 BLOCKED 或 NOT_RUN；SELinux Disabled、出站隔离未验证及 Core 无重启策略为风险。
-24. **GitHub/bundle 状态？** 远端基线已核实；本轮独立分支提交、bundle、patch、SHA256SUMS 与 bundle verify 状态以交付记录为准。不得 force-push 或合并 main。
+24. **GitHub/bundle 状态？** 非交互 HTTPS 推送因无可用 Username 凭据未完成；没有更改凭据。最终提交通过独立 bundle、patch、SHA256SUMS 离线交付，校验和及 `git bundle verify` 通过。未 force-push、未合并 main。
 25. **具备 Windows 实际联调条件？** 有明确端口、Worker ID、CLI 与受保护凭据交接路径；但 Windows SSH 身份和 GTE/Worker 尚未实际连通，故裁定 **PARTIAL**，不是 READY 或生产通过。
 
 本次不宣称真实云端 GTE、RAG、长期记忆全链路、真实 GPU Worker 或生产验收通过。
