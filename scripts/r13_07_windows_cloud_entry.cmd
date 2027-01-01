@@ -1,0 +1,27 @@
+@echo off
+setlocal
+chcp 65001 >nul
+set "SCRIPT_DIR=%~dp0"
+set "ACTION=%~1"
+set "BROWSER=-OpenBrowser"
+set "NO_PAUSE=0"
+shift
+:args
+if "%~1"=="" goto run
+if /I "%~1"=="--no-pause" goto quiet
+if /I "%~1"=="-NoPause" goto quiet
+if /I "%~1"=="--no-browser" goto silent
+if /I "%~1"=="-NoBrowser" goto silent
+echo Unsupported option.
+exit /b 2
+:silent
+set "BROWSER=-NoBrowser"
+:quiet
+set "NO_PAUSE=1"
+shift
+goto args
+:run
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%r13_07_windows_cloud_ctl.ps1" %ACTION% %BROWSER%
+set "RESULT=%ERRORLEVEL%"
+if "%NO_PAUSE%"=="0" pause
+exit /b %RESULT%

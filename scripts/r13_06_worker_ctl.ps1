@@ -37,6 +37,7 @@ param(
     [string]$EmbeddingConfig,
     [switch]$EmbeddingOnly,
     [switch]$LocalCore,
+    [switch]$SkipForward,
     [int]$LegacyIdleHandoffPid
 )
 
@@ -58,21 +59,22 @@ $WebRemotePort  = 25217
 $TunnelPidFile  = Join-Path $env:TEMP 'r13-06-tunnel.pid'
 $WebEntry       = "http://127.0.0.1:$WebTunnelPort/tewi/"
 $CoreHealthUrl  = "http://127.0.0.1:$CoreTunnelPort/health"
-if ($LocalCore) {
+if ($LocalCore -or $SkipForward) {
     if ($Core -notmatch '^http://127\.0\.0\.1:(\d+)$' -or
         [int]$Matches[1] -eq $CoreTunnelPort -or $WorkerId -notmatch '^r13-07-[a-z0-9-]+$') {
-        throw 'LocalCore requires a separate loopback Core and an R13-07 test worker ID'
+        throw 'An external forward or LocalCore requires a separate loopback Core and an R13-07 worker ID'
     }
     $CoreHealthUrl = "$Core/health"
     $LogFile = Join-Path $Root "$WorkerId.log"
     $PidFile = Join-Path $Root "$WorkerId.pid"
     $WebEntry = $null
 }
-if ($LegacyIdleHandoffPid -and ($Action -ne 'stop' -or $LocalCore -or $EmbeddingOnly)) {
+if ($LocalCore -and $SkipForward) { throw 'LocalCore and SkipForward cannot be used together' }
+if ($LegacyIdleHandoffPid -and ($Action -ne 'stop' -or $LocalCore -or $SkipForward -or $EmbeddingOnly)) {
     throw 'LegacyIdleHandoffPid is limited to stopping a verified idle legacy Worker'
 }
 
-if (-not $EmbeddingConfig -and -not $LocalCore) {
+if (-not $EmbeddingConfig -and -not ($LocalCore -or $SkipForward)) {
     $defaultEmbedding = Join-Path $Root 'r13-07-embedding.json'
     if (Test-Path -LiteralPath $defaultEmbedding) { $EmbeddingConfig = $defaultEmbedding }
 }
@@ -143,6 +145,7 @@ function Get-VerifiedOwner([int]$ExpectedPid) {
     $corePattern = '(?:^|\s)--core\s+"?' + [regex]::Escape($Core) + '"?(?:\s|$)'
     if (-not $process -or $process.CommandLine -notmatch '\bscripts\.gpu_chat_worker\b' -or
         $process.CommandLine -notmatch $idPattern -or $process.CommandLine -notmatch $corePattern -or
+        ($SkipForward -and $process.CommandLine -notmatch '(?:^|\s)--windows-cloud(?:\s|$)') -or
         @($snapshot.owner_identity).Count -ne 2 -or $process.ExecutablePath -ine $snapshot.owner_identity[0] -or
         [math]::Abs(([DateTimeOffset]::Parse([string]$snapshot.owner_identity[1]).UtcDateTime -
                     $live.StartTime.ToUniversalTime()).TotalMilliseconds) -ge 1) {
@@ -188,8 +191,8 @@ switch ($Action) {
 
         # [R1] SSH 隧道 自动检测/启动（端口 25316 未监听才启动；复用则标记为未拥有）
         $tunnelPid = Get-ListenerPid $CoreTunnelPort
-        if ($LocalCore) {
-            Write-Host 'TUNNEL=UNCHANGED (isolated loopback Core)'
+        if ($LocalCore -or $SkipForward) {
+            Write-Host 'TUNNEL=UNCHANGED (externally managed loopback Core)'
         } elseif (-not $tunnelPid) {
             $ssh = Get-SshPath
             if (-not $ssh) { throw "ssh not found in PATH" }
@@ -213,12 +216,19 @@ switch ($Action) {
         Write-Host ("[2] CORE_HEALTH={0}" -f $(if ($healthy) { 'ok' } else { 'FAIL' }))
         if (-not $healthy) { throw "Core health check failed at $CoreHealthUrl" }
         if ($EmbeddingConfig) {
+            if ($SkipForward) {
+                $snap = Get-PoolSnapshot
+                if ($snap -and $snap.owner_pid -and (Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue)) {
+                    $null = Get-VerifiedOwner ([int]$snap.owner_pid)
+                }
+            }
             try {
                 & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') 'start' -Config $EmbeddingConfig
             } catch [System.Management.Automation.RuntimeException] {
+                if ($SkipForward) { throw }
                 Write-Warning ("EMBEDDING=DEGRADED ({0}); continuing with chat/voice" -f $_.Exception.GetType().Name)
             }
-        } else {
+        } elseif (-not $SkipForward) {
             Write-Host 'EMBEDDING=NOT_CONFIGURED'
         }
 
@@ -227,7 +237,10 @@ switch ($Action) {
         if ($snap -and $snap.owner_pid) {
             $alive = Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue
             if ($alive) {
-                if ($LocalCore) { $null = Get-VerifiedOwner ([int]$snap.owner_pid) }
+                if ($LocalCore -or $SkipForward) { $null = Get-VerifiedOwner ([int]$snap.owner_pid) }
+                if ($SkipForward -and (Get-CoreWorker).effective_status -notin @('ONLINE','BUSY')) {
+                    throw 'The owned candidate Worker is running but its authenticated heartbeat is not online'
+                }
                 Write-Host ("[3] WORKER_ALREADY_RUNNING pid={0}（服务已在运行，未重复创建实例）" -f $snap.owner_pid)
                 if ($WebEntry -and $OpenBrowser -and -not $NoBrowser) {
                     Start-Process $WebEntry
@@ -242,6 +255,7 @@ switch ($Action) {
         # [R3] 启动 worker
         $args = @('-u', '-m', 'scripts.gpu_chat_worker',
                   '--worker-id', $WorkerId, '--core', $Core)
+        if ($SkipForward) { $args += '--windows-cloud' }
         if ($Bootstrap) { $args += @('--bootstrap', "`"$Bootstrap`"") }
         $stopFile = Get-ScopedStopFile
         if (Test-Path -LiteralPath $stopFile) { Remove-Item -LiteralPath $stopFile }
@@ -259,6 +273,7 @@ switch ($Action) {
         $hb = $null
         $workerInfo = $null
         for ($i = 0; $i -lt 30; $i++) {
+            if ($SkipForward -and $proc.HasExited) { break }
             Start-Sleep -Seconds 2
             try {
                 $workerInfo = Get-CoreWorker
@@ -271,7 +286,12 @@ switch ($Action) {
         }
         Write-Host ("[4] REGISTER_HEARTBEAT={0} last_heartbeat={1}" -f `
             $(if ($online) { 'ONLINE' } else { 'NOT_ONLINE' }), $hb)
-        if ($LocalCore -and -not $online) { throw 'Isolated Worker did not register and heartbeat' }
+        if (($LocalCore -or $SkipForward) -and -not $online) { throw 'Candidate Worker did not register and heartbeat' }
+        if ($SkipForward) {
+            $owned = Get-PoolSnapshot
+            $null = Get-VerifiedOwner ([int]$owned.owner_pid)
+            Set-Content -LiteralPath $PidFile -Value $owned.owner_pid -Encoding ascii
+        }
 
         # [R5] 能力确认
         if ($workerInfo) {
@@ -287,16 +307,29 @@ switch ($Action) {
         if ($WebEntry -and $OpenBrowser -and -not $NoBrowser) {
             Start-Process $WebEntry
             Write-Host "[6] WEB_OPEN=$WebEntry"
-        } else {
+        } elseif (-not $SkipForward) {
             Write-Host "[6] WEB_ENTRY=$WebEntry (静默模式：未自动打开浏览器，人工启动请双击 启动未梦.cmd 或传 -OpenBrowser)"
         }
 
-        Write-Host ("DONE start: worker_pid={0} tunnel_pid={1} core_health={2} online={3} log={4}" -f `
-            $proc.Id, $tunnelPid, $healthy, $online, $LogFile)
+        if ($SkipForward) {
+            Write-Host ("DONE start: worker_pid={0} core_health={1} online={2}" -f $owned.owner_pid, $healthy, $online)
+        } else {
+            Write-Host ("DONE start: worker_pid={0} tunnel_pid={1} core_health={2} online={3} log={4}" -f `
+                $proc.Id, $tunnelPid, $healthy, $online, $LogFile)
+        }
     }
 
     'stop' {
         $snap = Get-PoolSnapshot
+        if ($SkipForward -and $snap -and (Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue)) {
+            $launchPid = if (Test-Path -LiteralPath $PidFile) { (Get-Content -LiteralPath $PidFile -Raw).Trim() }
+            $ownerProcess = Get-CimInstance Win32_Process -Filter "ProcessId=$($snap.owner_pid)"
+            if (-not $launchPid -or
+                ($launchPid -ne [string]$snap.owner_pid -and $launchPid -ne [string]$ownerProcess.ParentProcessId)) {
+                Write-Host 'WORKER=OTHER_OWNER_PRESERVED'
+                $snap = $null
+            }
+        }
         if ($LegacyIdleHandoffPid) {
             $owner = Get-Process -Id $LegacyIdleHandoffPid
             $wi = Get-CoreWorker
@@ -314,7 +347,7 @@ switch ($Action) {
             return
         }
         if ($snap -and (Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue)) {
-            if (-not ($LocalCore -or $snap.supports_scoped_stop)) {
+            if (-not ($LocalCore -or $SkipForward -or $snap.supports_scoped_stop)) {
                 throw 'Legacy Worker has no drain endpoint; verify its queue before requesting an explicit idle handoff'
             }
             Stop-ScopedWorker ([int]$snap.owner_pid)
@@ -331,8 +364,10 @@ switch ($Action) {
         # [R7] 综合只读状态（隧道 + Core 健康 + worker 注册/心跳 + 能力 + 池快照）
         $healthy = Test-CoreHealth
         Write-Host ("[2] CORE_HEALTH={0}" -f $(if ($healthy) { 'ok' } else { 'unreachable' }))
-        $tunnelPid = Get-ListenerPid $CoreTunnelPort
-        Write-Host ("[1] TUNNEL pid={0} (port {1})" -f $tunnelPid, $CoreTunnelPort)
+        if (-not $SkipForward) {
+            $tunnelPid = Get-ListenerPid $CoreTunnelPort
+            Write-Host ("[1] TUNNEL pid={0} (port {1})" -f $tunnelPid, $CoreTunnelPort)
+        }
 
         try {
             $wi = Get-CoreWorker
@@ -346,6 +381,13 @@ switch ($Action) {
         } catch { Write-Host "[4] WORKER not queryable (no token or core unreachable)" }
 
         $snap = Get-PoolSnapshot
+        if ($SkipForward -and $snap) {
+            try { $null = Get-VerifiedOwner ([int]$snap.owner_pid) }
+            catch [System.Management.Automation.RuntimeException] {
+                Write-Host 'WORKER=NO_OWNED_GPU_SNAPSHOT'
+                $snap = $null
+            }
+        }
         if (-not $snap) { Write-Host "NO_SNAPSHOT (worker never started)" } else {
             $ownerAlive = Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue
             $llama = Get-ListenerPid ([int]$Port)
@@ -359,7 +401,7 @@ switch ($Action) {
                     $m.model_instance_id, $m.state, $m.loaded, $m.pid, $m.budget_mib, $m.active_requests, $m.error)
             }
         }
-        Write-Host ("[6] WEB_ENTRY=$WebEntry")
+        if (-not $SkipForward) { Write-Host ("[6] WEB_ENTRY=$WebEntry") }
     }
 }
 if ($embeddingManagementFailed) {

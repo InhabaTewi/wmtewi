@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from apps.local_model_worker import r12c_tunnel
-from scripts.r13_07_prepare_embedding_socket import prepare
+from scripts.r13_07_prepare_embedding_socket import assign_socket, prepare
 from scripts import windows_r12c14_embedding_tunnel
 from scripts.windows_worker_heartbeat import SingleInstanceLock
 
@@ -129,6 +129,26 @@ def test_remote_socket_cleanup_refuses_symlink_and_public_directory(tmp_path):
     tmp_path.chmod(0o755)
     with pytest.raises(PermissionError, match="mode-0700"):
         prepare(path)
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self/fd"), reason="Uses the Linux SSH host filesystem")
+def test_remote_assignment_only_accepts_a_private_real_socket(tmp_path):
+    path = tmp_path / "gte.sock"
+    target = tmp_path / "keep"
+    target.write_text("preserve")
+    path.symlink_to(target)
+    with pytest.raises(PermissionError, match="private socket"):
+        assign_socket(path, os.geteuid())
+    path.unlink()
+    with socket.socket(socket.AF_UNIX) as server:
+        server.bind(str(path))
+        path.chmod(0o660)
+        with pytest.raises(PermissionError, match="private socket"):
+            assign_socket(path, os.geteuid())
+        path.chmod(0o600)
+        assign_socket(path, os.geteuid())
+        assert path.stat().st_mode & 0o777 == 0o600
+    assert target.read_text() == "preserve"
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Uses Windows process groups")

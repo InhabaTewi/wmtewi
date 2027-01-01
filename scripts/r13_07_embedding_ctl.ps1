@@ -21,6 +21,7 @@ if (-not (Test-Path -LiteralPath $keyFile -PathType Leaf)) {
 $port = [int]$spec.port
 $threads = [int]$spec.cpu_threads
 $remoteSocket = [string]$spec.remote_socket
+$socketUid = $spec.remote_socket_uid
 if ($port -lt 1024 -or $port -gt 65535 -or $threads -lt 1 -or $threads -gt 16) {
     throw 'Invalid Embedding port or CPU thread count'
 }
@@ -89,8 +90,9 @@ function Show-Tunnel {
 function Start-Tunnel {
     if ($remoteSocket -and -not (Get-OwnedProcess $tunnelPidFile)) {
         if (Test-Path -LiteralPath $tunnelStopFile) { Remove-Item -LiteralPath $tunnelStopFile }
-        $process = Start-OwnedProcess 'scripts.windows_r12c14_embedding_tunnel' 'embedding-tunnel' `
-            @('--identity-directory',$root,'--remote-socket',$remoteSocket,'--local-port',$port)
+        $args = @('--identity-directory',$root,'--remote-socket',$remoteSocket,'--local-port',$port)
+        if ($null -ne $socketUid) { $args += @('--socket-uid', [string]$socketUid) }
+        $process = Start-OwnedProcess 'scripts.windows_r12c14_embedding_tunnel' 'embedding-tunnel' $args
         Save-OwnedProcess $process $tunnelPidFile
         if ($process.WaitForExit(1000)) { throw 'Embedding tunnel supervisor exited; check the private runtime log' }
     }

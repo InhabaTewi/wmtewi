@@ -27,8 +27,14 @@ from apps.local_model_worker.private_file import PrivateSingleInstanceLock
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
 
 
-def catalog() -> list[ModelSpec]:
-    return TypeAdapter(list[ModelSpec]).validate_json((CONFIGS / "gpu-pool-5090.json").read_bytes())
+def catalog(*, windows_cloud: bool = False) -> list[ModelSpec]:
+    rows = json.loads((CONFIGS / "gpu-pool-5090.json").read_bytes())
+    if windows_cloud:
+        override = json.loads((CONFIGS / "gpu-pool-5090-windows-cloud.json").read_bytes())
+        qwen = next(row for row in rows if row["model_instance_id"] == "qwen-test")
+        qwen["weights"] = override["weights"]
+        qwen["launch"].update(model_sha256=override["model_sha256"], ctx_size=override["ctx_size"])
+    return TypeAdapter(list[ModelSpec]).validate_python(rows)
 
 
 def create_pool(

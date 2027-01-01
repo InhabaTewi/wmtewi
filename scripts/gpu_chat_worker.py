@@ -33,7 +33,8 @@ async def serve(args: argparse.Namespace) -> None:
         raise RuntimeError("GPU_POOL_BUSY")
     try:
         pool, directory = create_pool(
-            root, [s for s in catalog() if s.model_instance_id in CAPABILITIES], supports_scoped_stop=True,
+            root, [s for s in catalog(windows_cloud=args.windows_cloud) if s.model_instance_id in CAPABILITIES],
+            supports_scoped_stop=True,
         )
         print(f"Worker run: {directory.name}", flush=True)
         scope = hashlib.sha256(f"{args.core.rstrip('/')}|{config.worker_id}".encode()).hexdigest()
@@ -70,6 +71,7 @@ def main() -> None:
     parser.add_argument("--worker-id", required=True)
     parser.add_argument("--core", required=True)
     parser.add_argument("--bootstrap", type=Path)
+    parser.add_argument("--windows-cloud", action="store_true", help="Select the isolated Windows cloud GPU profile")
     parser.add_argument("--idle-seconds", type=int, default=90)
     parser.add_argument("--max-jobs", type=int, default=0)
     args = parser.parse_args()

@@ -1,0 +1,5 @@
+{
+  "weights": "D:\\AIGC\\models\\Qwen3.5-9B\\gguf\\Q8_0\\Qwen3.5-9B-Q8_0.gguf",
+  "model_sha256": "5e509ad68315cc94bd91d689b30761c98d33d1d4037bb54b90d30ca5d7c9ec9b",
+  "ctx_size": 8192
+}
