@@ -1416,3 +1416,21 @@ textarea {
 .personal-workspace input, .personal-workspace select, .personal-workspace textarea {
   max-width: 100%;
 }
+
+.managed-routing {
+  min-width: 0;
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.managed-routing label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-inline-end: 0.6rem;
+}
+
+.managed-routing select, .managed-routing input {
+  width: auto;
+  max-width: 100%;
+}

@@ -1,0 +1,77 @@
+import os
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+import pytest
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import Session
+
+from packages.persistence.models import (
+    Base, ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference, User,
+)
+from packages.schemas.model_routing import RoutingOptions
+
+
+NEW_TABLES = {model.__tablename__ for model in (
+    ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference,
+)}
+
+
+@pytest.mark.parametrize("backend", ["sqlite", "postgresql"])
+def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_path, backend):
+    if backend == "sqlite":
+        url = f"sqlite:///{tmp_path / 'migration.db'}"
+    else:
+        url = os.getenv("WMTEWI_TEST_EMPTY_POSTGRES_URL")
+        if not url:
+            pytest.skip("Requires an explicitly designated empty disposable PostgreSQL database")
+    engine = create_engine(url)
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    with engine.connect() as connection:
+        if inspect(connection).get_table_names():
+            pytest.fail("Migration test requires an empty disposable database")
+        connection.rollback()
+        config.attributes["connection"] = connection
+        if backend == "sqlite":
+            # The historical bootstrap uses PostgreSQL-only CREATE EXTENSION.
+            Base.metadata.create_all(connection, tables=[
+                table for table in Base.metadata.sorted_tables if table.name not in NEW_TABLES
+            ])
+            connection.commit()
+            command.stamp(config, "20270102_0042")
+        else:
+            command.upgrade(config, "20270102_0042")
+
+        with Session(connection) as session:
+            user = User(display_name="Synthetic pre-upgrade account")
+            session.add(user)
+            session.flush()
+            owner = user.id
+            session.commit()
+        command.upgrade(config, "head")
+        command.upgrade(config, "head")
+        assert NEW_TABLES.issubset(inspect(connection).get_table_names())
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270103_0043"
+        connection.rollback()
+
+        with Session(connection) as session:
+            assert session.get(User, owner).display_name == "Synthetic pre-upgrade account"
+            assert RoutingOptions().mode == "LOCAL_ONLY"
+            assert session.query(ManagedProvider).count() == 0
+            session.add(ManagedProvider(id="dummy", config={}))
+            session.commit()
+        with pytest.raises(RuntimeError, match="Export and archive"):
+            command.downgrade(config, "20270102_0042")
+        connection.rollback()
+        with Session(connection) as session:
+            assert session.get(ManagedProvider, "dummy") is not None
+            session.delete(session.get(ManagedProvider, "dummy"))
+            session.commit()
+        command.downgrade(config, "20270102_0042")
+        assert NEW_TABLES.isdisjoint(inspect(connection).get_table_names())
+        connection.rollback()
+        command.upgrade(config, "head")
+        with Session(connection) as session:
+            assert session.get(User, owner).display_name == "Synthetic pre-upgrade account"
+    engine.dispose()

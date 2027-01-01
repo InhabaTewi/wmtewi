@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { ApiClient, ApiError, type ChatMessage, type ChatSession, type User } from './api'
+import { ApiClient, ApiError, type ChatMessage, type ChatModelOptions, type ChatSession, type PersonalDocument, type User } from './api'
 import { AdminView } from './AdminView'
 import { ChatRuntimeControls, MessageSpeech } from './ChatRuntime'
 import { useChatRuntime } from './useChatRuntime'
@@ -10,14 +10,18 @@ import { LocalModelConsole } from './LocalModelConsole'
 import { R12ReviewView } from './R12ReviewView'
 import { UserManagement } from './UserManagement'
 import { PersonalWorkspace } from './PersonalWorkspace'
+import { ChangePassword, ModelAdministration } from './ModelAdministration'
+import { ManagedRouting } from './ManagedRouting'
 import './App.css'
 
 const TOKEN_STORAGE_KEY = 'inaba.web.access_token'
 const devLoginAvailable = import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_LOGIN !== 'false'
-type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users' | 'desktop-agent' | 'personal'
+type AppView = 'chat' | 'dialogue-lab' | 'admin' | 'local-model' | 'r12-review' | 'users' | 'desktop-agent' | 'personal' | 'external-models' | 'password'
 
 export function viewFromHash(hash = window.location.hash): AppView {
   if (hash === '#/personal') return 'personal'
+  if (hash === '#/password') return 'password'
+  if (hash === '#/admin/external-models') return 'external-models'
   return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/admin/desktop-agent') ? 'desktop-agent' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
 }
 
@@ -57,6 +61,8 @@ function App() {
   const [draft, setDraft] = useState('')
   const [requireKnowledgeSources, setRequireKnowledgeSources] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [managed, setManaged] = useState<{ sid: string; options: ChatModelOptions } | null>(null)
+  const [document, setDocument] = useState<{ sid: string; item: PersonalDocument } | null>(null)
 
   const currentSession = useRef<string | null>(null)
   const sendController = useRef<AbortController | null>(null)
@@ -65,6 +71,8 @@ function App() {
     if (selectedSessionId === id) return
     setSelectedSessionId(id)
     setMessages([])
+    setManaged(null)
+    setDraft('')
   }
 
   const handleUnauthorized = useCallback(() => {
@@ -74,16 +82,28 @@ function App() {
     setSessions([])
     setSelectedSessionId(null)
     setMessages([])
+    setManaged(null)
+    setDocument(null)
     setActiveView('chat')
   }, [])
 
   const api = useMemo(() => new ApiClient(() => token, handleUnauthorized), [token, handleUnauthorized])
   const chat = useChatRuntime(api, !!token && !!user && activeView === 'chat', selectedSessionId, sending)
-  const sendDisabled = sending || !draft.trim() || !!(chat && !chat.options.model_mode)
+  const managedEnabled = chat?.runtime.managed_models === true
+  const managedOptions = managed?.sid === selectedSessionId ? managed?.options : undefined
+  const selectedDocument = document?.sid === selectedSessionId ? document?.item : undefined
+  const setManagedOptions = useCallback((options: ChatModelOptions) => {
+    if (selectedSessionId) setManaged({ sid: selectedSessionId, options })
+  }, [selectedSessionId])
+  const sendDisabled = sending || !draft.trim() || (managedEnabled ? !managedOptions : !!(chat && !chat.options.model_mode))
 
   const openView = (view: AppView) => {
     if (view === 'personal') {
       window.location.hash = '/personal'
+    } else if (view === 'password') {
+      window.location.hash = '/password'
+    } else if (view === 'external-models') {
+      window.location.hash = '/admin/external-models'
     } else if (view === 'users') {
       window.location.hash = '/users'
     } else if (view === 'local-model') {
@@ -220,6 +240,19 @@ function App() {
     }
   }
 
+  const askAboutDocument = async (item: PersonalDocument) => {
+    setError(null)
+    try {
+      const created = await api.createSession()
+      setSessions((current) => [created, ...current])
+      selectSession(created.id)
+      setDocument({ sid: created.id, item })
+      openView('chat')
+    } catch (cause) {
+      setError(formatError(cause))
+    }
+  }
+
   const handleStopGeneration = async () => {
     const sessionId = selectedSessionId
     const generationId = activeGenerationId.current
@@ -245,9 +278,13 @@ function App() {
     sendController.current = controller
     setSending(true)
     setError(null)
+    if (managedOptions?.consent_once) {
+      setManagedOptions({ ...managedOptions, consent_once: undefined, consent_revision: undefined })
+    }
     try {
       const result = await api.sendMessage(
-        selectedSessionId, content, chat?.options, controller.signal, generationId, requireKnowledgeSources,
+        selectedSessionId, content, managedEnabled ? managedOptions : chat?.options, controller.signal,
+        generationId, requireKnowledgeSources, selectedDocument?.id,
       )
       if (currentSession.current !== selectedSessionId) return
       setDraft('')
@@ -256,7 +293,8 @@ function App() {
       setSessions(updatedSessions)
     } catch (requestError) {
       if (!controller.signal.aborted && currentSession.current === selectedSessionId) {
-        await handleSessionError(requestError)
+        if (managedEnabled || selectedDocument) setError(formatError(requestError))
+        else await handleSessionError(requestError)
       }
     } finally {
       if (sendController.current === controller) sendController.current = null
@@ -376,8 +414,10 @@ function App() {
             <nav className="app-nav" aria-label="应用导航">
               <button type="button" className={activeView === 'chat' ? 'nav-button active' : 'nav-button'} onClick={() => openView('chat')}>聊天</button>
               <button type="button" className={activeView === 'personal' ? 'nav-button active' : 'nav-button'} onClick={() => openView('personal')}>记忆与知识库</button>
+              {user.auth_type === 'password' && <button type="button" className="nav-button" onClick={() => openView('password')}>修改密码</button>}
               {user.is_admin && <button type="button" className={activeView === 'dialogue-lab' ? 'nav-button active' : 'nav-button'} onClick={() => openView('dialogue-lab')}>对话实验室</button>}
               {user.is_admin && <button type="button" className={activeView === 'local-model' ? 'nav-button active' : 'nav-button'} onClick={() => openView('local-model')}>本地模型</button>}
+              {user.is_admin && <button type="button" className="nav-button" onClick={() => openView('external-models')}>外部模型管理</button>}
               {user.is_admin && <button type="button" className={activeView === 'admin' ? 'nav-button active' : 'nav-button'} onClick={() => openView('admin')}>管理后台</button>}
               {user.is_admin && <button type="button" className={activeView === 'r12-review' ? 'nav-button active' : 'nav-button'} onClick={() => openView('r12-review')}>四候选审核</button>}
               {user.is_admin && <button type="button" className={activeView === 'desktop-agent' ? 'nav-button active' : 'nav-button'} onClick={() => openView('desktop-agent')}>桌面 Agent</button>}
@@ -389,7 +429,10 @@ function App() {
           </div>
         </header>
         {error && <p className="error-banner" role="alert">{error}</p>}
-        {activeView === 'personal' ? <PersonalWorkspace api={api} /> : activeView === 'desktop-agent' && !user.is_admin ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问桌面 Agent 的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'desktop-agent' ? <DesktopAgentView /> : activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
+        {activeView === 'password' ? <ChangePassword api={api} done={handleUnauthorized} />
+          : activeView === 'external-models' ? (user.is_admin ? <ModelAdministration api={api} /> :
+            <section className="empty-chat no-permission"><h2>无权限</h2></section>)
+          : activeView === 'personal' ? <PersonalWorkspace api={api} onAsk={(item) => void askAboutDocument(item)} /> : activeView === 'desktop-agent' && !user.is_admin ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问桌面 Agent 的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'desktop-agent' ? <DesktopAgentView /> : activeView === 'users' && user.role !== 'admin' ? <section className="empty-chat no-permission" aria-label="无权限"><h2>无权限</h2><p>当前账户没有访问用户管理的权限。</p><button type="button" onClick={() => openView('chat')}>返回聊天</button></section> : activeView === 'users' ? <UserManagement api={api} /> : activeView === 'r12-review' && user.is_admin ? <R12ReviewView api={api} userId={user.id} /> : activeView === 'admin' && user.is_admin ? <AdminView api={api} /> : activeView === 'dialogue-lab' && user.is_admin ? <DialogueLabView api={api} /> : activeView === 'local-model' && user.is_admin ? <LocalModelConsole api={api} /> : !selectedSessionId ? (
           <div className="empty-chat">
             <h2>选择或新建会话</h2>
             <p>会话和消息仅对当前用户可见。</p>
@@ -403,6 +446,21 @@ function App() {
                 <article className={`message ${message.role === 'user' ? 'user-message' : 'assistant-message'}`} key={message.id}>
                   <p className="message-role">{message.role === 'user' ? '你' : '因幡未梦'}</p>
                   <p className="message-content">{message.content}</p>
+                  {message.inference && <details>
+                    <summary>模型与上下文</summary>
+                    <p>最终模型：{message.inference.final_model ?? message.inference.provider ?? '未记录'}</p>
+                    {message.inference.model_mode === 'EXTERNAL_ONLY'
+                      ? <p>由外部模型处理本次请求。</p>
+                      : <p>外部辅助：{message.inference.external_analysis === true ? `已使用 ${message.inference.external_model ?? ''}` : '未使用'}</p>}
+                    <p>记忆 {message.inference.memory_injected_count ?? 0} 条 · 知识片段 {message.inference.knowledge_injected_count ?? 0} 条</p>
+                    {message.inference.external_degraded === true && <p>{
+                      message.inference.routing_reason === 'local_context_budget'
+                        ? '外部辅助已调用，但本地上下文没有足够空间，未采用其结果。'
+                        : '外部辅助不可用或未授权，已仅用本地模型。'
+                    }</p>}
+                    {!!message.inference.knowledge_unavailable && <p>语义检索不可用，已降级。</p>}
+                    {message.inference.external_numeric_disagreement === true && <p>参考分析与回答中的数字可能不一致，请核对。</p>}
+                  </details>}
                   {!!message.knowledge_sources?.length && (
                     <details className="message-sources">
                       <summary>检索参考</summary>
@@ -420,6 +478,11 @@ function App() {
             </div>
             <div className="composer">
               {chat && <ChatRuntimeControls chat={chat} sending={sending} />}
+              {managedEnabled && <ManagedRouting key={selectedSessionId} api={api} sid={selectedSessionId}
+                pending={sending} once={managedOptions?.consent_once} setOptions={setManagedOptions} />}
+              {selectedDocument && <p>限定文档：{selectedDocument.source_uri} · v{selectedDocument.version}
+                <button type="button" disabled={sending} onClick={() => setDocument(null)}>清除文档限定</button>
+              </p>}
               <label>
                 <input type="checkbox" checked={requireKnowledgeSources} disabled={sending}
                   onChange={(event) => setRequireKnowledgeSources(event.currentTarget.checked)} />

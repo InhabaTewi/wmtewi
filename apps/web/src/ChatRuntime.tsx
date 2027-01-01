@@ -24,7 +24,7 @@ function describeModel(model: ModelRuntime['models'][number]) {
       ? `推理中 × ${model.active_requests}`
       : stateLabels[model.state] ?? ''
   const loaded = model.loaded_model ? `(${model.loaded_model})` : ''
-  return [model.model_type, model.state, state, loaded, !model.available && '不可用'].filter(Boolean).join(' ')
+  return [model.model_type, model.state, state, loaded, model.voice_name, !model.available && '不可用'].filter(Boolean).join(' ')
 }
 
 function describeGpu(gpu: ModelRuntime['gpu']): string {
@@ -44,7 +44,7 @@ export function ChatRuntimeControls({ chat, sending }: { chat: ChatRuntime; send
   const gpuSummary = describeGpu(runtime.gpu)
   return (
     <div className="chat-runtime">
-      <label>模型模式
+      {!runtime.managed_models && <><label>模型模式
         <select value={options.model_mode} disabled={sending} onChange={(event) => select({
           model_mode: event.target.value as ModelMode, allow_external_analysis: false,
         })}>
@@ -55,7 +55,7 @@ export function ChatRuntimeControls({ chat, sending }: { chat: ChatRuntime; send
         <input type="checkbox" checked={options.allow_external_analysis} disabled={sending || !runtime.external_analysis_allowed}
           onChange={(event) => select({ ...options, allow_external_analysis: event.target.checked })} />
         允许外部分析{!runtime.external_analysis_allowed && '（服务端未开放）'}
-      </label>}
+      </label>}</>}
       <button className="nav-button" type="button" onClick={chat.refresh}>刷新模型状态</button>
       <span role="status">
         排队 {runtime.queue_depth}
@@ -63,16 +63,18 @@ export function ChatRuntimeControls({ chat, sending }: { chat: ChatRuntime; send
         {gpuSummary ? ` · ${gpuSummary}` : ''}
       </span>
       {chat.error && <span role="alert">状态刷新失败：{chat.error}</span>}
-      {!options.model_mode && <span role="alert">暂无可用模式</span>}
+      {!runtime.managed_models && !options.model_mode && <span role="alert">暂无可用模式</span>}
     </div>
   )
 }
 
 export function MessageSpeech({ chat, messageId }: { chat: ChatRuntime; messageId: string }) {
   const current = chat.speech?.messageId === messageId ? chat.speech : null
+  const tts = chat.runtime.models.find((model) => model.model_type === 'tts')
   return (
     <div className="message-speech">
-      <button type="button" className="nav-button" disabled={chat.generating} onClick={() => void chat.speak(messageId)}>
+      <button type="button" className="nav-button" disabled={chat.generating || tts?.available === false ||
+        (chat.runtime.managed_models === true && !tts)} onClick={() => void chat.speak(messageId)}>
         {current && chat.generating ? '语音生成中...' : '生成语音'}
       </button>
       {current?.error && <span role="alert">语音生成失败：{current.error}</span>}

@@ -19,7 +19,7 @@ const workKinds: Record<string, string> = {
   index_document: '索引文档', reindex_document: '重新索引',
 }
 
-export function PersonalWorkspace({ api }: { api: ApiClient }) {
+export function PersonalWorkspace({ api, onAsk }: { api: ApiClient; onAsk?: (document: PersonalDocument) => void }) {
   const [memories, setMemories] = useState<PersonalMemory[]>([])
   const [collections, setCollections] = useState<PersonalCollection[]>([])
   const [documents, setDocuments] = useState<PersonalDocument[]>([])
@@ -176,6 +176,11 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
         {documents.length === 0 && <p>此集合没有已索引的文档。</p>}
         <ul>{documents.map((doc) => <li key={doc.id}>
           {doc.source_uri} · v{doc.version} · 已索引{' '}
+          <details>
+            <summary>文档详情</summary>
+            <dl><dt>文件</dt><dd>{doc.source_uri}</dd><dt>当前版本</dt><dd>v{doc.version}</dd><dt>文档 ID</dt><dd>{doc.id}</dd></dl>
+            {onAsk && <button type="button" onClick={() => onAsk(doc)}>针对这一版提问</button>}
+          </details>
           <button type="button" onClick={() => void run(async () => {
             await api.reindexPersonalDocument(collection, doc.id, background)
             await (background ? refreshWork() : refreshDocuments())

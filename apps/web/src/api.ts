@@ -65,15 +65,17 @@ export type ChatMessage = {
   trace_id: string | null
   created_at: string
   knowledge_sources?: { id: string; source_uri: string | null; document_version: number | null; ordinal: number | null }[]
+  inference?: Record<string, string | number | boolean | null> | null
 }
 
 export type ModelMode = 'LOCAL_ONLY' | 'EXTERNAL_ONLY' | 'HYBRID_AGENT'
 
 export type ModelRuntime = {
   enabled: boolean
+  managed_models?: boolean
   modes: ModelMode[]
   default_mode: string
-  models: { model_type: string; state: string; active_requests: number; available: boolean; loaded_model?: string | null }[]
+  models: { model_type: string; state: string; active_requests: number; available: boolean; loaded_model?: string | null; voice_name?: string }[]
   queue_depth: number
   external_analysis_allowed: boolean
   worker?: {
@@ -94,6 +96,28 @@ export type ModelRuntime = {
 export type ChatModelOptions = {
   model_mode: ModelMode
   allow_external_analysis: boolean
+  routing?: RoutingOptions
+  consent_once?: DataScope[]
+  consent_revision?: string
+}
+
+export type ExternalMode = Exclude<ModelMode, 'LOCAL_ONLY'>
+export type DataScope = 'question' | 'history' | 'memory' | 'knowledge' | 'file' | 'profile' | 'persona'
+export type RoutingOptions = { mode: ModelMode; model: string | null; assist: 'off' | 'auto' | 'manual'; wait_seconds: number }
+export type Consent = { model: string; mode: ExternalMode; scopes: DataScope[]; target_revision?: string }
+export type ModelCatalogItem = {
+  id: string; alias: string; provider: string; modes: ExternalMode[]; scopes: DataScope[]
+  default_for: ExternalMode[]; remaining_calls: number; available: boolean; health: string; target_revision: string
+  price: { currency: string; version: string; input_micros_per_million: number; output_micros_per_million: number } | null
+}
+export type ExternalUsage = {
+  trace_id: string; provider: string; model: string; status: string; metering: string
+  total_tokens: number | null; cost_micros: number | null; reserved_micros: number | null; currency: string | null
+}
+export type ModelAdministration = {
+  providers: { id: string; config: Record<string, unknown>; last_success_at: string | null; last_error: string | null }[]
+  models: { id: string; config: Record<string, unknown> }[]
+  usage: ExternalUsage[]
 }
 
 export type SendMessageResult = {
@@ -568,6 +592,37 @@ export class ApiClient {
     return this.request<void>('/auth/logout', { method: 'POST' })
   }
 
+  changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+    return this.request('/me/password', { method: 'POST', body: { current_password: currentPassword, new_password: newPassword } })
+  }
+
+  modelCatalog(signal?: AbortSignal): Promise<{ enabled: boolean; models: ModelCatalogItem[] }> {
+    return this.request('/user/model-routing', { signal })
+  }
+  modelPreferences(sid: string, signal?: AbortSignal): Promise<RoutingOptions> {
+    return this.request(`/user/model-routing/sessions/${encodeURIComponent(sid)}`, { signal })
+  }
+  saveModelPreferences(sid: string, options: RoutingOptions): Promise<RoutingOptions> {
+    return this.request(`/user/model-routing/sessions/${encodeURIComponent(sid)}`, { method: 'PUT', body: options })
+  }
+  previewModelConsent(consent: Consent, sid: string, signal?: AbortSignal): Promise<{ scopes: DataScope[] }> {
+    return this.request(`/user/model-routing/consent/preview?${new URLSearchParams({ sid })}`, {
+      method: 'POST', body: consent, signal,
+    })
+  }
+  saveModelConsent(consent: Consent, sid?: string): Promise<{ scopes: DataScope[] }> {
+    const query = sid ? `?${new URLSearchParams({ sid })}` : ''
+    return this.request(`/user/model-routing/consent${query}`, { method: 'PUT', body: consent })
+  }
+  externalUsage(): Promise<ExternalUsage[]> { return this.request('/user/model-routing/usage') }
+  modelAdministration(): Promise<ModelAdministration> { return this.request('/admin/model-routing') }
+  saveManagedModel(kind: 'models' | 'providers', id: string, config: Record<string, unknown>): Promise<{ id: string }> {
+    return this.request(`/admin/model-routing/${kind}/${encodeURIComponent(id)}`, { method: 'PUT', body: config })
+  }
+  testManagedModel(id: string): Promise<{ state: string }> {
+    return this.request(`/admin/model-routing/models/${encodeURIComponent(id)}/test`, { method: 'POST' })
+  }
+
   listManagedUsers(): Promise<ManagedUser[]> { return this.request('/admin/users') }
   createManagedUser(value: { username: string; display_name: string; role: ManagedUser['role']; initial_password: string; enabled: boolean }): Promise<ManagedUser> { return this.request('/admin/users', { method: 'POST', body: value }) }
   updateManagedUserRole(userId: string, role: ManagedUser['role']): Promise<ManagedUser> { return this.request(`/admin/users/${encodeURIComponent(userId)}/role`, { method: 'PATCH', body: { role, confirm: true } }) }
@@ -596,13 +651,14 @@ export class ApiClient {
 
   sendMessage(
     sessionId: string, content: string, options?: ChatModelOptions, signal?: AbortSignal, generationId?: string,
-    requireKnowledgeSources = false,
+    requireKnowledgeSources = false, knowledgeDocumentId?: string,
   ): Promise<SendMessageResult> {
     return this.request<SendMessageResult>(`/user/sessions/${encodeURIComponent(sessionId)}/messages`, {
       method: 'POST',
       body: {
         content, metadata: { client: 'web' }, generation_id: generationId,
         require_knowledge_sources: requireKnowledgeSources || undefined, ...options,
+        knowledge_document_id: knowledgeDocumentId,
       },
       signal,
     })
