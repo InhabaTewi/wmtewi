@@ -1,5 +1,7 @@
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -186,6 +188,28 @@ def test_expired_claim_cannot_write_under_replacement_lease(store):
         assert job == target and first != replacement
         assert leased(session, job, first, lock=True) is None
         assert leased(session, job, replacement, lock=True).attempts == 2
+
+
+def test_sqlite_concurrent_consumers_claim_one_lease(store):
+    sessions, owner, _ = store
+    with sessions.begin() as session:
+        target = submit_message(session, owner)
+    now = datetime.now(UTC)
+    ready = Barrier(2, timeout=5)
+
+    def try_claim():
+        with sessions.begin() as session:
+            ready.wait()
+            return claim(session, now)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first, second = pool.submit(try_claim), pool.submit(try_claim)
+        claimed = [result for result in (first.result(), second.result()) if result is not None]
+    assert len(claimed) == 1
+    job, token = claimed[0]
+    assert job == target
+    with sessions() as session:
+        assert leased(session, job, token).attempts == 1
 
 
 @pytest.mark.asyncio

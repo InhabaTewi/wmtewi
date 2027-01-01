@@ -48,10 +48,18 @@ def claim(session: Session, now: datetime) -> tuple[UUID, UUID] | None:
     if job_id is None:
         return None
     token = uuid4()
-    result = session.execute(update(PersonalWork).where(PersonalWork.id == job_id, eligible).values(
+    transition = update(PersonalWork).where(PersonalWork.id == job_id, eligible).values(
         state="running", attempts=PersonalWork.attempts + 1, lease_until=now + WORK_LEASE, lease_token=token,
-    ).returning(PersonalWork.id)).scalar_one_or_none()
-    return (job_id, token) if result is not None else None
+    )
+    if session.get_bind().dialect.name == "sqlite":
+        # The preceding UPDATE already holds SQLite's write lock. Count only the guarded transition.
+        updated = session.execute(transition.execution_options(synchronize_session=False))
+        if updated.rowcount != 1:
+            return None
+        session.expire_all()
+    elif session.execute(transition.returning(PersonalWork.id)).scalar_one_or_none() is None:
+        return None
+    return job_id, token
 
 
 def leased(session: Session, job_id: UUID, token: UUID, *, lock: bool = False) -> PersonalWork | None:
