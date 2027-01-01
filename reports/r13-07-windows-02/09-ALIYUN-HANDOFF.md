@@ -1,6 +1,6 @@
 # 09 · 阿里云隔离部署交接
 
-交付分支：`feature/wmtewi-r13-07-runtime-integration`，基础 `0bfcadd07aa7280203c374c3036db5bd84ebf59f`，包含隧道恢复的可构建代码提交 `6aa46c1f6e002634e9073ff9f65b5bddfec6a6ae`。构建和验收前请核对交付消息中的 `git ls-remote` 完整 SHA；分支还包含验收记录提交。
+交付分支：`feature/wmtewi-r13-07-runtime-integration`，基础 `0bfcadd07aa7280203c374c3036db5bd84ebf59f`，包含隧道恢复和检索优先级的可构建代码提交 `9a3d369332267b1e78fe6fa24ab240c7c4ac514c`。构建和验收前请核对交付消息中的 `git ls-remote` 完整 SHA；分支还包含验收记录提交。
 
 1. 隔离备份后执行 Core Alembic 新迁移 `20270102_0042`（上游 `20270101_0041`）。保留原 pgvector、GTE 维护准入和 Worker 身份；生产数据库本轮未改动。
 2. Windows 一键工具读取私有 `r13-07-embedding.json`；配置 `remote_socket` 后，CPU GTE 真实预热就绪后自动启动反向 SSH 管理器。同样可独立使用转发脚本的 `--remote-socket` / `--local-port`。使用既有授权身份、BatchMode、严格主机身份验证，不开公网、无需 GatewayPorts。运行期需保留 Core 拉式 Worker、GTE 和受控 SSH 反向转发。

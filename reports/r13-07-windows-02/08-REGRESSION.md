@@ -2,7 +2,7 @@
 
 | 检查 | 结果 | 使用环境 |
 | --- | --- | --- |
-| 后端全量 `pytest` | 412 通过、2 条仅 Linux 的 socket 用例在 Windows 跳过、7 条已有弃用警告 | 自动化，包含替身、SQLite 与契约测试，不算真实模型验收 |
+| 后端全量 `pytest` | 415 通过、2 条仅 Linux 的 socket 用例在 Windows 跳过、7 条已有弃用警告 | 自动化，包含替身、SQLite 与契约测试，不算真实模型验收 |
 | Web `npm run build` | TypeScript 和 Vite 构建通过 | 生产构建 |
 | Web `npm test` | 12 文件、38 用例通过 | Vitest |
 | Web 实际操作 | A 登录、建私有库、上传与重索引、搜索；B 不可见 A 的任务和知识库 | 隔离正式 Core、真实 GTE、PostgreSQL、浏览器 |
