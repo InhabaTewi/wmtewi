@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 
 from packages.schemas.memory import MemoryAtom, MemoryCandidate
 
+DEFAULT_CHAT_PERSONA_ID = "inaba"
+
 
 class KnowledgeSource(BaseModel):
     id: UUID
@@ -48,7 +50,7 @@ class ChatEvent(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    persona_id: str = "inaba"
+    persona_id: str = DEFAULT_CHAT_PERSONA_ID
     card_id: str | None = None
     channel: Literal["qq", "web", "bilibili", "voice"]
     session_id: str

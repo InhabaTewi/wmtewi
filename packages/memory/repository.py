@@ -3,8 +3,18 @@ from uuid import UUID
 
 from sqlalchemy import Select, and_, or_, select
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from packages.persistence.models import MemoryAtomRecord, PersonalMemoryEmbedding
+from packages.schemas.chat import DEFAULT_CHAT_PERSONA_ID
+
+
+def _personal_persona_scope(persona_id: str) -> ColumnElement[bool]:
+    bound = MemoryAtomRecord.persona_id == persona_id
+    if persona_id != DEFAULT_CHAT_PERSONA_ID:
+        return bound
+    # The Web manual-write API has no persona selector; its unbound records belong to the default persona.
+    return or_(bound, and_(MemoryAtomRecord.persona_id.is_(None), MemoryAtomRecord.source_runtime_mode == "human"))
 
 
 class MemoryRepository:
@@ -74,12 +84,15 @@ class MemoryRepository:
                 MemoryAtomRecord.session_id == session_id,
                 MemoryAtomRecord.scope != "personal",
                 MemoryAtomRecord.group_key.is_(None),
+                MemoryAtomRecord.persona_id == persona_id,
             )
         ]
         if group_key is not None:
-            visibility.append(and_(MemoryAtomRecord.scope == "group", MemoryAtomRecord.group_key == group_key))
+            visibility.append(and_(MemoryAtomRecord.scope == "group", MemoryAtomRecord.group_key == group_key,
+                                   MemoryAtomRecord.persona_id == persona_id))
         elif allow_personal:
-            visibility.append(and_(MemoryAtomRecord.scope == "personal", MemoryAtomRecord.subject_id == subject_id))
+            visibility.append(and_(MemoryAtomRecord.scope == "personal", MemoryAtomRecord.subject_id == subject_id,
+                                   _personal_persona_scope(persona_id)))
         now = datetime.now(UTC)
         statement: Select[tuple[MemoryAtomRecord]] = (
             select(MemoryAtomRecord)
@@ -87,7 +100,6 @@ class MemoryRepository:
                 or_(MemoryAtomRecord.valid_from.is_(None), MemoryAtomRecord.valid_from <= now),
                 or_(MemoryAtomRecord.valid_to.is_(None), MemoryAtomRecord.valid_to > now),
                 MemoryAtomRecord.confirmed.is_(True),
-                MemoryAtomRecord.persona_id == persona_id,
                 or_(*visibility),
             )
             .order_by(MemoryAtomRecord.importance.desc(), MemoryAtomRecord.created_at.desc(), MemoryAtomRecord.id)
@@ -105,7 +117,7 @@ class MemoryRepository:
             MemoryAtomRecord, PersonalMemoryEmbedding.memory_id == MemoryAtomRecord.id,
         ).where(
             MemoryAtomRecord.scope == "personal", MemoryAtomRecord.subject_id == subject_id,
-            MemoryAtomRecord.persona_id == persona_id, MemoryAtomRecord.confirmed.is_(True),
+            _personal_persona_scope(persona_id), MemoryAtomRecord.confirmed.is_(True),
             MemoryAtomRecord.valid_to.is_(None), PersonalMemoryEmbedding.embedding_model == model_id,
         ).limit(1)) is not None
 

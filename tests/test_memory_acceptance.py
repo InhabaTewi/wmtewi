@@ -171,6 +171,27 @@ async def test_personal_memory_endpoint_creates_manual_memory_without_gte(sessio
     assert memory.scope == "personal" and memory.confirmed
     assert memory.source_runtime_mode == "human"
 
+    other = User(display_name="Independent memory owner")
+    session.add(other)
+    session.flush()
+    for account, sid in ((owner, "new-manual-memory-session"), (other, "unrelated-session")):
+        session.add(SessionRecord(id=sid, channel="web", user_id=str(account.id), owner_user_id=account.id))
+    session.flush()
+    service = MemoryService(session)
+    query = "Do I prefer copper puzzles?"
+    assert [item.id for item in service.by_context(
+        persona_id="inaba", subject_id=str(owner.id), session_id="new-manual-memory-session",
+        allow_personal=True, query=query,
+    )] == [memory.id]
+    assert not service.by_context(
+        persona_id="other-persona", subject_id=str(owner.id), session_id="new-manual-memory-session",
+        allow_personal=True, query=query,
+    )
+    assert not service.by_context(
+        persona_id="inaba", subject_id=str(other.id), session_id="unrelated-session",
+        allow_personal=True, query=query,
+    )
+
 
 def test_group_candidates_follow_persisted_group_not_sender(session):
     service = MemoryService(session)
