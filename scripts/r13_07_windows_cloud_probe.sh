@@ -40,14 +40,23 @@ if sys.argv[2] == "r13-08":
     print("ENABLED_PROVIDER_SCOPE=" + ("NONE" if not enabled else
           "CONTRACT_ONLY" if all(map(contract, enabled)) else "OTHER_PROVIDER_ENABLED"))
     print("MODEL_MODE=PER_SESSION_DEFAULT_LOCAL_ONLY")
+profile = sys.argv[2]
+socket_path = os.environ.get("EMBEDDING_UNIX_SOCKET")
+api_key = os.environ.get("EMBEDDING_API_KEY")
 state = "UNVERIFIED"
+if profile == "r13-08":
+    state = "PENDING" if socket_path and api_key else "NOT_CONFIGURED"
 try:
-    with httpx.Client(transport=httpx.HTTPTransport(uds=os.environ["EMBEDDING_UNIX_SOCKET"]),
+    if not socket_path or not api_key:
+        raise KeyError("Embedding channel is not configured")
+    with httpx.Client(transport=httpx.HTTPTransport(uds=socket_path),
                       base_url="http://gte", timeout=2) as client:
-        headers = {"Authorization": "Bearer " + os.environ["EMBEDDING_API_KEY"]}
+        headers = {"Authorization": "Bearer " + api_key}
         status = client.get("/v1/status", headers=headers)
         models = client.get("/v1/models", headers=headers)
         if status.status_code == models.status_code == 200:
+            if profile == "r13-08":
+                state = "UNAVAILABLE"
             body = status.json()
             model = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
             if (body["model_ready"] and body["dimensions"] == 1536 and body["device"] == "cpu"
@@ -55,8 +64,14 @@ try:
                 state = "READY"
         elif status.status_code == 401 or models.status_code == 401:
             state = "UNAUTHORIZED"
-except (httpx.RequestError, KeyError, ValueError):
-    pass
+        elif profile == "r13-08":
+            state = "UNAVAILABLE"
+except httpx.RequestError:
+    if profile == "r13-08":
+        state = "PENDING"
+except (KeyError, ValueError):
+    if profile == "r13-08":
+        state = "UNAVAILABLE" if socket_path and api_key else "NOT_CONFIGURED"
 print(f"REVERSE_GTE={state}")
 for setting in ("PERSONAL_GTE_ENABLED", "PERSONAL_BACKGROUND_WORK_ENABLED", "WEB_MANAGED_MODELS_ENABLED"):
     print(f"{setting}={os.environ.get(setting, '').lower() in ('true', '1')}")

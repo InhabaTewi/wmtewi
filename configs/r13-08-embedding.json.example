@@ -1,0 +1,8 @@
+{
+  "python": "REPLACE_WITH_WINDOWS_PYTHON_EXECUTABLE",
+  "model_directory": "REPLACE_WITH_WINDOWS_GTE_MODEL_DIRECTORY",
+  "port": 25123,
+  "cpu_threads": 4,
+  "remote_socket": "/replace/with/r13-08/embedding/gte.sock",
+  "remote_socket_uid": null
+}

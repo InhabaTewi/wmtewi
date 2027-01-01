@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from apps.control_api import dependencies
 from apps.control_api.personal_memory import Database, Owner
+from packages.embedding_contract import GTE_MODEL_ID
 from packages.memory.service import MemoryService
 from packages.memory.work_queue import MEMORY_WORK, finish
 from packages.memory.work_runner import PersonalWorkRunner
@@ -42,7 +43,22 @@ async def lifespan(_app) -> AsyncIterator[None]:
     semantic = PoolExtractionProvider(
         dependencies.SessionLocal, settings.web_pool_worker_id,
     ) if settings.web_pool_worker_id else None
-    task = asyncio.create_task(PersonalWorkRunner(dependencies.SessionLocal, embedding, semantic).serve())
+
+    async def dependencies_ready() -> bool:
+        if not settings.personal_gte_enabled or settings.embedding_model != GTE_MODEL_ID:
+            return False
+        if await dependencies.check_embedding_readiness() != "healthy":
+            return False
+        return semantic is None or await semantic.health()
+
+    runner = PersonalWorkRunner(
+        dependencies.SessionLocal,
+        embedding,
+        semantic,
+        dependency_readiness=dependencies_ready,
+        dependency_failure_pause_seconds=settings.worker_heartbeat_timeout_seconds,
+    )
+    task = asyncio.create_task(runner.serve())
     try:
         yield
     finally:

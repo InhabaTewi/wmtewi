@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -42,10 +43,20 @@ class WorkInput:
 
 class PersonalWorkRunner:
     def __init__(self, sessions: sessionmaker[Session], embedding: EmbeddingProvider,
-                 semantic: LLMProvider | None = None) -> None:
+                 semantic: LLMProvider | None = None, *,
+                 dependency_readiness: Callable[[], Awaitable[bool]] | None = None,
+                 dependency_failure_pause_seconds: float = 45.0) -> None:
+        if dependency_failure_pause_seconds <= 0:
+            raise ValueError("Dependency failure pause must be positive")
         self.sessions = sessions
         self.embedding = embedding
         self.semantic = semantic
+        self.dependency_readiness = dependency_readiness
+        self.dependency_failure_pause_seconds = dependency_failure_pause_seconds
+        self._last_readiness_check: float | None = None
+        self._dependencies_available = False
+        self._dependencies_paused = False
+        self._pause_until = 0.0
 
     async def serve(self) -> None:
         while True:
@@ -58,6 +69,8 @@ class PersonalWorkRunner:
                 await asyncio.sleep(1)
 
     async def step(self) -> bool:
+        if not await self._can_process():
+            return False
         claimed = await asyncio.to_thread(self._claim)
         if claimed is None:
             return False
@@ -69,8 +82,41 @@ class PersonalWorkRunner:
             await asyncio.to_thread(self._resolve_failure, job_id, token, None)
         except (ProviderError, TimeoutError, SQLAlchemyError) as exc:
             logger.warning("Personal work failed job=%s kind=%s", job_id, type(exc).__name__)
+            self._pause_after_dependency_failure()
             await asyncio.to_thread(self._resolve_failure, job_id, token, exc)
         return True
+
+    async def _can_process(self) -> bool:
+        if self.dependency_readiness is None:
+            return True
+        now = asyncio.get_running_loop().time()
+        if now < self._pause_until:
+            return False
+        if (
+            self._last_readiness_check is None
+            or now - self._last_readiness_check >= 5
+        ):
+            self._last_readiness_check = now
+            self._dependencies_available = await self.dependency_readiness()
+        if not self._dependencies_available:
+            if not self._dependencies_paused:
+                logger.info("Personal work consumer paused: inference dependencies unavailable")
+                self._dependencies_paused = True
+            return False
+        if self._dependencies_paused:
+            logger.info("Personal work consumer resumed: inference dependencies available")
+            self._dependencies_paused = False
+        return True
+
+    def _pause_after_dependency_failure(self) -> None:
+        if self.dependency_readiness is None:
+            return
+        self._dependencies_available = False
+        self._dependencies_paused = True
+        self._last_readiness_check = None
+        self._pause_until = (
+            asyncio.get_running_loop().time() + self.dependency_failure_pause_seconds
+        )
 
     def _claim(self) -> tuple[UUID, UUID] | None:
         with self.sessions.begin() as session:

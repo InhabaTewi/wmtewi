@@ -97,6 +97,51 @@ async def test_embedding_disconnect_persists_and_resumes_after_new_runner(store)
 
 
 @pytest.mark.asyncio
+async def test_runner_does_not_claim_work_while_dependencies_are_unavailable(store):
+    sessions, owner, _ = store
+    with sessions.begin() as session:
+        task_id = submit_message(session, owner)
+
+    async def unavailable():
+        return False
+
+    runner = PersonalWorkRunner(
+        sessions, SyntheticGTE(), dependency_readiness=unavailable,
+    )
+    assert not await runner.step()
+    with sessions() as session:
+        task = session.get(PersonalWork, task_id)
+        assert (task.state, task.attempts) == ("pending", 0)
+
+
+@pytest.mark.asyncio
+async def test_runner_pauses_after_a_dependency_fails_during_processing(store):
+    sessions, owner, _ = store
+    with sessions.begin() as session:
+        submit_message(session, owner)
+
+    async def available():
+        return True
+
+    gte = SyntheticGTE()
+    runner = PersonalWorkRunner(
+        sessions, gte, dependency_readiness=available, dependency_failure_pause_seconds=30,
+    )
+    assert await runner.step()
+    gte.fail = True
+    assert await runner.step()
+    with sessions() as session:
+        vector_work = session.scalar(select(PersonalWork).where(PersonalWork.kind == "memory_vector"))
+        assert vector_work is not None
+        assert (vector_work.state, vector_work.attempts) == ("retry", 1)
+    assert not await runner.step()
+    with sessions() as session:
+        vector_work = session.scalar(select(PersonalWork).where(PersonalWork.kind == "memory_vector"))
+        assert vector_work is not None
+        assert (vector_work.state, vector_work.attempts) == ("retry", 1)
+
+
+@pytest.mark.asyncio
 async def test_extraction_timeout_retries_as_one_review_candidate(store):
     sessions, owner, _ = store
     statement = "搬到桂林以后我已经不开车通勤了。"

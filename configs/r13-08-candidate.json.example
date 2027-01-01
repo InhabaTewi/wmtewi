@@ -1,0 +1,10 @@
+{
+  "worker_id": "r13-08-web-01",
+  "core_sha": "REPLACE_WITH_FULL_40_HEX_SHA",
+  "web_sha": "REPLACE_WITH_FULL_40_HEX_SHA",
+  "core_local_port": 25336,
+  "web_local_port": 25337,
+  "core_remote_port": 25236,
+  "web_remote_port": 25237,
+  "web_path": "/tewi/"
+}
