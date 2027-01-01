@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ApiClient, ModelAdministration as Catalog } from './api'
+import { adminCallFailureLabel } from './modelAdministrationUtils'
 
 const providerTemplate = {
   name: '', protocol: 'compatible', endpoint: 'https://provider.example/v1', secret_ref: 'PROVIDER',
@@ -104,9 +105,13 @@ export function ModelAdministration({ api }: { api: ApiClient }) {
       </fieldset>
       <details>
         <summary>最近调用记录（{catalog.usage.length}）</summary>
-        <ul>{catalog.usage.map((row) => <li key={row.trace_id}>{row.provider} / {row.model} · {row.status} ·
-          {row.total_tokens ?? '未知'} token · {row.cost_micros != null ?
-            `${row.cost_micros / 1_000_000} ${row.currency}（配置费率估算）` : '费用未知'}</li>)}</ul>
+        <ul>{catalog.usage.map((row) => {
+          const failureLabel = adminCallFailureLabel(row.status, row.error)
+          return <li key={row.trace_id}>{row.provider} / {row.model} · {row.status} ·
+            {row.total_tokens ?? '未知'} token · {row.cost_micros != null ?
+              `${row.cost_micros / 1_000_000} ${row.currency}（配置费率估算）` : '费用未知'}
+            {failureLabel && ` · ${failureLabel}`}</li>
+        })}</ul>
       </details>
     </>}
     {notice && <p role="status">{notice}</p>}

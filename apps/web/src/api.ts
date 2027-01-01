@@ -114,6 +114,7 @@ export type ExternalUsage = {
   trace_id: string; provider: string; model: string; status: string; metering: string
   total_tokens: number | null; cost_micros: number | null; reserved_micros: number | null; currency: string | null
 }
+export type AdminExternalUsage = ExternalUsage & { error: string | null }
 export type ManagedProviderConfig = {
   name: string; protocol: string; endpoint: string; secret_ref: string; enabled: boolean; internal: boolean
   connect_timeout: number; read_timeout: number; health_retries: number; max_concurrent: number
@@ -133,7 +134,7 @@ export type ModelAdministration = {
     provider_daily_cost_micros: Record<string, number>
     system_daily_cost_micros: Record<string, number>
   }
-  usage: ExternalUsage[]
+  usage: AdminExternalUsage[]
 }
 
 export type SendMessageResult = {
