@@ -241,6 +241,10 @@ switch ($Action) {
                 if ($SkipForward -and (Get-CoreWorker).effective_status -notin @('ONLINE','BUSY')) {
                     throw 'The owned candidate Worker is running but its authenticated heartbeat is not online'
                 }
+                if ($SkipForward) {
+                    Write-Host ("[3] WORKER_ALREADY_RUNNING pid={0}" -f $snap.owner_pid)
+                    return
+                }
                 Write-Host ("[3] WORKER_ALREADY_RUNNING pid={0}（服务已在运行，未重复创建实例）" -f $snap.owner_pid)
                 if ($WebEntry -and $OpenBrowser -and -not $NoBrowser) {
                     Start-Process $WebEntry
