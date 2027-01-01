@@ -10,7 +10,7 @@
 
 .PARAMETER Action
   start  : 后台启动工作节点（需已注册过 token；首次注册需配合 -Bootstrap）。
-  stop   : 停止工作节点（先停 llama-server，再停工作进程）。
+  stop   : 排空工作节点和管理的模型；保留现有 Core SSH 隧道。
   status : 只读状态（池快照 + GPU 实时 + Core 健康）。
 
 .EXAMPLE
@@ -35,7 +35,9 @@ param(
     [switch]$OpenBrowser,
     [switch]$NoBrowser,
     [string]$EmbeddingConfig,
-    [switch]$EmbeddingOnly
+    [switch]$EmbeddingOnly,
+    [switch]$LocalCore,
+    [int]$LegacyIdleHandoffPid
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,10 +58,27 @@ $WebRemotePort  = 25217
 $TunnelPidFile  = Join-Path $env:TEMP 'r13-06-tunnel.pid'
 $WebEntry       = "http://127.0.0.1:$WebTunnelPort/tewi/"
 $CoreHealthUrl  = "http://127.0.0.1:$CoreTunnelPort/health"
+if ($LocalCore) {
+    if ($Core -notmatch '^http://127\.0\.0\.1:(\d+)$' -or
+        [int]$Matches[1] -eq $CoreTunnelPort -or $WorkerId -notmatch '^r13-07-[a-z0-9-]+$') {
+        throw 'LocalCore requires a separate loopback Core and an R13-07 test worker ID'
+    }
+    $CoreHealthUrl = "$Core/health"
+    $LogFile = Join-Path $Root "$WorkerId.log"
+    $PidFile = Join-Path $Root "$WorkerId.pid"
+    $WebEntry = $null
+}
+if ($LegacyIdleHandoffPid -and ($Action -ne 'stop' -or $LocalCore -or $EmbeddingOnly)) {
+    throw 'LegacyIdleHandoffPid is limited to stopping a verified idle legacy Worker'
+}
 
-if (-not $EmbeddingConfig) {
+if (-not $EmbeddingConfig -and -not $LocalCore) {
     $defaultEmbedding = Join-Path $Root 'r13-07-embedding.json'
     if (Test-Path -LiteralPath $defaultEmbedding) { $EmbeddingConfig = $defaultEmbedding }
+}
+if ($LocalCore -and $EmbeddingConfig) {
+    $spec = Get-Content -LiteralPath $EmbeddingConfig -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($spec.remote_socket) { throw 'LocalCore must not manage a remote Embedding tunnel' }
 }
 if ($EmbeddingOnly) {
     if (-not $EmbeddingConfig) { throw 'EmbeddingOnly requires an Embedding configuration' }
@@ -67,7 +86,7 @@ if ($EmbeddingOnly) {
     return
 }
 $embeddingManagementFailed = $false
-if ($EmbeddingConfig -and $Action -ne 'start') {
+if ($EmbeddingConfig -and $Action -eq 'status') {
     try {
         & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
     } catch [System.Management.Automation.RuntimeException] {
@@ -90,13 +109,6 @@ function Get-ListenerPid([int]$Port) {
     return $null
 }
 
-function Stop-ProcessTree([int]$procId) {
-    if ($procId -le 0) { return }
-    Get-CimInstance Win32_Process -Filter "ParentProcessId=$procId" -ErrorAction SilentlyContinue |
-        ForEach-Object { Stop-ProcessTree ([int]$_.ProcessId) }
-    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
-}
-
 function Get-Sha256Hex([string]$s) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     $hash = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($s))
@@ -114,6 +126,39 @@ function Read-WorkerToken {
     $p = Get-WorkerTokenPath
     if (-not (Test-Path $p)) { return $null }
     return ((Get-Content $p -Raw -Encoding UTF8).Trim())
+}
+
+function Get-ScopedStopFile {
+    return [IO.Path]::ChangeExtension((Get-WorkerTokenPath), '.stop')
+}
+
+function Get-VerifiedOwner([int]$ExpectedPid) {
+    $snapshot = Get-PoolSnapshot
+    if (-not $snapshot -or [int]$snapshot.owner_pid -ne $ExpectedPid) {
+        throw 'GPU snapshot owner changed'
+    }
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$ExpectedPid"
+    $live = Get-Process -Id $ExpectedPid
+    $idPattern = '(?:^|\s)--worker-id\s+"?' + [regex]::Escape($WorkerId) + '"?(?:\s|$)'
+    $corePattern = '(?:^|\s)--core\s+"?' + [regex]::Escape($Core) + '"?(?:\s|$)'
+    if (-not $process -or $process.CommandLine -notmatch '\bscripts\.gpu_chat_worker\b' -or
+        $process.CommandLine -notmatch $idPattern -or $process.CommandLine -notmatch $corePattern -or
+        @($snapshot.owner_identity).Count -ne 2 -or $process.ExecutablePath -ine $snapshot.owner_identity[0] -or
+        [math]::Abs(([DateTimeOffset]::Parse([string]$snapshot.owner_identity[1]).UtcDateTime -
+                    $live.StartTime.ToUniversalTime()).TotalMilliseconds) -ge 1) {
+        throw 'GPU lock owner does not match the requested Worker and Core'
+    }
+    return $snapshot
+}
+
+function Stop-ScopedWorker([int]$ExpectedPid) {
+    $owner = Get-Process -Id $ExpectedPid
+    $null = Get-VerifiedOwner $ExpectedPid
+    $stopFile = Get-ScopedStopFile
+    Set-Content -LiteralPath $stopFile -Value 'stop' -Encoding ascii
+    if (-not $owner.WaitForExit(180000)) { throw 'Worker drain timed out; resources were not force-stopped' }
+    Remove-Item -LiteralPath $stopFile
+    Write-Host 'WORKER_DRAINED (forward SSH preserved)'
 }
 
 function Get-SshPath {
@@ -143,7 +188,9 @@ switch ($Action) {
 
         # [R1] SSH 隧道 自动检测/启动（端口 25316 未监听才启动；复用则标记为未拥有）
         $tunnelPid = Get-ListenerPid $CoreTunnelPort
-        if (-not $tunnelPid) {
+        if ($LocalCore) {
+            Write-Host 'TUNNEL=UNCHANGED (isolated loopback Core)'
+        } elseif (-not $tunnelPid) {
             $ssh = Get-SshPath
             if (-not $ssh) { throw "ssh not found in PATH" }
             $fwd1 = "127.0.0.1:{0}:127.0.0.1:{1}" -f $CoreTunnelPort, $CoreRemotePort
@@ -180,8 +227,9 @@ switch ($Action) {
         if ($snap -and $snap.owner_pid) {
             $alive = Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue
             if ($alive) {
+                if ($LocalCore) { $null = Get-VerifiedOwner ([int]$snap.owner_pid) }
                 Write-Host ("[3] WORKER_ALREADY_RUNNING pid={0}（服务已在运行，未重复创建实例）" -f $snap.owner_pid)
-                if ($OpenBrowser -and -not $NoBrowser) {
+                if ($WebEntry -and $OpenBrowser -and -not $NoBrowser) {
                     Start-Process $WebEntry
                     Write-Host "[6] WEB_OPEN=$WebEntry"
                 } else {
@@ -194,7 +242,9 @@ switch ($Action) {
         # [R3] 启动 worker
         $args = @('-u', '-m', 'scripts.gpu_chat_worker',
                   '--worker-id', $WorkerId, '--core', $Core)
-        if ($Bootstrap) { $args += @('--bootstrap', $Bootstrap) }
+        if ($Bootstrap) { $args += @('--bootstrap', "`"$Bootstrap`"") }
+        $stopFile = Get-ScopedStopFile
+        if (Test-Path -LiteralPath $stopFile) { Remove-Item -LiteralPath $stopFile }
 
         $env:PYTHONUTF8   = '1'
         $env:PYTHONPATH   = $Worktree
@@ -221,6 +271,7 @@ switch ($Action) {
         }
         Write-Host ("[4] REGISTER_HEARTBEAT={0} last_heartbeat={1}" -f `
             $(if ($online) { 'ONLINE' } else { 'NOT_ONLINE' }), $hb)
+        if ($LocalCore -and -not $online) { throw 'Isolated Worker did not register and heartbeat' }
 
         # [R5] 能力确认
         if ($workerInfo) {
@@ -233,7 +284,7 @@ switch ($Action) {
 
         # [R6] Web 入口（默认不打开浏览器，避免自动化反复打开用户默认浏览器；
         # 仅人工显式传入 -OpenBrowser 且未传 -NoBrowser 时打开，验收要求 #5）
-        if ($OpenBrowser -and -not $NoBrowser) {
+        if ($WebEntry -and $OpenBrowser -and -not $NoBrowser) {
             Start-Process $WebEntry
             Write-Host "[6] WEB_OPEN=$WebEntry"
         } else {
@@ -246,35 +297,34 @@ switch ($Action) {
 
     'stop' {
         $snap = Get-PoolSnapshot
-        $llama = Get-ListenerPid ([int]$Port)
-        if ($llama) { Stop-ProcessTree $llama; Write-Host "STOPPED llama-server pid=$llama (port $Port)" }
-
-        $ownerPid = if ($snap -and $snap.owner_pid) { [int]$snap.owner_pid } else { 0 }
-        if ($ownerPid -gt 0) { Stop-ProcessTree $ownerPid; Write-Host "STOPPED worker pid=$ownerPid" }
-
-        if (Test-Path $PidFile) {
-            $p = Get-Content $PidFile -ErrorAction SilentlyContinue
-            if ($p -and $p -ne $ownerPid) { Stop-ProcessTree ([int]$p) }
-            Remove-Item $PidFile -ErrorAction SilentlyContinue
-        }
-
-        # [R8] 安全停止本工具拥有的隧道；复用/未知隧道保留
-        if (Test-Path $TunnelPidFile) {
-            $tp = Get-Content $TunnelPidFile -ErrorAction SilentlyContinue
-            if ($tp) {
-                $tproc = Get-Process -Id ([int]$tp) -ErrorAction SilentlyContinue
-                if ($tproc -and $tproc.ProcessName -match 'ssh') {
-                    Stop-ProcessTree ([int]$tp)
-                    Write-Host "STOPPED own tunnel pid=$tp"
-                }
+        if ($LegacyIdleHandoffPid) {
+            $owner = Get-Process -Id $LegacyIdleHandoffPid
+            $wi = Get-CoreWorker
+            if (-not $wi -or $wi.effective_status -ne 'ONLINE' -or $wi.current_task_id) {
+                throw 'Cannot prove legacy Worker is idle on Core'
             }
-            Remove-Item $TunnelPidFile -ErrorAction SilentlyContinue
-        } else {
-            $stillListening = Get-ListenerPid $CoreTunnelPort
-            if ($stillListening) { Write-Host "TUNNEL_PRESERVED pid=$stillListening (not owned by this tool)" }
+            $snap = Get-VerifiedOwner $LegacyIdleHandoffPid
+            if (@($snap.models | Where-Object { $_.active_requests -or $_.pid -or $_.loaded -or
+                        $_.state -notin @('SUSPENDED','UNLOADED') }).Count) {
+                throw 'Legacy model processes must already be drained and unloaded'
+            }
+            Stop-Process -Id $owner.Id -ErrorAction Stop
+            if (-not $owner.WaitForExit(10000)) { throw 'Legacy Worker did not exit' }
+            Write-Host 'LEGACY_IDLE_WORKER_STOPPED (SSH preserved)'
+            return
         }
-
-        if (-not $llama -and $ownerPid -eq 0) { Write-Host "NOT_RUNNING (no worker, no llama-server)" }
+        if ($snap -and (Get-Process -Id $snap.owner_pid -ErrorAction SilentlyContinue)) {
+            if (-not ($LocalCore -or $snap.supports_scoped_stop)) {
+                throw 'Legacy Worker has no drain endpoint; verify its queue before requesting an explicit idle handoff'
+            }
+            Stop-ScopedWorker ([int]$snap.owner_pid)
+        } else {
+            Write-Host 'WORKER_NOT_RUNNING'
+        }
+        if (Test-Path -LiteralPath $PidFile) { Remove-Item -LiteralPath $PidFile }
+        if ($EmbeddingConfig) {
+            & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') 'stop' -Config $EmbeddingConfig
+        }
     }
 
     'status' {
@@ -291,6 +341,7 @@ switch ($Action) {
                     $wi.status, $wi.effective_status, $wi.last_heartbeat_at)
                 Write-Host ("[5] CAPABILITIES={0}" -f (@($wi.capabilities) -join ','))
                 Write-Host ("    loaded_model={0} service_version={1}" -f $wi.loaded_model, $wi.service_version)
+                Write-Host ("    current_task={0}" -f $wi.current_task_id)
             }
         } catch { Write-Host "[4] WORKER not queryable (no token or core unreachable)" }
 

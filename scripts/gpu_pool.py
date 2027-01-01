@@ -31,7 +31,9 @@ def catalog() -> list[ModelSpec]:
     return TypeAdapter(list[ModelSpec]).validate_json((CONFIGS / "gpu-pool-5090.json").read_bytes())
 
 
-def create_pool(root: Path, specs: list[ModelSpec]) -> tuple[MultiModelManager, Path]:
+def create_pool(
+    root: Path, specs: list[ModelSpec], *, supports_scoped_stop: bool = False,
+) -> tuple[MultiModelManager, Path]:
     run_id = uuid.uuid4().hex
     directory = private_directory(root / run_id)
     previous = {}
@@ -39,7 +41,7 @@ def create_pool(root: Path, specs: list[ModelSpec]) -> tuple[MultiModelManager, 
 
     def publish(snapshot: dict) -> None:
         snapshot.update(run_id=run_id, updated_at=time.time(), elevated=False, owner_pid=os.getpid(),
-                        owner_identity=owner)
+                        owner_identity=owner, supports_scoped_stop=supports_scoped_stop)
         temp = directory / "status.tmp"
         temp.write_text(json.dumps(snapshot), encoding="utf-8")
         os.replace(temp, root / "status.json")

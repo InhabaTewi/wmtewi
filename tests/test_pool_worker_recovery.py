@@ -124,6 +124,34 @@ async def test_serve_offline_heartbeat_does_not_mask_original_error():
         await worker.serve(idle_seconds=1, max_jobs=1)
 
 
+@pytest.mark.asyncio
+async def test_scoped_stop_finishes_claim_then_releases_models_without_claiming_again():
+    calls = []
+
+    class Cloud:
+        async def heartbeat(self, worker_id, request):
+            calls.append(request.status)
+
+        async def claim_inference_job(self, worker_id):
+            calls.append("claim")
+            return "claimed"
+
+    class Pool(LoadedModelPool):
+        def release(self, name):
+            calls.append(f"release:{name}")
+
+    class Worker(PoolWorker):
+        async def process(self, claim):
+            assert claim == "claimed"
+            calls.append("completed")
+
+    await Worker("pool", Cloud(), Pool()).serve(idle_seconds=1, stop_requested=lambda: "completed" in calls)
+    assert calls == [
+        WorkerStatus.ONLINE, "claim", "completed", "release:qwen-test", "release:tts-test", "release:gte-test",
+        WorkerStatus.OFFLINE,
+    ]
+
+
 class LoadedModelPool:
     def status(self):
         return {

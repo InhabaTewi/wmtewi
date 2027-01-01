@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import hashlib
+import logging
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -31,10 +32,13 @@ async def serve(args: argparse.Namespace) -> None:
     if not lock.acquire():
         raise RuntimeError("GPU_POOL_BUSY")
     try:
-        pool, directory = create_pool(root, [s for s in catalog() if s.model_instance_id in CAPABILITIES])
+        pool, directory = create_pool(
+            root, [s for s in catalog() if s.model_instance_id in CAPABILITIES], supports_scoped_stop=True,
+        )
         print(f"Worker run: {directory.name}", flush=True)
         scope = hashlib.sha256(f"{args.core.rstrip('/')}|{config.worker_id}".encode()).hexdigest()
         token_file = root / f"{scope}.worker"
+        stop_file = root / f"{scope}.stop"
         if not token_file.exists():
             if not args.bootstrap:
                 raise ValueError("First registration requires a private bootstrap file")
@@ -54,7 +58,7 @@ async def serve(args: argparse.Namespace) -> None:
         cloud = WorkerCloudClient(config, token_file.read_text().strip())
         try:
             await PoolWorker(config.worker_id, cloud, pool).serve(
-                idle_seconds=args.idle_seconds, max_jobs=args.max_jobs)
+                idle_seconds=args.idle_seconds, max_jobs=args.max_jobs, stop_requested=stop_file.exists)
         finally:
             await cloud.aclose()
     finally:
@@ -71,6 +75,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.max_jobs < 0 or args.idle_seconds < 0:
         parser.error("limits must be nonnegative")
+    logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger(PoolWorker.__module__).setLevel(logging.INFO)
     asyncio.run(serve(args))
 
 

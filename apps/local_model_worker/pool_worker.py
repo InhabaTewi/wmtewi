@@ -6,6 +6,7 @@ import logging
 import random
 import subprocess
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import httpx
@@ -168,6 +169,8 @@ class PoolWorker:
 
     async def process(self, claim: InferenceJobClaim) -> None:
         self.current_job = str(claim.id)
+        logger.info("GPU claim worker=%s job=%s trace=%s model=%s lease_until=%s", self.worker_id, claim.id,
+                    claim.trace_id, claim.model_alias, claim.lease_expires_at.isoformat())
         try:
             await self.heartbeat()
             try:
@@ -176,16 +179,23 @@ class PoolWorker:
                 logger.info("GPU job %s cancelled mid-generation", claim.id)
             except (KeyError, ValueError, OSError, RuntimeError, httpx.HTTPError, subprocess.SubprocessError) as exc:
                 code = InferenceErrorCode.INFERENCE_ERROR
+                upstream = None
                 if isinstance(exc, httpx.HTTPStatusError):
-                    logger.warning("GPU job %s model=%s inference HTTP=%s", claim.id, claim.model_alias,
-                                   exc.response.status_code)
-                    if exc.response.status_code == 503:
+                    upstream = exc.response.status_code
+                    if upstream == 503:
                         code = InferenceErrorCode.MODEL_UNAVAILABLE
-                else:
-                    logger.warning("GPU job %s model=%s failed: %s", claim.id, claim.model_alias, type(exc).__name__)
-                    if isinstance(exc, TimeoutError) or (isinstance(exc, ModelServiceError)
-                                                        and str(exc) == "MODEL_GENERATION_TIMEOUT"):
-                        code = InferenceErrorCode.INFERENCE_TIMEOUT
+                if isinstance(exc, TimeoutError) or (isinstance(exc, ModelServiceError)
+                                                     and str(exc) == "MODEL_GENERATION_TIMEOUT"):
+                    code = InferenceErrorCode.INFERENCE_TIMEOUT
+                snapshot = self.pool.status()
+                slot = next((row for row in snapshot["models"] if row["model_instance_id"] == claim.model_alias), {})
+                logger.warning(
+                    "GPU failure worker=%s job=%s trace=%s model=%s code=%s cause=%s upstream_http=%s "
+                    "slot=%s model_pid=%s generation=%s free_mib=%s lease_until=%s",
+                    self.worker_id, claim.id, claim.trace_id, claim.model_alias, code.value, type(exc).__name__,
+                    upstream, slot.get("state"), slot.get("pid"), slot.get("generation"),
+                    snapshot["gpu"].get("free_mib"), claim.lease_expires_at.isoformat(),
+                )
                 await self._report_failure(claim, code)
             else:
                 await self._report_success(claim, result)
@@ -233,7 +243,10 @@ class PoolWorker:
         except (CloudUnavailableError, CloudProtocolError) as exc:
             logger.warning("complete_inference_job rejected or lost, lease will expire and requeue: %s", exc)
 
-    async def serve(self, *, idle_seconds: int, max_jobs: int = 0) -> None:
+    async def serve(
+        self, *, idle_seconds: int, max_jobs: int = 0,
+        stop_requested: Callable[[], bool] | None = None,
+    ) -> None:
         async def report():
             while True:
                 await asyncio.sleep(1.5 if self.current_job else 5)
@@ -248,6 +261,8 @@ class PoolWorker:
         reporter = asyncio.create_task(report())
         try:
             while not max_jobs or completed < max_jobs:
+                if stop_requested is not None and stop_requested():
+                    break
                 if reporter.done():
                     await reporter
                 try:
