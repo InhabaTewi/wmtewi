@@ -1,15 +1,45 @@
 set -eu
-core=inaba-core-r13-07
+profile="${4:-r13-07}"
+case "$profile:$2:$3" in
+    r13-07:*:r13-07-*|r13-08:25236:r13-08-*) ;;
+    *) echo 'Unexpected isolated Core profile' >&2; exit 1 ;;
+esac
+core="inaba-core-$profile"
 img=$(podman inspect --format '{{.Image}}' "$core")
-test "$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.revision" }}' "$img")" = "$1"
+revision=$(podman image inspect --format '{{ index .Labels "org.opencontainers.image.revision" }}' "$img")
+test "$revision" = "$1"
 test "$(podman port "$core" 8080/tcp)" = "127.0.0.1:$2"
-podman exec -i "$core" python - "$3" <<'PY'
+printf 'CORE_SHA=%s\n' "$revision"
+podman exec -i "$core" python - "$3" "$profile" <<'PY'
 import os
 import sys
 import httpx
 
-if os.environ.get("WEB_POOL_WORKER_ID") != sys.argv[1]:
+binding = os.environ.get("WEB_POOL_WORKER_ID")
+if binding != sys.argv[1] and (binding or sys.argv[2] == "r13-07"):
     raise SystemExit("Candidate Core Worker binding mismatch")
+print(f"WORKER_BINDING={'READY' if binding else 'NOT_CONFIGURED'}")
+print("EXTERNAL_PROVIDER_CONFIGURATION=" + (
+    "ENDPOINT_POLICY_PRESENT" if any(os.environ.get(k) not in (None, "", "[]")
+                                     for k in ("EXTERNAL_MODEL_ENDPOINTS", "EXTERNAL_MODEL_INTERNAL_ENDPOINTS"))
+    else "NOT_CONFIGURED"
+))
+if sys.argv[2] == "r13-08":
+    from apps.control_api.dependencies import SessionLocal
+    from packages.persistence.config import settings
+    from packages.persistence.models import ManagedModel, ManagedProvider
+    from sqlalchemy import select
+
+    with SessionLocal() as db:
+        enabled = [provider.config for model, provider in db.execute(select(ManagedModel, ManagedProvider)
+                   .join(ManagedProvider)) if model.config.get("enabled") and provider.config.get("enabled")]
+    def contract(provider):
+        return (provider.get("internal") and "contract" in provider.get("name", "").lower()
+                and provider.get("endpoint") in settings.external_model_internal_endpoints)
+
+    print("ENABLED_PROVIDER_SCOPE=" + ("NONE" if not enabled else
+          "CONTRACT_ONLY" if all(map(contract, enabled)) else "OTHER_PROVIDER_ENABLED"))
+    print("MODEL_MODE=PER_SESSION_DEFAULT_LOCAL_ONLY")
 state = "UNVERIFIED"
 try:
     with httpx.Client(transport=httpx.HTTPTransport(uds=os.environ["EMBEDDING_UNIX_SOCKET"]),
@@ -28,6 +58,6 @@ try:
 except (httpx.RequestError, KeyError, ValueError):
     pass
 print(f"REVERSE_GTE={state}")
-for setting in ("PERSONAL_GTE_ENABLED", "PERSONAL_BACKGROUND_WORK_ENABLED"):
+for setting in ("PERSONAL_GTE_ENABLED", "PERSONAL_BACKGROUND_WORK_ENABLED", "WEB_MANAGED_MODELS_ENABLED"):
     print(f"{setting}={os.environ.get(setting, '').lower() in ('true', '1')}")
 PY

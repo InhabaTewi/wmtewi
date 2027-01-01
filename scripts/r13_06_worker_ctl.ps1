@@ -60,9 +60,14 @@ $TunnelPidFile  = Join-Path $env:TEMP 'r13-06-tunnel.pid'
 $WebEntry       = "http://127.0.0.1:$WebTunnelPort/tewi/"
 $CoreHealthUrl  = "http://127.0.0.1:$CoreTunnelPort/health"
 if ($LocalCore -or $SkipForward) {
-    if ($Core -notmatch '^http://127\.0\.0\.1:(\d+)$' -or
-        [int]$Matches[1] -eq $CoreTunnelPort -or $WorkerId -notmatch '^r13-07-[a-z0-9-]+$') {
-        throw 'An external forward or LocalCore requires a separate loopback Core and an R13-07 worker ID'
+    if ($Core -notmatch '^http://127\.0\.0\.1:(\d+)$') {
+        throw 'An external forward or LocalCore requires a separate loopback Core'
+    }
+    $requestedPort = [int]$Matches[1]
+    $r1308 = $SkipForward -and $requestedPort -eq 25336 -and $WorkerId -cmatch '^r13-08-[a-z0-9-]+$'
+    $r1307 = $requestedPort -notin @($CoreTunnelPort,25336,25337) -and $WorkerId -cmatch '^r13-07-[a-z0-9-]+$'
+    if (-not ($r1307 -or $r1308)) {
+        throw 'Core port and Worker identity do not belong to the same candidate'
     }
     $CoreHealthUrl = "$Core/health"
     $LogFile = Join-Path $Root "$WorkerId.log"
