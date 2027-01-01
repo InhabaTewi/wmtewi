@@ -304,6 +304,7 @@ def create_knowledge_service(session: Session) -> KnowledgeService:
             read_timeout=settings.embedding_read_timeout,
             max_retries=settings.embedding_max_retries,
             gate=GTEGate(gate_engine) if settings.embedding_model == KnowledgeService.GTE_INSTRUCT_MODEL else None,
+            unix_socket=settings.embedding_unix_socket,
         ),
     )
 

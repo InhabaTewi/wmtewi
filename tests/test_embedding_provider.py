@@ -3,6 +3,7 @@ import json
 import httpx
 import pytest
 
+from packages.embedding_contract import GTE_MODEL_ID
 from packages.knowledge.embedding import ExternalOpenAIEmbeddingProvider
 from packages.providers.base import (
     ProviderAuthenticationError,
@@ -15,6 +16,23 @@ from packages.providers.base import (
 
 def vector() -> list[float]:
     return [0.0] * 1536
+
+
+@pytest.mark.asyncio
+async def test_gte_rejects_out_of_order_batch_indices() -> None:
+    normal = [1.0, *vector()[1:]]
+    provider = ExternalOpenAIEmbeddingProvider(
+        base_url="https://embedding.example/v1", api_key="synthetic-key", model_id=GTE_MODEL_ID,
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={
+            "model": GTE_MODEL_ID,
+            "data": [{"index": 1, "embedding": normal}, {"index": 0, "embedding": normal}],
+        })),
+    )
+    try:
+        with pytest.raises(ProviderResponseError, match="batch order"):
+            await provider.aembed(["one", "two"])
+    finally:
+        await provider.aclose()
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,9 @@
+import asyncio
 import math
+import threading
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from apps.local_model_worker.r12c_embedding_service import DIMENSION, MODEL_ID, create_app
@@ -53,3 +57,36 @@ def test_embedding_does_not_report_invalid_or_faulted_vectors_as_success():
         response = client.post("/v1/embeddings", headers=headers, json={"model": MODEL_ID, "input": "text"})
         assert response.status_code == 503
         assert "sensitive detail" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_timeout_does_not_release_capacity_until_inference_actually_exits():
+    started = threading.Event()
+    release = threading.Event()
+
+    class SlowEngine(Engine):
+        def embed(self, texts):
+            started.set()
+            if not release.wait(3):
+                raise RuntimeError("Test inference did not drain")
+            return super().embed(texts)
+
+    async with httpx.AsyncClient(
+        base_url="http://local.test", headers={"Authorization": f"Bearer {KEY}"},
+        transport=httpx.ASGITransport(app=create_app(SlowEngine(), KEY, max_queue=0, request_timeout=.05)),
+    ) as client:
+        payload = {"model": MODEL_ID, "input": "synthetic input"}
+        task = asyncio.create_task(client.post("/v1/embeddings", json=payload))
+        try:
+            assert await asyncio.to_thread(started.wait, 2)
+            assert (await task).status_code == 504
+            assert (await client.post("/v1/embeddings", json=payload)).status_code == 429
+            assert (await client.get("/v1/status")).json()["active_requests"] == 1
+        finally:
+            release.set()
+        async with asyncio.timeout(2):
+            while (await client.get("/v1/status")).json()["active_requests"] or (
+                await client.get("/v1/status")
+            ).json()["completed"] == 0:
+                await asyncio.sleep(.01)
+        assert (await client.post("/v1/embeddings", json=payload)).status_code == 200

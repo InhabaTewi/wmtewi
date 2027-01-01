@@ -1,0 +1,2 @@
+GTE_MODEL_ID = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
+DEFAULT_EMBEDDING_DIMENSION = 1536

@@ -12,8 +12,11 @@ if /I "%~1"=="-NoBrowser" (
     set "EXTRA_ARG=-NoBrowser"
     set "NO_PAUSE=1"
 )
-powershell -NoProfile -ExecutionPolicy Bypass -File "D:\AIGC\wmtewi-r13-06-integration\scripts\r13_06_worker_ctl.ps1" start %EXTRA_ARG%
+if /I "%~1"=="--no-pause" set "NO_PAUSE=1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\r13_06_worker_ctl.ps1" start %EXTRA_ARG%
+set "RESULT=%ERRORLEVEL%"
 if "%NO_PAUSE%"=="0" (
     echo.
     pause
 )
+exit /b %RESULT%

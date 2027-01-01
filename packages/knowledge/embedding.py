@@ -2,6 +2,7 @@ import hashlib
 import math
 import random
 from asyncio import sleep
+from pathlib import Path
 from typing import Protocol
 
 import httpx
@@ -9,7 +10,7 @@ import httpx
 from pydantic import SecretStr
 
 from packages.knowledge.maintenance import GTEGate, GTEGateUnavailable, GTEMaintenanceError
-from packages.persistence.config import DEFAULT_EMBEDDING_DIMENSION
+from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, GTE_MODEL_ID
 from packages.providers.base import (
     ProviderAuthenticationError,
     ProviderConfigurationError,
@@ -63,14 +64,18 @@ class ExternalOpenAIEmbeddingProvider:
         client: httpx.AsyncClient | None = None,
         retry_base_delay: float = 0.1,
         gate: GTEGate | None = None,
+        unix_socket: Path | None = None,
     ) -> None:
-        self.base_url = base_url.rstrip("/") if base_url else None
+        if unix_socket is not None and (base_url or transport is not None or client is not None):
+            raise ValueError("A Unix socket cannot be combined with another embedding transport")
+        self.base_url = "http://embedding.local/v1" if unix_socket else (base_url.rstrip("/") if base_url else None)
         self.api_key = api_key.get_secret_value() if isinstance(api_key, SecretStr) else api_key
         self.model_id = model_id
         self.dimension = dimension
         self.timeout = httpx.Timeout(connect=connect_timeout, read=read_timeout, write=read_timeout, pool=connect_timeout)
         self.max_retries = max_retries
-        self.transport = transport
+        self.transport = httpx.AsyncHTTPTransport(uds=str(unix_socket), trust_env=False) if unix_socket else transport
+        self.trust_env = unix_socket is None
         self.retry_base_delay = retry_base_delay
         self.gate = gate
         self._client = client
@@ -82,7 +87,7 @@ class ExternalOpenAIEmbeddingProvider:
 
     def _get_client(self) -> httpx.AsyncClient:
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=self.timeout, transport=self.transport)
+            self._client = httpx.AsyncClient(timeout=self.timeout, transport=self.transport, trust_env=self.trust_env)
         return self._client
 
     async def aclose(self) -> None:
@@ -204,6 +209,13 @@ class ExternalOpenAIEmbeddingProvider:
             if isinstance(payload, dict) and "model" in payload and payload["model"] != self.model_id:
                 raise ProviderResponseError("Embedding provider returned unexpected model")
             data = payload["data"]
+            if self.model_id == GTE_MODEL_ID and (
+                payload.get("model") != self.model_id
+                or not isinstance(data, list)
+                or any(not isinstance(item, dict) for item in data)
+                or [item.get("index") for item in data] != list(range(len(texts)))
+            ):
+                raise ProviderResponseError("GTE response has an invalid model or batch order")
             vectors = [item["embedding"] for item in data]
         except (KeyError, TypeError, ValueError) as exc:
             raise ProviderResponseError("Embedding provider returned malformed response") from exc
@@ -212,6 +224,7 @@ class ExternalOpenAIEmbeddingProvider:
             or len(vector) != self.dimension
             or not vector
             or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in vector)
+            or (self.model_id == GTE_MODEL_ID and not any(vector))
             for vector in vectors
         ):
             raise ProviderResponseError("Embedding provider returned invalid vectors")

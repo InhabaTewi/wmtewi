@@ -33,7 +33,9 @@ param(
     # 不干扰用户默认浏览器（验收要求 #5）。仅当人工显式传入 -OpenBrowser 时打开。
     # 兼容 -NoBrowser 显式静默参数（优先于 -OpenBrowser）。
     [switch]$OpenBrowser,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [string]$EmbeddingConfig,
+    [switch]$EmbeddingOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -54,6 +56,19 @@ $WebRemotePort  = 25217
 $TunnelPidFile  = Join-Path $env:TEMP 'r13-06-tunnel.pid'
 $WebEntry       = "http://127.0.0.1:$WebTunnelPort/tewi/"
 $CoreHealthUrl  = "http://127.0.0.1:$CoreTunnelPort/health"
+
+if (-not $EmbeddingConfig) {
+    $defaultEmbedding = Join-Path $Root 'r13-07-embedding.json'
+    if (Test-Path -LiteralPath $defaultEmbedding) { $EmbeddingConfig = $defaultEmbedding }
+}
+if ($EmbeddingOnly) {
+    if (-not $EmbeddingConfig) { throw 'EmbeddingOnly requires an Embedding configuration' }
+    & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
+    return
+}
+if ($EmbeddingConfig -and $Action -ne 'start') {
+    & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
+}
 
 function Get-PoolSnapshot {
     $p = Join-Path $Root 'status.json'
@@ -143,6 +158,15 @@ switch ($Action) {
         $healthy = Test-CoreHealth
         Write-Host ("[2] CORE_HEALTH={0}" -f $(if ($healthy) { 'ok' } else { 'FAIL' }))
         if (-not $healthy) { throw "Core health check failed at $CoreHealthUrl" }
+        if ($EmbeddingConfig) {
+            try {
+                & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') 'start' -Config $EmbeddingConfig
+            } catch [System.Management.Automation.RuntimeException] {
+                Write-Warning ("EMBEDDING=DEGRADED ({0}); continuing with chat/voice" -f $_.Exception.GetType().Name)
+            }
+        } else {
+            Write-Host 'EMBEDDING=NOT_CONFIGURED'
+        }
 
         # [R9] 重复启动保护（owner_pid 存活则安全跳过，不产生重复实例）
         $snap = Get-PoolSnapshot

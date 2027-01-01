@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import signal
 import subprocess
 import time
@@ -11,10 +12,15 @@ from apps.local_model_worker.config import _require_private_directory
 from scripts.windows_worker_heartbeat import SingleInstanceLock
 
 
-def run(identity_directory: Path) -> None:
+def run(identity_directory: Path, remote_socket: str | None = None, local_port: int = 25110) -> None:
     if os.name != "nt":
         raise RuntimeError("Embedding tunnel requires Windows")
     _require_private_directory(identity_directory)
+    if not 1024 <= local_port <= 65535 or (
+        remote_socket is not None and not re.fullmatch(r"/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_-]+\.sock", remote_socket)
+    ):
+        raise ValueError("Invalid loopback port or absolute Unix socket path")
+    remote = remote_socket or "127.0.0.1:25112"
     stop = identity_directory / "r12c14-embedding-tunnel.stop"
     if stop.exists():
         raise RuntimeError("Embedding tunnel stop marker already exists")
@@ -28,7 +34,7 @@ def run(identity_directory: Path) -> None:
                     "ssh", "-N", "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
                     "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=10",
                     "-o", "ServerAliveCountMax=2", "-R",
-                    "127.0.0.1:25112:127.0.0.1:25110", "AliyunServer2",
+                    f"{remote}:127.0.0.1:{local_port}", "AliyunServer2",
                 ],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
@@ -57,8 +63,10 @@ def run(identity_directory: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--identity-directory", type=Path, required=True)
+    parser.add_argument("--remote-socket", help="Absolute socket in a pre-provisioned private directory")
+    parser.add_argument("--local-port", type=int, default=25110)
     args = parser.parse_args()
-    run(args.identity_directory)
+    run(args.identity_directory, args.remote_socket, args.local_port)
 
 
 if __name__ == "__main__":

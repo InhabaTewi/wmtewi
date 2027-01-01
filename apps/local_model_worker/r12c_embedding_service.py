@@ -1,6 +1,7 @@
 """Loopback-only R12-C embedding service for the pinned GTE model."""
 
 import argparse
+import asyncio
 import hashlib
 import hmac
 import json
@@ -17,19 +18,24 @@ import uuid
 from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
-from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from pydantic import BaseModel, ValidationError
 
 from apps.local_model_worker.config import _require_private_directory, _require_private_file
 from apps.local_model_worker.private_file import PrivateSingleInstanceLock, open_private
+from packages.embedding_contract import DEFAULT_EMBEDDING_DIMENSION, GTE_MODEL_ID
 
 if TYPE_CHECKING:
     import uvicorn
 
-MODEL_ID = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
-DIMENSION = 1536
+MODEL_ID = GTE_MODEL_ID
+DIMENSION = DEFAULT_EMBEDDING_DIMENSION
+MAX_BODY_BYTES = 8 * 8192 * 12 + 1024
+RATE_BURST = 8
+REQUESTS_PER_SECOND = 40
+BODY_TIMEOUT_SECONDS = 5
 MAINTENANCE_FILE = "r12c21-embedding-maintenance.stop"
 INFERENCE_FAILURE_WINDOW_SECONDS = 120.0
 ASSET_HASHES = {
@@ -220,9 +226,11 @@ class EmbeddingLifecycle:
                     "model_ready": self._model_ready, "last_inference": self._last_inference,
                     "recent_inference_failures": len(self._failures), "warmup_pending": self._warmup_required}
 
-    def model_ready(self) -> None:
+    def model_ready(self, *, warmed: bool = False) -> None:
         with self._condition:
             self._model_ready = True
+            if warmed:
+                self._last_inference = "PASS"
 
     def http_ready(self) -> None:
         with self._condition:
@@ -274,9 +282,12 @@ class EmbeddingLifecycle:
 
 
 class EmbeddingEngine:
-    def __init__(self, model_directory: Path, progress: StartupProgress | None = None) -> None:
+    def __init__(self, model_directory: Path, progress: StartupProgress | None = None, *,
+                 device: Literal["cuda", "cpu"] = "cuda", cpu_threads: int = 4) -> None:
         self.model_directory = model_directory
         self.progress = progress or StartupProgress()
+        self.device = device
+        self.cpu_threads = cpu_threads
         self._lock = threading.Lock()
         self._model = None
         self._tokenizer = None
@@ -299,15 +310,18 @@ class EmbeddingEngine:
         from transformers import AutoModel, AutoTokenizer
         self.progress.emit("TORCH_IMPORT_DONE")
 
-        self.progress.emit("GPU_CHECK_START")
-        free = int(subprocess.check_output(
-            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
-            text=True, timeout=10,
-        ).splitlines()[0].strip())
-        if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported() or free < 8192:
-            raise RuntimeError("EMBEDDING_GPU_UNAVAILABLE_OR_LOW_MEMORY")
-        torch.cuda.set_per_process_memory_fraction(0.20, 0)
-        self.progress.emit("GPU_CHECK_DONE", gpu_free_mib=free)
+        if self.device == "cuda":
+            self.progress.emit("GPU_CHECK_START")
+            free = int(subprocess.check_output(
+                ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                text=True, timeout=10,
+            ).splitlines()[0].strip())
+            if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported() or free < 8192:
+                raise RuntimeError("EMBEDDING_GPU_UNAVAILABLE_OR_LOW_MEMORY")
+            torch.cuda.set_per_process_memory_fraction(0.20, 0)
+            self.progress.emit("GPU_CHECK_DONE", gpu_free_mib=free)
+        else:
+            torch.set_num_threads(self.cpu_threads)
         self.progress.emit("TOKENIZER_LOAD_START")
         tokenizer = AutoTokenizer.from_pretrained(self.model_directory, trust_remote_code=True, local_files_only=True)
         self.progress.emit("TOKENIZER_LOAD_DONE")
@@ -317,27 +331,32 @@ class EmbeddingEngine:
             torch_dtype=torch.bfloat16, attn_implementation="eager",
         )
         self.progress.emit("MODEL_LOAD_DONE")
-        self.progress.emit("CUDA_TRANSFER_START")
-        model = model.to("cuda").eval()
-        self.progress.emit("CUDA_TRANSFER_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
-                           cuda_reserved_bytes=torch.cuda.memory_reserved())
+        if self.device == "cuda":
+            self.progress.emit("CUDA_TRANSFER_START")
+            model = model.to("cuda")
+            self.progress.emit("CUDA_TRANSFER_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
+                               cuda_reserved_bytes=torch.cuda.memory_reserved())
+        model.eval()
         self._torch, self._tokenizer, self._model = torch, tokenizer, model
         self.progress.emit("EMBEDDING_PROBE_START")
         probe = self.embed(["ready probe"])[0]
-        if len(probe) != DIMENSION or not all(math.isfinite(value) for value in probe):
-            raise RuntimeError("EMBEDDING_GPU_PROBE_FAILED")
-        self.progress.emit("EMBEDDING_PROBE_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
-                           cuda_reserved_bytes=torch.cuda.memory_reserved())
-        self.progress.emit("GPU_PID_VERIFY_START")
-        gpu_processes = subprocess.check_output(
-            ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader,nounits"],
-            text=True, timeout=10,
-        ).splitlines()
-        if (
-            next(model.parameters()).device.type != "cuda" or str(os.getpid()) not in [pid.strip() for pid in gpu_processes]
-        ):
-            raise RuntimeError("EMBEDDING_GPU_PROBE_FAILED")
-        self.progress.emit("GPU_PID_VERIFY_DONE")
+        if len(probe) != DIMENSION or not all(math.isfinite(value) for value in probe) or not any(probe):
+            raise RuntimeError("EMBEDDING_MODEL_PROBE_FAILED")
+        if self.device == "cuda":
+            self.progress.emit("EMBEDDING_PROBE_DONE", cuda_allocated_bytes=torch.cuda.memory_allocated(),
+                               cuda_reserved_bytes=torch.cuda.memory_reserved())
+            self.progress.emit("GPU_PID_VERIFY_START")
+            gpu_processes = subprocess.check_output(
+                ["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader,nounits"],
+                text=True, timeout=10,
+            ).splitlines()
+            if next(model.parameters()).device.type != "cuda" or str(os.getpid()) not in [
+                pid.strip() for pid in gpu_processes
+            ]:
+                raise RuntimeError("EMBEDDING_GPU_PROBE_FAILED")
+            self.progress.emit("GPU_PID_VERIFY_DONE")
+        else:
+            self.progress.emit("EMBEDDING_PROBE_DONE")
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         if self._model is None or self._tokenizer is None or self._torch is None:
@@ -345,7 +364,7 @@ class EmbeddingEngine:
         torch = self._torch
         with self._lock, torch.inference_mode():
             inputs = self._tokenizer(texts, max_length=512, padding=True, truncation=True, return_tensors="pt")
-            inputs = {key: value.to("cuda") for key, value in inputs.items()}
+            inputs = {key: value.to(self.device) for key, value in inputs.items()}
             # Full-sequence embeddings never reuse the decoder's generation cache.
             hidden = self._model(**inputs, use_cache=False).last_hidden_state
             mask = inputs["attention_mask"]
@@ -353,13 +372,14 @@ class EmbeddingEngine:
                 pooled = hidden[:, -1]
             else:
                 indices = mask.sum(dim=1) - 1
-                pooled = hidden[torch.arange(hidden.shape[0], device="cuda"), indices]
+                pooled = hidden[torch.arange(hidden.shape[0], device=self.device), indices]
             return torch.nn.functional.normalize(pooled.float(), p=2, dim=1).cpu().tolist()
 
 
 def create_app(
     engine: EmbeddingProvider, api_key: str, lifecycle: EmbeddingLifecycle | None = None,
     instance_id: str | None = None, probe_key: str | None = None,
+    *, max_queue: int = 4, request_timeout: float = 20, device: str = "cuda",
 ) -> FastAPI:
     if len(api_key) < 32:
         raise ValueError("An embedding API key of at least 32 characters is required")
@@ -367,6 +387,11 @@ def create_app(
         raise ValueError("A distinct embedding probe key of at least 32 characters is required")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     lifecycle = lifecycle or EmbeddingLifecycle()
+    slot = asyncio.Semaphore(1)
+    pending = 0
+    requests = {"completed": 0, "failed": 0, "overloaded": 0, "timed_out": 0, "rate_limited": 0}
+    credit = float(RATE_BURST)
+    updated = time.monotonic()
 
     async def authorize(authorization: str | None = Header(default=None)) -> None:
         prefix = "Bearer "
@@ -382,7 +407,8 @@ def create_app(
     @app.get("/v1/status", dependencies=[Depends(authorize)])
     async def status() -> dict[str, bool | int | str | None]:
         try:
-            return {**lifecycle.status(), "instance_id": instance_id}
+            return {**lifecycle.status(), "instance_id": instance_id, "device": device, "dimensions": DIMENSION,
+                    "queued_requests": max(0, pending - 1), "queue_capacity": max_queue, **requests}
         except (OSError, ValueError) as exc:
             logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
             raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
@@ -396,7 +422,7 @@ def create_app(
                 logging.error("Embedding inference failed: %s", type(exc).__name__)
                 raise HTTPException(status_code=503, detail="Embedding inference unavailable") from exc
             if len(vectors) != len(texts) or any(
-                len(vector) != DIMENSION or any(not math.isfinite(value) for value in vector)
+                len(vector) != DIMENSION or any(not math.isfinite(value) for value in vector) or not any(vector)
                 for vector in vectors
             ):
                 logging.error("Embedding inference returned invalid vectors")
@@ -407,22 +433,76 @@ def create_app(
             lifecycle.finish(success)
 
     @app.post("/v1/embeddings", dependencies=[Depends(authorize)])
-    def embeddings(request: EmbeddingRequest) -> dict:
-        texts = [request.input] if isinstance(request.input, str) else request.input
+    async def embeddings(request: Request) -> dict:
+        nonlocal pending, credit, updated
+        now = time.monotonic()
+        credit = min(float(RATE_BURST), credit + (now - updated) * REQUESTS_PER_SECOND)
+        updated = now
+        if credit < 1:
+            requests["rate_limited"] += 1
+            raise HTTPException(status_code=429, detail="Embedding rate limit", headers={"Retry-After": "1"})
+        credit -= 1
+        body = bytearray()
+        try:
+            async with asyncio.timeout(BODY_TIMEOUT_SECONDS):
+                async for part in request.stream():
+                    if len(body) + len(part) > MAX_BODY_BYTES:
+                        raise HTTPException(status_code=413, detail="Embedding request too large")
+                    body.extend(part)
+        except TimeoutError as exc:
+            requests["timed_out"] += 1
+            raise HTTPException(status_code=408, detail="Embedding request body timed out") from exc
+        try:
+            payload = EmbeddingRequest.model_validate_json(body)
+        except ValidationError:
+            raise HTTPException(status_code=400, detail="Invalid embedding request") from None
+        texts = [payload.input] if isinstance(payload.input, str) else payload.input
         if (
-            request.model != MODEL_ID or request.dimensions not in (None, DIMENSION)
+            payload.model != MODEL_ID or payload.dimensions not in (None, DIMENSION)
             or not texts or len(texts) > 8
             or any(not text.strip() or len(text) > 8192 for text in texts)
         ):
             raise HTTPException(status_code=400, detail="Invalid embedding request")
+        if pending >= 1 + max_queue:
+            requests["overloaded"] += 1
+            raise HTTPException(status_code=429, detail="Embedding queue full", headers={"Retry-After": "1"})
+        pending += 1
+        task = None
+        acquired = False
         try:
-            admitted = lifecycle.begin()
-        except (OSError, ValueError) as exc:
-            logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
-            raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
-        if not admitted:
-            raise HTTPException(status_code=503, detail="Embedding service in maintenance")
-        vectors = run_embedding(texts)
+            async with asyncio.timeout(request_timeout):
+                await slot.acquire()
+                acquired = True
+                if await request.is_disconnected():
+                    raise HTTPException(status_code=408, detail="Embedding request disconnected")
+                try:
+                    admitted = lifecycle.begin()
+                except (OSError, ValueError) as exc:
+                    logging.error("Embedding maintenance status unavailable: %s", type(exc).__name__)
+                    raise HTTPException(status_code=503, detail="Embedding maintenance status unavailable") from exc
+                if not admitted:
+                    raise HTTPException(status_code=503, detail="Embedding service in maintenance")
+                task = asyncio.create_task(asyncio.to_thread(run_embedding, texts))
+
+                def on_finished(result: asyncio.Task[list[list[float]]]) -> None:
+                    nonlocal pending
+                    pending -= 1
+                    slot.release()
+                    if result.cancelled() or result.exception() is not None:
+                        requests["failed"] += 1
+                    else:
+                        requests["completed"] += 1
+
+                task.add_done_callback(on_finished)
+                vectors = await asyncio.shield(task)
+        except TimeoutError as exc:
+            requests["timed_out"] += 1
+            raise HTTPException(status_code=504, detail="Embedding request timed out") from exc
+        finally:
+            if task is None:
+                pending -= 1
+                if acquired:
+                    slot.release()
         return {
             "object": "list", "model": MODEL_ID,
             "data": [{"object": "embedding", "index": index, "embedding": vector} for index, vector in enumerate(vectors)],
@@ -495,6 +575,16 @@ def watch_supervisor(lifecycle: EmbeddingLifecycle, timeout: float, server_ready
     record("SERVER_STOP_REQUESTED")
 
 
+def watch_stop_file(lifecycle: EmbeddingLifecycle, stop_file: Path, server: ShutdownServer, timeout: float) -> None:
+    while not stop_file.exists():
+        time.sleep(0.2)
+    lifecycle.supervisor_lost()
+    if not lifecycle.wait_drained(timeout):
+        logging.error("Embedding shutdown did not drain within the timeout; remaining in maintenance")
+        return
+    server.should_exit = True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-directory", type=Path, required=True)
@@ -504,11 +594,18 @@ def main() -> None:
     parser.add_argument("--drain-timeout", type=float, default=30)
     parser.add_argument("--start-in-maintenance", action="store_true")
     parser.add_argument("--probe-key-file", type=Path)
+    parser.add_argument("--device", choices=("cuda", "cpu"), default="cuda")
+    parser.add_argument("--cpu-threads", type=int, default=4)
+    parser.add_argument("--managed-stop", action="store_true")
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         raise ValueError("Port must be between 1024 and 65535")
     if not 0 < args.drain_timeout <= 600:
         raise ValueError("Drain timeout must be between 0 and 600 seconds")
+    if not 1 <= args.cpu_threads <= 16 or (args.supervised and args.device != "cuda"):
+        parser.error("CPU threads must be 1–16; the GPU supervisor requires CUDA")
+    if args.managed_stop and args.supervised:
+        parser.error("Managed stop and supervisor stdin control are mutually exclusive")
     if args.start_in_maintenance != (args.probe_key_file is not None) or (
         args.start_in_maintenance and not args.supervised
     ):
@@ -536,6 +633,9 @@ def main() -> None:
         raise RuntimeError("EMBEDDING_SERVICE_ALREADY_RUNNING")
     progress: StartupProgress | None = None
     try:
+        stop_file = args.api_key_file.parent / "r13-07-embedding.stop"
+        if args.managed_stop and stop_file.exists():
+            raise RuntimeError("EMBEDDING_STOP_MARKER_PRESENT")
         lifecycle = EmbeddingLifecycle(args.api_key_file.parent / MAINTENANCE_FILE,
                                        warmup_required=args.start_in_maintenance)
         if args.start_in_maintenance and not lifecycle.maintenance_marker_present():
@@ -556,9 +656,9 @@ def main() -> None:
                              daemon=True).start()
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", args.port))
-        engine = EmbeddingEngine(args.model_directory, progress)
+        engine = EmbeddingEngine(args.model_directory, progress, device=args.device, cpu_threads=args.cpu_threads)
         engine.load()
-        lifecycle.model_ready()
+        lifecycle.model_ready(warmed=not args.start_in_maintenance)
         if lifecycle.stop_requested.is_set() or (
             lifecycle.maintenance_marker_present() != args.start_in_maintenance
         ):
@@ -566,11 +666,16 @@ def main() -> None:
         import uvicorn
 
         progress.emit("HTTP_BIND_START")
-        server = _startup_logging_server(uvicorn.Config(create_app(engine, key, lifecycle, instance_id, probe_key),
+        server = _startup_logging_server(uvicorn.Config(create_app(
+            engine, key, lifecycle, instance_id, probe_key, device=args.device,
+        ),
                                                         host="127.0.0.1", port=args.port, access_log=False),
                                          progress, lifecycle)
         servers.append(server)
         server_ready.set()
+        if args.managed_stop:
+            threading.Thread(target=watch_stop_file, args=(lifecycle, stop_file, server, args.drain_timeout),
+                             daemon=True).start()
         server.run()
     finally:
         try:

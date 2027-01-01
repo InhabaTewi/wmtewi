@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     web_allow_external_analysis: bool = False
     web_local_context_tokens: int = Field(default=4096, ge=2048, le=32768)
     personal_gte_enabled: bool = False
+    personal_background_work_enabled: bool = False
+    personal_gte_chat_timeout_seconds: float = Field(default=2.0, gt=0, le=8)
     personal_memory_candidate_limit: int = Field(default=80, ge=10, le=300)
     personal_memory_context_limit: int = Field(default=6, ge=1, le=10)
     llm_provider: str = "openai-compatible"
@@ -44,6 +46,7 @@ class Settings(BaseSettings):
 
     embedding_provider: str = "openai-compatible"
     embedding_base_url: str | None = None
+    embedding_unix_socket: Path | None = None
     embedding_api_key: SecretStr | None = None
     embedding_model: str = "text-embedding-3-small"
     embedding_dimension: int = DEFAULT_EMBEDDING_DIMENSION
@@ -119,6 +122,10 @@ class Settings(BaseSettings):
             self.app_env != "test" or self.llm_provider_mode != "local_worker"
         ):
             raise ValueError("R12C10 exact test mode requires test environment and local_worker provider")
+        if self.embedding_unix_socket is not None and (
+            self.embedding_base_url is not None or not self.embedding_unix_socket.is_absolute()
+        ):
+            raise ValueError("EMBEDDING_UNIX_SOCKET must be absolute and replaces EMBEDDING_BASE_URL")
         if self.app_env != "production":
             return self
 
@@ -126,7 +133,7 @@ class Settings(BaseSettings):
             "LLM_BASE_URL": self.llm_base_url,
             "LLM_API_KEY": self.llm_api_key,
             "LLM_MODEL": self.llm_model,
-            "EMBEDDING_BASE_URL": self.embedding_base_url,
+            "EMBEDDING_BASE_URL or EMBEDDING_UNIX_SOCKET": self.embedding_base_url or self.embedding_unix_socket,
             "EMBEDDING_API_KEY": self.embedding_api_key,
             "EMBEDDING_MODEL": self.embedding_model,
             "SERVICE_TOKEN": self.service_token,
