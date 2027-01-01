@@ -28,11 +28,13 @@ foreach ($path in $root, $identity, $config) {
     }
 }
 $spec = Get-Content -LiteralPath $config -Raw -Encoding UTF8 | ConvertFrom-Json
+$webSha = if ($spec.PSObject.Properties['web_sha']) { $spec.web_sha } else { $spec.core_sha }
 $ports = @($spec.core_local_port, $spec.web_local_port, $spec.core_remote_port, $spec.web_remote_port)
 if (@($ports | Where-Object { ($_ -isnot [int] -and $_ -isnot [long]) -or $_ -lt 1024 -or $_ -gt 65535 -or
     $_ -in @(25216,25217,25316,25317) }).Count -or ($ports | Select-Object -Unique).Count -ne 4 -or
     $spec.worker_id -cnotmatch '^r13-07-[a-z0-9-]+$' -or
-    $spec.core_sha -cnotmatch '^[a-f0-9]{40}$' -or $spec.web_path -cnotmatch '^/(?:[a-zA-Z0-9_-]+/)+$') {
+    $spec.core_sha -cnotmatch '^[a-f0-9]{40}$' -or $webSha -cnotmatch '^[a-f0-9]{40}$' -or
+    $spec.web_path -cnotmatch '^/(?:[a-zA-Z0-9_-]+/)+$') {
     throw 'Invalid R13-07 candidate identity, source pin, or loopback endpoint.'
 }
 $core = "http://127.0.0.1:$($spec.core_local_port)"
@@ -73,7 +75,7 @@ function Assert-CandidateEndpoints {
     $health = Invoke-RestMethod -Uri "$core/health" -TimeoutSec $timeout
     if ($health.service -ne 'inaba-core' -or $health.status -ne 'ok') { throw 'Candidate Core failed its health check.' }
     $build = Invoke-RestMethod -Uri "${web}build-info.json" -TimeoutSec $timeout
-    if ($build.commit -ne $spec.core_sha -or $build.app_base -ne $spec.web_path -or
+    if ($build.commit -ne $webSha -or $build.app_base -ne $spec.web_path -or
         $build.api_base -ne $spec.web_path.TrimEnd('/')) {
         throw 'Candidate Web identity does not match the pinned release.'
     }
