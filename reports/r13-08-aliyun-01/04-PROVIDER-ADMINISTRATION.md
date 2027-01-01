@@ -14,8 +14,9 @@ them in browser persistence.
 The actual admin page expanded and displayed 14 synthetic call records:
 6 succeeded, 7 failed and 1 cancelled. Five records had reported token counts;
 nine had unknown cost, which the page displayed as unknown rather than zero.
-This confirms ledger visibility for the current candidate, not every detailed
-failure explanation or all 25 administration controls.
+The page displayed safe failure diagnostics including `upstream_401` and
+`upstream_429`. This confirms ledger visibility for the current candidate,
+not every detailed failure case or all 25 administration controls.
 
 **Administration acceptance is partial.** Creating the Provider/model and
 using the selected model were observed. The complete 25-item checklist

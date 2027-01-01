@@ -3,7 +3,7 @@
 | Check | Result |
 |---|---|
 | Focused routing/Web-chat backend tests | Passed; 2 skipped in the latest run. |
-| Web unit tests | 40 passed across 13 files. |
+| Web unit tests | 42 passed across 14 files, including failure-reason rendering. |
 | TypeScript and production Web build | Passed; build generated corrected `/tewi/` assets and build-info. |
 | Chromium candidate Web smoke | Login form rendered; build-info SHA and bases matched. |
 | PostgreSQL migration/backup/restore | Passed in the isolated candidate and temporary restore database. |

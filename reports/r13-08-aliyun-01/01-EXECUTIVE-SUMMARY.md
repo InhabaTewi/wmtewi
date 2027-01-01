@@ -15,6 +15,8 @@ Verified with synthetic identities and the HTTPS `CONTRACT_PROVIDER`:
 - Provider usage, unknown-usage estimates, error responses, timeout and
   cancellation were recorded without sending real-user data or using a real
   provider key.
+- The admin ledger displayed safe failure diagnostics (including
+  `upstream_401` and `upstream_429`) rather than hiding them.
 - A real Web password change rejected an incorrect current password, revoked
   the old User B session and left User A's session valid. The original
   synthetic User B password was restored.
@@ -28,4 +30,5 @@ represent the contract endpoint as a commercial provider. See
 [remaining issues](./12-REMAINING-ISSUES.md) and the [final answers](./15-FINAL-REPORT.md).
 
 Core source SHA: `6f1d18aafe5f68e23fe37ed88f926f8b499df58a`.
-Web build-info reports the same SHA, `app_base=/tewi/`, `api_base=/tewi`.
+Web build source SHA: `b6952a1f973431dfaecb17a9cba46439875389a`,
+`app_base=/tewi/`, `api_base=/tewi`.

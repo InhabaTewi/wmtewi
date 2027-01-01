@@ -14,8 +14,9 @@ database migration, or R13-07 account/Worker change occurred.
 ## Answers to the 25 required questions
 
 1. **Core SHA:** `6f1d18aafe5f68e23fe37ed88f926f8b499df58a`.
-2. **Web version:** same SHA in `build-info.json`; `/tewi/`, API base `/tewi`,
-   assets `index-DmCciR2O.js` and `index-DSYKNRXQ.css`.
+2. **Web version:** build SHA
+   `b6952a1f973431dfaecb17a9cba46439875389a` in `build-info.json`; `/tewi/`,
+   API base `/tewi`, assets `index-Cp3PRiVL.js` and `index-DSYKNRXQ.css`.
 3. **0043:** yes, isolated PostgreSQL upgrade, repeat, downgrade guard and
    backup/restore were checked.
 4. **R13-07:** Core at `25226` and Web at `25227/tewi/` responded; both report

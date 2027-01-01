@@ -13,6 +13,8 @@ Additional real-Web checks with synthetic users:
 - Password form rejected an incorrect current password, accepted the
   correct password, revoked the old User B session and did not invalidate
   User A. The original synthetic User B credential was restored and verified.
+- The admin call ledger rendered the 14 synthetic records and safe failure
+  codes such as `upstream_401` and `upstream_429`.
 
 The 25-item Provider administration checklist, full knowledge-document
 details/version/retry/task-isolation matrix, TTS offline/voice display and all

@@ -7,7 +7,7 @@ assignment.
 ## Candidate identity
 
 - Core source/OCI revision: `6f1d18aafe5f68e23fe37ed88f926f8b499df58a`.
-- Web build-info SHA: same; base `/tewi/`.
+- Web build-info SHA: `b6952a1f973431dfaecb17a9cba46439875389a`; base `/tewi/`.
 - Candidate remote loopback ports: Core `25236`, Web `25237`.
 - Suggested Windows-only forward ports: Core `25336`, Web `25337`.
 - Suggested Worker ID: `r13-08-web-01`.
