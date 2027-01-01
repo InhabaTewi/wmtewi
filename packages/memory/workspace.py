@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from packages.persistence.models import BehaviorExample, CharacterCard, CharacterScopeBinding, MemoryAtomRecord, MemoryLink, Message, SessionRecord, TrainingCandidate
+from packages.persistence.ordering import message_order_asc, message_order_desc
 from packages.schemas.admin import MemoryWorkspaceAtomRead, MemoryWorkspaceRelationshipRead, MemoryWorkspaceTimelineRead, MemoryWorkspaceTrainingRead, MemoryWorkspaceTurnRead
 
 
@@ -104,9 +105,11 @@ class MemoryWorkspaceService:
         return self._page(rows, filters) if filters else rows
 
     def turns(self, filters: MemoryWorkspaceFilters, sort_by: str | None = None, sort_order: str = "desc") -> list[MemoryWorkspaceTurnRead]:
-        field = {"role": Message.role, "created_at": Message.created_at}.get(sort_by or "created_at", Message.created_at)
-        ordering = field.asc() if sort_order == "asc" else field.desc()
-        records = self.session.scalars(self._turn_statement(filters).order_by(ordering).offset((filters.page - 1) * filters.limit).limit(filters.limit)).all()
+        if sort_by == "role":
+            order_columns = (Message.role.asc() if sort_order == "asc" else Message.role.desc(), *message_order_asc())
+        else:
+            order_columns = message_order_asc() if sort_order == "asc" else message_order_desc()
+        records = self.session.scalars(self._turn_statement(filters).order_by(*order_columns).offset((filters.page - 1) * filters.limit).limit(filters.limit)).all()
         return [MemoryWorkspaceTurnRead(id=record.id, session_id=record.session_id, role=record.role, preview=preview(record.content), created_at=record.created_at) for record in records]
 
     def turn_count(self, filters: MemoryWorkspaceFilters) -> int:

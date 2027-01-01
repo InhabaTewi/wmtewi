@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from time import perf_counter
 from uuid import UUID, uuid4
 
@@ -148,10 +149,26 @@ class ChatService:
             )
             self.session.add(session_record)
             self.session.flush()
+        user_created_at = datetime.now(UTC)
+        assistant_created_at = user_created_at + timedelta(microseconds=1)
         self.session.add_all(
             [
-                Message(session_id=event.session_id, role="user", content=event.text, trace_id=event.trace_id),
-                Message(session_id=event.session_id, role="assistant", content=response.speech, trace_id=event.trace_id),
+                Message(
+                    session_id=event.session_id,
+                    role="user",
+                    content=event.text,
+                    trace_id=event.trace_id,
+                    created_at=user_created_at,
+                    updated_at=user_created_at,
+                ),
+                Message(
+                    session_id=event.session_id,
+                    role="assistant",
+                    content=response.speech,
+                    trace_id=event.trace_id,
+                    created_at=assistant_created_at,
+                    updated_at=assistant_created_at,
+                ),
             ]
         )
         memory_service = MemoryService(self.session)

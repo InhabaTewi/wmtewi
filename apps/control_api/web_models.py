@@ -114,19 +114,38 @@ def model_runtime(_: CurrentUser, session: Database) -> dict:
         worker = WorkerRegistryService(session).get(target)
     except WorkerNotFoundError:
         worker = None
-    online = worker and is_pool(worker) and worker.effective_status in {WorkerStatus.ONLINE, WorkerStatus.BUSY}
+    online = worker is not None and is_pool(worker) and worker.effective_status in {WorkerStatus.ONLINE, WorkerStatus.BUSY}
     for kind, cap in (("llm", WorkerCapability.LLM_INFERENCE), ("tts", WorkerCapability.TTS)):
         status = worker.capability_statuses.get(cap) if online else None
         state = {"available": "REGISTERED", "running": "READY", "loading": "LOADING",
                  "inferencing": "INFERENCING", "draining": "DRAINING"}.get(status, "OFFLINE")
-        result["models"].append({"model_type": kind, "state": state,
-                                 "available": state != "OFFLINE",
-                                 "active_requests": int(state == "INFERENCING")})
+        model_info: dict[str, object] = {
+            "model_type": kind,
+            "state": state,
+            "available": state != "OFFLINE",
+            "active_requests": int(state == "INFERENCING"),
+        }
+        if kind == "llm" and online and worker.loaded_model:
+            model_info["loaded_model"] = worker.loaded_model
+        result["models"].append(model_info)
     result["queue_depth"] = session.scalar(select(func.count()).select_from(InferenceJob).where(
         InferenceJob.target_worker_id == target, InferenceJob.status == "QUEUED",
         InferenceJob.expires_at > datetime.now(UTC))) or 0
+    if worker is not None:
+        result["worker"] = {
+            "worker_id": worker.worker_id,
+            "effective_status": worker.effective_status.value,
+            "enabled": worker.enabled,
+            "loaded_model": worker.loaded_model,
+            "service_version": worker.service_version,
+        }
     if online:
-        result["gpu"] = {"used_mib": worker.vram_used_mb, "free_mib": worker.vram_free_mb}
+        result["gpu"] = {
+            "name": worker.gpu_name,
+            "total_mib": worker.vram_total_mb,
+            "used_mib": worker.vram_used_mb,
+            "free_mib": worker.vram_free_mb,
+        }
     return result
 
 
