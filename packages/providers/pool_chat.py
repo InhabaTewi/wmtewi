@@ -16,6 +16,7 @@ from packages.providers.base import (
 )
 from packages.providers.local_worker import LocalWorkerProvider
 from packages.providers.router import ProviderRouter, RoutedProvider
+from packages.schemas.inference import PERSONAL_EXTRACTION_JOB
 from packages.schemas.user import ChatMode
 from packages.schemas.worker import (
     GPU_POOL_VERSION,
@@ -76,6 +77,14 @@ class PoolProvider(LocalWorkerProvider):
         except (SpeechError, ValueError) as exc:
             raise ProviderResponseError("语音数据无效") from exc
         return data
+
+
+class PoolExtractionProvider(PoolProvider):
+    inference_job_type = PERSONAL_EXTRACTION_JOB
+    inference_max_tokens = 256
+
+    def __init__(self, session_factory, worker_id: str) -> None:
+        super().__init__(session_factory, worker_id, WorkerCapability.LLM_INFERENCE)
 
 
 class ChatModeRouter(ProviderRouter):

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -34,6 +35,40 @@ class CapturingProvider:
     async def generate(self, messages, response_schema: type[BaseModel], trace_id: str) -> BaseModel:
         self.messages = messages
         return AgentResponse(speech="Context received.")
+
+
+@pytest.mark.asyncio
+async def test_private_chat_routes_when_embedding_exceeds_its_budget(session, monkeypatch):
+    cancelled = asyncio.Event()
+
+    class WaitForEmbedding(HashEmbeddingProvider):
+        async def aembed(self, texts):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+
+    owner = User(display_name="Synthetic deadline owner", auth_type="local", is_active=True)
+    session.add(owner)
+    session.flush()
+    session.add(SessionRecord(id="deadline", channel="web", user_id=str(owner.id), owner_user_id=owner.id))
+    PersonaRepository(session).upsert_version(PersonaPackage(
+        persona_id="inaba", version="deadline", display_name="Synthetic", system_prompt="Reply normally.",
+    ))
+    knowledge = KnowledgeService(session, WaitForEmbedding())
+    knowledge.ingest(KnowledgeDocumentCreate(source_uri="deadline.md", content="Citrine uses a copper bracket."))
+    session.commit()
+    monkeypatch.setattr(dependencies.settings, "personal_gte_chat_timeout_seconds", 0.025)
+    provider = CapturingProvider()
+    chat = ChatService(session, ProviderRouter(external=None, local=provider, mode="local_worker"), knowledge)
+    async with asyncio.timeout(2):
+        result = await chat.chat(
+            ChatRequest(channel="web", user_id=str(owner.id), session_id="deadline", text="Which copper bracket?"),
+            memory_owner=owner.id,
+        )
+    assert cancelled.is_set()
+    assert result.response.speech == "Context received."
+    assert result.knowledge_sources[0].source_uri == "deadline.md"
 
 
 @pytest.mark.asyncio

@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 from apps.control_api import dependencies
 from packages.knowledge.service import KnowledgeService
 from packages.memory.service import MemoryNotFoundError, MemoryService, MemoryWriteError
+from packages.memory.work_queue import enqueue
+from packages.persistence.config import settings
 from packages.persistence.models import User
 from packages.schemas.memory import MemoryAtom, MemoryPolicy
 
@@ -54,6 +56,9 @@ def confirm(memory_id: UUID, owner: Owner, session: Database) -> MemoryAtom:
         raise HTTPException(404, "Memory not found") from exc
     except MemoryWriteError as exc:
         raise HTTPException(409, str(exc)) from exc
+    if settings.personal_background_work_enabled and settings.personal_gte_enabled:
+        if MemoryService(session).policy(owner.id) != "off":
+            enqueue(session, owner.id, "memory_vector", memory.id, {"version": memory.version})
     session.commit()
     return memory
 
@@ -70,8 +75,11 @@ async def correct(
         raise HTTPException(404, "Memory not found") from exc
     except MemoryWriteError as exc:
         raise HTTPException(422, str(exc)) from exc
+    index = dependencies.personal_gte_available(knowledge)
+    if index and settings.personal_background_work_enabled and memory_service.policy(owner.id) != "off":
+        enqueue(session, owner.id, "memory_vector", memory.id, {"version": memory.version})
     session.commit()
-    if dependencies.personal_gte_available(knowledge):
+    if index and not settings.personal_background_work_enabled:
         await memory_service.index_personal(owner.id, memory, knowledge.embedding_provider)
     return memory
 

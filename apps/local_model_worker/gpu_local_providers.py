@@ -80,9 +80,11 @@ class QwenProvider:
         return self.chat_detailed(messages, max_tokens).content
 
     def chat_detailed(
-        self, messages: list[dict[str, str]], max_tokens: int | None = None
+        self, messages: list[dict[str, str]], max_tokens: int | None = None, *, json_schema: dict | None = None,
     ) -> ChatResult:
         _check_listener(self.service.config.port, self.pid)
+        if json_schema is not None:
+            return self.service.chat_detailed(messages, max_tokens, json_schema=json_schema)
         return self.service.chat_detailed(messages, max_tokens)
 
     def cancel_active(self) -> None:

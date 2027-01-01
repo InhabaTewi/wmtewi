@@ -28,6 +28,9 @@ class InferenceErrorCode(str, Enum):
     JOB_CANCELLED = "JOB_CANCELLED"
 
 
+PERSONAL_EXTRACTION_JOB = "personal_extraction"
+
+
 class InferenceJobPayload(BaseModel):
     messages: list[dict[str, str]] = Field(min_length=1)
     response_schema: dict[str, Any]

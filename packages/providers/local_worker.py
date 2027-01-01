@@ -29,6 +29,8 @@ class LocalWorkerExecution:
 
 
 class LocalWorkerProvider:
+    inference_job_type = "local_inference"
+    inference_max_tokens: int | None = None
     name = "local-worker"
     model_id = "local-worker"
 
@@ -269,9 +271,10 @@ class LocalWorkerProvider:
             payload = InferenceJobPayload(
                 messages=messages,
                 response_schema={"name": response_schema.__name__, "schema": response_schema.model_json_schema()},
-                job_type=EXACT_ONLY_JOB_TYPE if exact else "local_inference",
+                job_type=EXACT_ONLY_JOB_TYPE if exact else self.inference_job_type,
                 evaluation_mode=R12C10_TEST_MODE if exact else None,
                 session_id=session_id,
+                max_tokens=self.inference_max_tokens,
             )
             if exact:
                 if session.get_bind().dialect.name == "postgresql":

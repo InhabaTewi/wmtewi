@@ -21,6 +21,24 @@ export function viewFromHash(hash = window.location.hash): AppView {
   return hash === '#/users' ? 'users' : hash.startsWith('#/admin/local-model') ? 'local-model' : hash.startsWith('#/admin/r12-review') ? 'r12-review' : hash.startsWith('#/admin/desktop-agent') ? 'desktop-agent' : hash.startsWith('#/dialogue-lab') ? 'dialogue-lab' : 'chat'
 }
 
+function SourcePreview({ api, id }: { api: ApiClient; id: string }) {
+  const [excerpt, setExcerpt] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
+  async function show() {
+    setError(false)
+    setLoading(true)
+    try { setExcerpt((await api.knowledgeSource(id)).content) }
+    catch { setError(true) }
+    finally { setLoading(false) }
+  }
+  if (excerpt !== null) return <blockquote>{excerpt}</blockquote>
+  return <>
+    <button type="button" disabled={loading} onClick={() => void show()}>查看原文片段</button>
+    {error && <small role="status">当前无法查看此版本的片段。</small>}
+  </>
+}
+
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
   const [user, setUser] = useState<User | null>(null)
@@ -391,6 +409,7 @@ function App() {
                       <ul>{message.knowledge_sources.map((source) => (
                         <li key={source.id}>
                           {source.source_uri ?? '未命名来源'} · v{source.document_version ?? '–'} · 片段 {(source.ordinal ?? 0) + 1}
+                          <SourcePreview api={api} id={source.id} />
                         </li>
                       ))}</ul>
                     </details>

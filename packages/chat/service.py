@@ -1,3 +1,4 @@
+from asyncio import timeout
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 import logging
@@ -11,6 +12,7 @@ from packages.context_builder.builder import ContextBuilder
 from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, R12C10_TEST_MODE, InferenceJobService
 from packages.knowledge.service import KnowledgeService
 from packages.memory.service import MemoryNotFoundError, MemoryService, personal_recall_requested
+from packages.memory.work_queue import enqueue
 from packages.persistence.config import settings
 from packages.persistence.models import InteractionTrace, Message, R12C13RequestExecution, SessionRecord
 from packages.providers.base import ProviderError
@@ -126,7 +128,11 @@ class ChatService:
             try:
                 if allow_knowledge_embedding and want_vectors:
                     embedding_started = perf_counter()
-                    vector = await self.knowledge_service.embed_query(event.text)
+                    if memory_owner is None:
+                        vector = await self.knowledge_service.embed_query(event.text)
+                    else:
+                        async with timeout(settings.personal_gte_chat_timeout_seconds):
+                            vector = await self.knowledge_service.embed_query(event.text)
                     timing_metadata["embedding_ms"] = round((perf_counter() - embedding_started) * 1000)
                     query_embedding = model, vector
                     if has_documents:
@@ -134,7 +140,7 @@ class ChatService:
                 elif has_documents:
                     timing_metadata["knowledge_keyword_only"] = 1
                     knowledge_chunks = self.knowledge_service.keyword_search(event.text)
-            except ProviderError as exc:
+            except (ProviderError, TimeoutError) as exc:
                 if memory_owner is None:
                     raise
                 logger.warning("Chat retrieval unavailable trace=%s kind=%s", trace_id, type(exc).__name__)
@@ -159,6 +165,9 @@ class ChatService:
         )
         timing_metadata["context_build_ms"] = round((perf_counter() - context_started) * 1000)
         timing_metadata["memory_retrieval_ms"] = context.memory_retrieval_ms
+        timing_metadata["knowledge_retrieved_count"] = len(knowledge_chunks)
+        timing_metadata["knowledge_injected_count"] = len(context.knowledge_chunks)
+        timing_metadata["memory_injected_count"] = len(context.memories)
         started_at = perf_counter()
         model_messages = ContextBuilder.to_messages(context, event)
         if debug_observer is not None:
@@ -197,8 +206,26 @@ class ChatService:
             event, context, response, route, latency_ms, timing_metadata, sources,
             provider_name, None if no_evidence else route.provider.model_id,
         )
+        write_memory = memory_owner is not None and enable_personal_memory and not no_evidence
+        if write_memory and settings.personal_background_work_enabled and memory_owner is not None:
+            try:
+                with self.session.begin_nested():
+                    memory_service.lock_owner(memory_owner)
+                    if memory_service.policy(memory_owner) != "off":
+                        enqueue(self.session, memory_owner, "extract", user_message.id, {
+                            "persona": request.persona_id, "event": str(event.event_id),
+                            "runtime": route.runtime_mode, "local": private_context_allowed and route.runtime_mode == "local",
+                            "embed": private_context_allowed and allow_knowledge_embedding,
+                        })
+                        if private_context_allowed and route.runtime_mode == "local":
+                            enqueue(self.session, memory_owner, "summary", user_message.id, {})
+            except (MemoryNotFoundError, SQLAlchemyError) as exc:
+                logger.error("Personal work enqueue failed trace=%s kind=%s", trace_id, type(exc).__name__)
         self.session.commit()
-        if memory_owner is not None and enable_personal_memory and not no_evidence and isinstance(response, AgentResponse):
+        if (
+            write_memory and memory_owner is not None and not settings.personal_background_work_enabled
+            and isinstance(response, AgentResponse)
+        ):
             try:
                 memory = memory_service.extract_personal(
                     owner=memory_owner, persona_id=request.persona_id, session_id=event.session_id,

@@ -50,6 +50,9 @@ export type PersonalMemory = {
 }
 export type PersonalCollection = { id: string; name: string }
 export type PersonalDocument = { id: string; source_uri: string; version: number }
+export type PersonalWork = {
+  id: string; kind: string; state: string; attempts: number; error: string | null; result_id: string | null
+}
 export type PersonalHit = {
   id: string; source_uri: string | null; document_version: number | null; ordinal: number | null; content: string;
 }
@@ -533,13 +536,22 @@ export class ApiClient {
   personalDocuments(collection: string): Promise<PersonalDocument[]> {
     return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents`)
   }
-  uploadPersonalDocument(collection: string, file: File): Promise<PersonalDocument> {
-    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/files?filename=${encodeURIComponent(file.name)}`, {
+  uploadPersonalDocument(collection: string, file: File, background = false): Promise<PersonalDocument | PersonalWork> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/files?filename=${encodeURIComponent(file.name)}&background=${background}`, {
       method: 'POST', rawBody: file,
     })
   }
-  reindexPersonalDocument(collection: string, id: string): Promise<PersonalDocument> {
-    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents/${encodeURIComponent(id)}/reindex`, { method: 'POST' })
+  reindexPersonalDocument(collection: string, id: string, background = false): Promise<PersonalDocument | PersonalWork> {
+    return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents/${encodeURIComponent(id)}/reindex?background=${background}`, { method: 'POST' })
+  }
+  personalWork(): Promise<PersonalWork[]> {
+    return this.request('/user/work')
+  }
+  knowledgeSource(id: string): Promise<PersonalHit> {
+    return this.request(`/user/knowledge/sources/${encodeURIComponent(id)}`)
+  }
+  updatePersonalWork(id: string, action: 'retry' | 'cancel'): Promise<PersonalWork> {
+    return this.request(`/user/work/${encodeURIComponent(id)}/${action}`, { method: 'POST' })
   }
   deletePersonalDocument(collection: string, id: string): Promise<void> {
     return this.request(`/user/knowledge/collections/${encodeURIComponent(collection)}/documents/${encodeURIComponent(id)}`, { method: 'DELETE' })

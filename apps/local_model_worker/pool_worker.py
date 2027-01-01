@@ -14,6 +14,7 @@ from apps.local_model_worker.client import CloudProtocolError, CloudUnavailableE
 from apps.local_model_worker.gpu_local_providers import QwenProvider
 from apps.local_model_worker.gpu_pool import MultiModelManager
 from apps.local_model_worker.r12c_model_service import ModelServiceError
+from packages.memory.extraction import SemanticExtraction
 from packages.schemas.inference import (
     InferenceErrorCode,
     InferenceJobClaim,
@@ -21,6 +22,7 @@ from packages.schemas.inference import (
     InferenceJobFailRequest,
     InferenceJobResult,
     InferenceJobStatus,
+    PERSONAL_EXTRACTION_JOB,
 )
 from packages.schemas.worker import (
     GPU_POOL_VERSION,
@@ -107,10 +109,11 @@ class PoolWorker:
     def execute(self, claim: InferenceJobClaim) -> InferenceJobResult:
         name = claim.model_alias
         payload = claim.payload
-        if (claim.worker_id != self.worker_id or payload.job_type != "local_inference"
+        semantic = payload.job_type == PERSONAL_EXTRACTION_JOB and name == "qwen-test"
+        if (claim.worker_id != self.worker_id or (not semantic and payload.job_type != "local_inference")
                 or name not in CAPABILITIES or claim.model_version_requirement is not None):
             raise ValueError("UNSUPPORTED_POOL_JOB")
-        expected = "AgentResponse" if name == "qwen-test" else "SpeechAudio"
+        expected = "SemanticExtraction" if semantic else "AgentResponse" if name == "qwen-test" else "SpeechAudio"
         if payload.response_schema.get("name") != expected:
             raise ValueError("UNSUPPORTED_POOL_RESPONSE")
         messages = payload.messages
@@ -134,12 +137,18 @@ class PoolWorker:
                 if not isinstance(provider, QwenProvider):
                     raise ValueError("WRONG_CHAT_PROVIDER")
                 try:
-                    chat_result = provider.chat_detailed(messages, max_tokens=payload.max_tokens)
+                    if semantic:
+                        chat_result = provider.chat_detailed(
+                            messages, max_tokens=256, json_schema=SemanticExtraction.model_json_schema(),
+                        )
+                    else:
+                        chat_result = provider.chat_detailed(messages, max_tokens=payload.max_tokens)
                 except ModelServiceError as exc:
                     if str(exc) == "MODEL_GENERATION_CANCELLED":
                         raise GenerationCancelledError() from exc
                     raise
-                output = {"speech": chat_result.content}
+                output = (SemanticExtraction.model_validate_json(chat_result.content).model_dump()
+                          if semantic else {"speech": chat_result.content})
                 finish_reason = chat_result.finish_reason
                 prompt_tokens = chat_result.prompt_tokens
                 completion_tokens = chat_result.completion_tokens
@@ -166,8 +175,18 @@ class PoolWorker:
             except GenerationCancelledError:
                 logger.info("GPU job %s cancelled mid-generation", claim.id)
             except (KeyError, ValueError, OSError, RuntimeError, httpx.HTTPError, subprocess.SubprocessError) as exc:
-                logger.warning("GPU job %s failed: %s", claim.id, type(exc).__name__)
-                await self._report_failure(claim)
+                code = InferenceErrorCode.INFERENCE_ERROR
+                if isinstance(exc, httpx.HTTPStatusError):
+                    logger.warning("GPU job %s model=%s inference HTTP=%s", claim.id, claim.model_alias,
+                                   exc.response.status_code)
+                    if exc.response.status_code == 503:
+                        code = InferenceErrorCode.MODEL_UNAVAILABLE
+                else:
+                    logger.warning("GPU job %s model=%s failed: %s", claim.id, claim.model_alias, type(exc).__name__)
+                    if isinstance(exc, TimeoutError) or (isinstance(exc, ModelServiceError)
+                                                        and str(exc) == "MODEL_GENERATION_TIMEOUT"):
+                        code = InferenceErrorCode.INFERENCE_TIMEOUT
+                await self._report_failure(claim, code)
             else:
                 await self._report_success(claim, result)
         finally:
@@ -195,11 +214,11 @@ class PoolWorker:
             return False
         return job.status == InferenceJobStatus.CANCELLED
 
-    async def _report_failure(self, claim: InferenceJobClaim) -> None:
+    async def _report_failure(self, claim: InferenceJobClaim, code: InferenceErrorCode) -> None:
         async def send():
             return await self.cloud.fail_inference_job(str(claim.id), InferenceJobFailRequest(
                 worker_id=self.worker_id, claim_token=claim.claim_token,
-                error_code=InferenceErrorCode.INFERENCE_ERROR, error_message="GPU pool inference failed"))
+                error_code=code, error_message="GPU pool inference failed"))
         try:
             await _retry_transient(send, max_attempts=3)
         except (CloudUnavailableError, CloudProtocolError) as exc:

@@ -1,14 +1,17 @@
 import hashlib
 import math
 import re
+from dataclasses import dataclass
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from packages.embedding_contract import GTE_MODEL_ID
 from packages.knowledge.embedding import EmbeddingProvider, cosine_similarity, validate_embeddings
 from packages.knowledge.repository import KnowledgeRepository
 from packages.persistence.models import KnowledgeChunk as KnowledgeChunkRecord
-from packages.persistence.models import KnowledgeDocument
+from packages.persistence.models import KnowledgeCollection, KnowledgeDocument
 from packages.schemas.chat import KnowledgeChunk
 from packages.schemas.knowledge import KnowledgeDocumentCreate, KnowledgeDocumentRead
 
@@ -17,9 +20,18 @@ class KnowledgeNotFoundError(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class PreparedDocument:
+    source_uri: str
+    content: str
+    sha256: str
+    chunks: list[str]
+    embeddings: list[list[float]]
+
+
 class KnowledgeService:
     MAX_SEARCH_LIMIT = 20
-    GTE_INSTRUCT_MODEL = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
+    GTE_INSTRUCT_MODEL = GTE_MODEL_ID
     GTE_QUERY_PREFIX = (
         "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: "
     )
@@ -71,27 +83,49 @@ class KnowledgeService:
         current = self.repository.active_by_source(request.source_uri)
         if current is not None and current.sha256 == sha256 and not force_reindex:
             return self._to_document_dto(current)
-        chunks = self._split(content)
+        prepared = await self.prepare_document(request, self.embedding_provider)
+        return self.store_prepared(prepared, force_reindex=force_reindex, expected_document_id=expected_document_id)
+
+    @classmethod
+    async def prepare_document(cls, request: KnowledgeDocumentCreate, provider: EmbeddingProvider) -> PreparedDocument:
+        content = cls._normalize(request.content)
+        chunks = cls._split(content)
         embeddings: list[list[float]] = []
-        for start in range(0, len(chunks), self.EMBEDDING_BATCH_SIZE):
-            batch = chunks[start:start + self.EMBEDDING_BATCH_SIZE]
-            vectors = await self.embedding_provider.aembed(batch)
+        for start in range(0, len(chunks), cls.EMBEDDING_BATCH_SIZE):
+            batch = chunks[start:start + cls.EMBEDDING_BATCH_SIZE]
+            vectors = await provider.aembed(batch)
             validate_embeddings(vectors, len(batch))
             embeddings.extend(vectors)
+        return PreparedDocument(request.source_uri, content, hashlib.sha256(content.encode("utf-8")).hexdigest(),
+                                chunks, embeddings)
+
+    def document_baseline(self, source_uri: str) -> tuple[str | None, int]:
+        current = self.repository.active_by_source(source_uri)
+        return (str(current.id) if current else None, self.repository.next_version_for_source(source_uri))
+
+    def store_prepared(
+        self, prepared: PreparedDocument, *, force_reindex: bool, expected_document_id: UUID | None = None,
+        baseline: tuple[str | None, int] | None = None,
+    ) -> KnowledgeDocumentRead:
         return self._store_document(
-            request.source_uri, content, sha256, chunks, embeddings, force_reindex, expected_document_id,
+            prepared.source_uri, prepared.content, prepared.sha256, prepared.chunks,
+            prepared.embeddings, force_reindex, expected_document_id, baseline=baseline,
         )
 
     def _store_document(
         self, source_uri: str, content: str, sha256: str, chunks: list[str],
         embeddings: list[list[float]], force_reindex: bool, expected_document_id: UUID | None,
+        *, baseline: tuple[str | None, int] | None = None,
     ) -> KnowledgeDocumentRead:
+        self._lock_collection()
         current = self.repository.active_by_source(source_uri, for_update=True)
         if expected_document_id is not None and (current is None or current.id != expected_document_id):
             raise KnowledgeNotFoundError(str(expected_document_id))
+        version = self.repository.next_version_for_source(source_uri)
+        if baseline is not None and baseline != (str(current.id) if current else None, version):
+            raise KnowledgeNotFoundError(source_uri)
         if current is not None and current.sha256 == sha256 and not force_reindex:
             return self._to_document_dto(current)
-        version = self.repository.next_version_for_source(source_uri)
         self.repository.deactivate_source(source_uri)
         document = self.repository.add_document(
             KnowledgeDocument(
@@ -219,6 +253,7 @@ class KnowledgeService:
             raise ValueError(f"limit must be between 1 and {cls.MAX_SEARCH_LIMIT}")
 
     def delete(self, document_id: UUID) -> None:
+        self._lock_collection()
         document = self.repository.get_active(document_id)
         if document is None:
             raise KnowledgeNotFoundError(str(document_id))
@@ -227,6 +262,12 @@ class KnowledgeService:
         else:
             document.collection_active = False
         self.session.flush()
+
+    def _lock_collection(self) -> None:
+        if self.collection_id is not None and self.session.scalar(select(KnowledgeCollection.id).where(
+            KnowledgeCollection.id == self.collection_id,
+        ).with_for_update()) is None:
+            raise KnowledgeNotFoundError(str(self.collection_id))
 
     @staticmethod
     def _normalize(content: str) -> str:

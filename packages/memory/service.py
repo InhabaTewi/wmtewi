@@ -10,8 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from packages.knowledge.embedding import EmbeddingProvider, cosine_similarity, validate_embeddings
-from packages.memory.extraction import extract_fact, fact_slot, fact_text, may_store
+from packages.memory.extraction import ExtractedFact, extract_fact, fact_slot, fact_text, may_store
 from packages.memory.repository import MemoryRepository
+from packages.memory.work_queue import cancel_memory_work
 from packages.persistence.config import settings
 from packages.persistence.models import (
     MemoryAtomRecord, PersonalMemoryEmbedding, PersonalMemoryPreference, SessionRecord, User,
@@ -200,8 +201,10 @@ class MemoryService:
         return "off"
 
     def set_policy(self, user_id: UUID, policy: MemoryPolicy) -> None:
-        self._lock_owner(user_id)
+        self.lock_owner(user_id)
         self.session.merge(PersonalMemoryPreference(user_id=user_id, policy=policy))
+        if policy == "off" and settings.personal_background_work_enabled:
+            cancel_memory_work(self.session, user_id)
 
     def extract_personal(
         self,
@@ -214,13 +217,20 @@ class MemoryService:
         text: str,
         proposals: list[MemoryCandidate],
         runtime_mode: str,
+        review_fact: ExtractedFact | None = None,
     ) -> MemoryAtom | None:
-        fact = extract_fact(text, proposals)
+        fact = extract_fact(text, proposals) or review_fact
         if fact is None:
             return None
-        self._lock_owner(owner)
+        self.lock_owner(owner)
         policy = self.policy(owner)
         if policy == "off" or (policy == "explicit" and not fact.explicit):
+            return None
+        if self.session.scalar(select(MemoryAtomRecord.id).where(
+            MemoryAtomRecord.source_message_id == source_message_id,
+            MemoryAtomRecord.scope == "personal", MemoryAtomRecord.subject_id == str(owner),
+            MemoryAtomRecord.persona_id == persona_id,
+        ).limit(1)) is not None:
             return None
         key = self._fact_key(owner, persona_id, fact.content)
         if self._has_fact(key):
@@ -247,18 +257,23 @@ class MemoryService:
     async def index_personal(self, owner: UUID, memory: MemoryAtom, provider: EmbeddingProvider) -> None:
         try:
             vectors = await provider.aembed([memory.content])
-            validate_embeddings(vectors, 1)
-            self._lock_owner(owner)
-            current = self._active_personal(owner, memory.id)
-            if current.content != memory.content:
-                raise MemoryNotFoundError(str(memory.id))
-            self.session.merge(PersonalMemoryEmbedding(
-                memory_id=memory.id, embedding_model=provider.model_id, embedding=vectors[0],
-            ))
+            self.store_personal_vector(owner, memory, provider.model_id, vectors)
             self.session.commit()
         except (ProviderError, SQLAlchemyError, MemoryNotFoundError) as exc:
             self.session.rollback()
             logger.warning("Personal memory indexing did not complete memory=%s kind=%s", memory.id, type(exc).__name__)
+
+    def store_personal_vector(
+        self, owner: UUID, memory: MemoryAtom, model_id: str, vectors: list[list[float]],
+    ) -> None:
+        validate_embeddings(vectors, 1)
+        self.lock_owner(owner)
+        current = self._active_personal(owner, memory.id)
+        if current.content != memory.content or current.version != memory.version:
+            raise MemoryNotFoundError(str(memory.id))
+        self.session.merge(PersonalMemoryEmbedding(
+            memory_id=memory.id, embedding_model=model_id, embedding=vectors[0],
+        ))
 
     def personal_memories(
         self, owner: UUID, *, query: str | None = None, limit: int = 50, include_history: bool = False,
@@ -276,7 +291,7 @@ class MemoryService:
         return [self._to_dto(record) for record in self.session.scalars(statement)]
 
     def confirm_personal(self, owner: UUID, memory_id: UUID) -> MemoryAtom:
-        self._lock_owner(owner)
+        self.lock_owner(owner)
         record = self._active_personal(owner, memory_id)
         if not record.confirmed:
             previous = self._conflicting_fact(owner, record.persona_id, record.type, record.content)
@@ -293,7 +308,7 @@ class MemoryService:
     def correct_personal(self, owner: UUID, memory_id: UUID, content: str) -> MemoryAtom:
         if not may_store(content):
             raise MemoryWriteError("Memory is empty, too large, or may contain credentials")
-        self._lock_owner(owner)
+        self.lock_owner(owner)
         old = self._active_personal(owner, memory_id)
         if not old.confirmed and old.supersedes_id is not None:
             raise MemoryWriteError("Confirm or discard the conflicting candidate before correcting it")
@@ -307,6 +322,8 @@ class MemoryService:
             raise MemoryWriteError("Correct the existing confirmed fact instead")
         old.valid_to = datetime.now(UTC)
         old.active_fact_key = None
+        if settings.personal_background_work_enabled:
+            cancel_memory_work(self.session, owner, old.id)
         self.session.flush()
         return self._to_dto(self.repository.add(MemoryAtomRecord(
             type=old.type, subject_id=str(owner), persona_id=old.persona_id, session_id=old.session_id,
@@ -315,7 +332,7 @@ class MemoryService:
         )))
 
     def forget_personal(self, owner: UUID, memory_id: UUID) -> None:
-        self._lock_owner(owner)
+        self.lock_owner(owner)
         record: MemoryAtomRecord | None = self._active_personal(owner, memory_id)
         while record is not None:
             ancestor = record.supersedes_id if record.confirmed else None
@@ -324,6 +341,10 @@ class MemoryService:
             record.confirmed = False
             record.valid_to = datetime.now(UTC)
             record.active_fact_key = None
+            if settings.personal_background_work_enabled:
+                cancel_memory_work(self.session, owner, record.id)
+                if record.source_message_id is not None:
+                    cancel_memory_work(self.session, owner, record.source_message_id)
             self.session.execute(delete(PersonalMemoryEmbedding).where(PersonalMemoryEmbedding.memory_id == record.id))
             record = self.session.scalar(select(MemoryAtomRecord).where(
                 MemoryAtomRecord.id == ancestor,
@@ -332,9 +353,15 @@ class MemoryService:
             )) if ancestor else None
         self.session.flush()
 
-    def _lock_owner(self, owner: UUID) -> None:
-        if self.session.scalar(select(User.id).where(User.id == owner).with_for_update()) is None:
+    def lock_owner(self, owner: UUID) -> None:
+        if self.session.scalar(select(User.id).where(User.id == owner, User.is_active.is_(True)).with_for_update()) is None:
             raise MemoryNotFoundError(str(owner))
+
+    def personal_for_index(self, owner: UUID, memory_id: UUID, version: int) -> MemoryAtom:
+        record = self._active_personal(owner, memory_id)
+        if record.version != version:
+            raise MemoryNotFoundError(str(memory_id))
+        return self._to_dto(record)
 
     def _active_personal(self, owner: UUID, memory_id: UUID) -> MemoryAtomRecord:
         record = self.session.scalar(select(MemoryAtomRecord).where(

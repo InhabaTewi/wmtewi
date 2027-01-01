@@ -212,7 +212,7 @@ class ModelServiceManager:
         return self.chat_detailed(messages, max_tokens).content
 
     def chat_detailed(
-        self, messages: list[dict[str, str]], max_tokens: int | None = None
+        self, messages: list[dict[str, str]], max_tokens: int | None = None, *, json_schema: dict | None = None,
     ) -> ChatResult:
         with self._generation_lock:
             with self._lifecycle_lock:
@@ -221,11 +221,11 @@ class ModelServiceManager:
                     raise ModelServiceError("MODEL_NOT_READY")
                 client = self._client()
                 self._active_client = client
-            return self._chat_owned(process, client, messages, max_tokens)
+            return self._chat_owned(process, client, messages, max_tokens, json_schema)
 
     def _chat_owned(
         self, process: subprocess.Popen, client: httpx.Client, messages: list[dict[str, str]],
-        max_tokens: int | None,
+        max_tokens: int | None, json_schema: dict | None = None,
     ) -> ChatResult:
         token_budget = self.config.max_tokens if max_tokens is None else max_tokens
         try:
@@ -235,6 +235,7 @@ class ModelServiceManager:
                 "model": self.config.alias, "messages": messages,
                 "chat_template_kwargs": {"enable_thinking": False}, "temperature": 0,
                 "max_tokens": token_budget,
+                **({"response_format": {"type": "json_object", "schema": json_schema}} if json_schema else {}),
             }, timeout=self.config.generation_timeout_seconds)
             body = response.raise_for_status().json()
             choice = body["choices"][0]

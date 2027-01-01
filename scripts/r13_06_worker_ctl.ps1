@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # --- 运行环境（与手动运行保持一致） ---
-$Worktree = 'D:\AIGC\wmtewi-r13-06-integration'
+$Worktree = Split-Path -Parent $PSScriptRoot
 $VenvPy   = 'D:/AIGC/wmtewi-r13-03-rc1/.venv-win/Scripts/python.exe'
 $Root     = Join-Path $env:LOCALAPPDATA 'WMTEWI-R13-GPU'
 $PidFile  = Join-Path $env:TEMP 'r13-06-worker.pid'
@@ -66,8 +66,15 @@ if ($EmbeddingOnly) {
     & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
     return
 }
+$embeddingManagementFailed = $false
 if ($EmbeddingConfig -and $Action -ne 'start') {
-    & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
+    try {
+        & (Join-Path $PSScriptRoot 'r13_07_embedding_ctl.ps1') $Action -Config $EmbeddingConfig
+    } catch [System.Management.Automation.RuntimeException] {
+        $embeddingManagementFailed = $true
+        Write-Warning ("EMBEDDING={0}_FAILED ({1}); continuing Worker management" -f
+            $Action.ToUpperInvariant(), $_.Exception.GetType().Name)
+    }
 }
 
 function Get-PoolSnapshot {
@@ -303,4 +310,7 @@ switch ($Action) {
         }
         Write-Host ("[6] WEB_ENTRY=$WebEntry")
     }
+}
+if ($embeddingManagementFailed) {
+    throw 'Embedding management failed; see the status above and verify the private configuration and service log'
 }

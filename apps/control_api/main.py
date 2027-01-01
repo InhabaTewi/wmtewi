@@ -206,7 +206,8 @@ from apps.control_api.r12c13_identity import router as r12c13_identity_router
 from apps.control_api.r12c13_requests import router as r12c13_requests_router
 from apps.control_api.r12c16_knowledge import router as r12c16_knowledge_router
 from apps.control_api.personal_memory import router as personal_memory_router
-from apps.control_api.personal_knowledge import router as personal_knowledge_router
+from apps.control_api.personal_knowledge import router as personal_knowledge_router, source_router
+from apps.control_api.personal_work import lifespan as personal_work_lifespan, router as personal_work_router
 from apps.control_api.reviews import (
     get_review_candidate_generator,
     router as r12_review_router,
@@ -220,7 +221,7 @@ from packages.reviews.service import (
 )
 
 configure_production_graph_runtime()
-app = FastAPI(title="Inaba AI Control API", version="0.1.0")
+app = FastAPI(title="Inaba AI Control API", version="0.1.0", lifespan=personal_work_lifespan)
 
 
 @app.exception_handler(GTEMaintenanceError)
@@ -240,6 +241,8 @@ app.include_router(r12c13_requests_router)
 app.include_router(r12c16_knowledge_router)
 app.include_router(personal_memory_router)
 app.include_router(personal_knowledge_router)
+app.include_router(source_router)
+app.include_router(personal_work_router)
 app.include_router(r12_review_router)
 ANONYMOUS_PATHS = {"/health", "/health/live", "/health/ready", "/health/capabilities"}
 PROTECTED_PATH_PREFIX = "/api/"

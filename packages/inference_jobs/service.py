@@ -24,6 +24,7 @@ from packages.schemas.inference import (
     InferenceJobPayload,
     InferenceJobResult,
     InferenceJobStatus,
+    PERSONAL_EXTRACTION_JOB,
 )
 
 EXACT_ONLY_JOB_TYPE = "r12c_exact_only"
@@ -97,7 +98,7 @@ class InferenceJobService:
                 if honour_cancel
                 else InferenceJobStatus.QUEUED.value
             ),
-            job_type=EXACT_ONLY_JOB_TYPE if payload.job_type == EXACT_ONLY_JOB_TYPE else "local_inference",
+            job_type=payload.job_type if payload.job_type in {EXACT_ONLY_JOB_TYPE, PERSONAL_EXTRACTION_JOB} else "local_inference",
             target_worker_id=target_worker_id,
             model_alias=model_alias,
             model_version_requirement=model_version_requirement,
@@ -133,7 +134,7 @@ class InferenceJobService:
                 InferenceJob.target_worker_id == worker_id,
                 InferenceJob.expires_at > timestamp,
             )
-            .order_by(InferenceJob.created_at, InferenceJob.id)
+            .order_by(InferenceJob.job_type == PERSONAL_EXTRACTION_JOB, InferenceJob.created_at, InferenceJob.id)
             .limit(1)
         )
         if job_id is not None:

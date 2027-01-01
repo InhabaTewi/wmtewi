@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import type {
-  ApiClient, PersonalCollection, PersonalDocument, PersonalHit, PersonalMemory, PersonalMemoryPolicy,
+  ApiClient, PersonalCollection, PersonalDocument, PersonalHit, PersonalMemory, PersonalMemoryPolicy, PersonalWork,
 } from './api'
 
 const policies: Record<PersonalMemoryPolicy, string> = {
   off: '暂停自动提取', review: '候选需确认', high_confidence: '允许自动保存高置信度事实', explicit: '仅处理明确记忆指令',
+}
+const workStates: Record<string, string> = {
+  pending: '待处理', running: '处理中', completed: '已完成', retry: '等待重试', failed: '永久失败', cancelled: '已取消',
+}
+const workKinds: Record<string, string> = {
+  extract: '提取记忆', memory_vector: '记忆向量化', summary: '会话摘要',
+  index_document: '索引文档', reindex_document: '重新索引',
 }
 
 export function PersonalWorkspace({ api }: { api: ApiClient }) {
@@ -21,6 +28,8 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
   const [edit, setEdit] = useState<{ id: string; content: string } | null>(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
+  const [background, setBackground] = useState(false)
+  const [work, setWork] = useState<PersonalWork[] | null>(null)
 
   useEffect(() => {
     let live = true
@@ -54,6 +63,11 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
   const refreshDocuments = async () => {
     setDocuments(await api.personalDocuments(collection))
     setHits(null)
+  }
+  const refreshWork = async () => {
+    setWork(await api.personalWork())
+    await refreshMemories()
+    if (collection) await refreshDocuments()
   }
 
   return <section className="personal-workspace" aria-label="记忆与知识库">
@@ -121,21 +135,23 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
         {collections.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
       </select></label>
       {collection && <>
+        <label><input type="checkbox" checked={background} onChange={(event) => setBackground(event.target.checked)} /> 后台索引</label>
         <label>上传文档（TXT / Markdown / DOCX / PDF / XLSX） <input type="file" accept=".txt,.md,.markdown,.docx,.pdf,.xlsx" onChange={(event) => {
           const file = event.currentTarget.files?.[0]
           event.currentTarget.value = ''
           if (!file) return
           void run(async () => {
             if (file.size > 2 * 1024 * 1024) throw new Error('文件不能超过 2 MiB')
-            await api.uploadPersonalDocument(collection, file)
-            await refreshDocuments()
+            await api.uploadPersonalDocument(collection, file, background)
+            await (background ? refreshWork() : refreshDocuments())
           })
         }} /></label>
         {documents.length === 0 && <p>此集合没有已索引的文档。</p>}
         <ul>{documents.map((doc) => <li key={doc.id}>
           {doc.source_uri} · v{doc.version} · 已索引{' '}
           <button type="button" onClick={() => void run(async () => {
-            await api.reindexPersonalDocument(collection, doc.id); await refreshDocuments()
+            await api.reindexPersonalDocument(collection, doc.id, background)
+            await (background ? refreshWork() : refreshDocuments())
           })}>重新索引</button>
           <button type="button" onClick={() => {
             if (window.confirm('删除此文档的当前索引？')) void run(async () => {
@@ -152,6 +168,22 @@ export function PersonalWorkspace({ api }: { api: ApiClient }) {
           <strong>{hit.source_uri} · v{hit.document_version} · 片段 {(hit.ordinal ?? 0) + 1}</strong><p>{hit.content}</p>
         </li>)}</ul>
       </>}
+    </fieldset>
+    <fieldset disabled={busy}>
+      <legend>后台任务</legend>
+      <button type="button" onClick={() => void run(refreshWork)}>刷新后台任务</button>
+      {work?.length === 0 && <p>没有后台任务。</p>}
+      <ul>{work?.map((job) => <li key={job.id}>
+        {workKinds[job.kind] ?? job.kind} · {workStates[job.state] ?? job.state} · 尝试 {job.attempts} 次
+        {job.error && <small> · {job.error}</small>}
+        {job.state === 'failed' && <button type="button" onClick={() => void run(async () => {
+          await api.updatePersonalWork(job.id, 'retry'); await refreshWork()
+        })}>重试</button>}
+        {['pending', 'running', 'retry', 'failed'].includes(job.state) &&
+          <button type="button" onClick={() => void run(async () => {
+            await api.updatePersonalWork(job.id, 'cancel'); await refreshWork()
+          })}>取消任务</button>}
+      </li>)}</ul>
     </fieldset>
   </section>
 }

@@ -122,6 +122,12 @@ class KnowledgeRepository:
             ),
         )}
 
+    def visible_source(self, chunk_id: UUID) -> tuple[KnowledgeChunk, KnowledgeDocument] | None:
+        row = self.session.execute(select(KnowledgeChunk, KnowledgeDocument).join(
+            KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id,
+        ).where(KnowledgeChunk.id == chunk_id, self._visible())).one_or_none()
+        return (row[0], row[1]) if row is not None else None
+
     @property
     def supports_vector_search(self) -> bool:
         bind = self.session.get_bind()
