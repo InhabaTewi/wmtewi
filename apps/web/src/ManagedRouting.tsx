@@ -3,7 +3,7 @@ import type { ApiClient, ChatModelOptions, Consent, DataScope, ExternalUsage, Mo
 
 const defaultRouting: RoutingOptions = { mode: 'LOCAL_ONLY', model: null, assist: 'off', wait_seconds: 8 }
 const scopes: Record<DataScope, string> = {
-  question: '当前问题', history: '当前会话历史', memory: '个人长期记忆', knowledge: '私人文档检索片段',
+  question: '当前问题', history: '当前会话中你发送的消息', memory: '个人长期记忆', knowledge: '私人文档检索片段',
   file: '选定文档的解析全文', profile: '显示名称', persona: '对外角色简介',
 }
 

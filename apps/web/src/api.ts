@@ -636,7 +636,7 @@ export class ApiClient {
   saveManagedModel(kind: 'models' | 'providers', id: string, config: Record<string, unknown>): Promise<{ id: string }> {
     return this.request(`/admin/model-routing/${kind}/${encodeURIComponent(id)}`, { method: 'PUT', body: config })
   }
-  testManagedModel(id: string): Promise<{ state: string }> {
+  testManagedModel(id: string): Promise<{ state: string; detail?: string }> {
     return this.request(`/admin/model-routing/models/${encodeURIComponent(id)}/test`, { method: 'POST' })
   }
 

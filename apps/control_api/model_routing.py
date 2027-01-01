@@ -246,11 +246,13 @@ async def test_endpoint(model_id: ModelKey, _: Admin, session: Database) -> dict
     if provider_row is None:
         raise HTTPException(404, "未找到供应商")
     adapter = None
+    detail = "endpoint unavailable"
     try:
         adapter = ManagedOpenAIProvider(ProviderInput.model_validate(provider_row.config), model, probe=True)
         async with asyncio.timeout(20):
             health = await adapter.health_status()
         state = health.state
+        detail = health.detail
     except (ProviderError, TimeoutError):
         state = "unavailable"
     finally:
@@ -260,4 +262,4 @@ async def test_endpoint(model_id: ModelKey, _: Admin, session: Database) -> dict
     if state == "healthy":
         provider_row.last_success_at = datetime.now(UTC)
     session.commit()
-    return {"state": state}
+    return {"state": state, "detail": detail}

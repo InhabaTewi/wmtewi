@@ -93,7 +93,7 @@ def stack(tmp_path, monkeypatch):
         db.add(ManagedModel(id="contract-model", provider_id="contract", config=ModelInput(
             provider="contract", remote_model="synthetic-external", alias="Fixture external", enabled=True,
             default_for={"EXTERNAL_ONLY", "HYBRID_AGENT"}, modes={"EXTERNAL_ONLY", "HYBRID_AGENT"},
-            allowed_scopes={"question", "knowledge"},
+            allowed_scopes={"question", "knowledge", "history"},
         ).model_dump(mode="json")))
         for name, account in accounts.items():
             db.add(UserPasswordCredential(user_id=account.id, password_hash=main.hash_password(passwords[name]),
@@ -179,6 +179,48 @@ def test_managed_web_api_selects_document_by_id_and_model_by_session(stack):
     assert client.post(path, headers=a, json={"content": "Session grant", "routing": external}).status_code == 200
     assert client.put(grant, headers=a, json={**consent, "scopes": []}).status_code == 200
     assert client.post(path, headers=a, json={"content": "Revoked grant", "routing": external}).status_code == 403
+
+
+@pytest.mark.parametrize("mode", ["EXTERNAL_ONLY", "HYBRID_AGENT"])
+def test_history_consent_does_not_export_previous_private_document_answer(stack, mode):
+    _, passwords, _, received, docs, _ = stack
+    client = TestClient(main.app)
+    headers = login(client, passwords)
+    sid = client.post("/user/sessions", headers=headers, json={}).json()["id"]
+    path = f"/user/sessions/{sid}/messages"
+    first = client.post(path, headers=headers, json={
+        "content": "Previous user question about the calibration code", "knowledge_document_id": str(docs[1]),
+    })
+    assert first.status_code == 200
+    assert first.json()["assistant_message"]["content"] == "Calibration data from the selected document."
+    model = client.get("/user/model-routing", headers=headers).json()["models"][0]
+    follow_up = client.post(path, headers=headers, json={
+        "content": "New user question", "routing": {"mode": mode, "model": model["id"], "assist": "manual"},
+        "consent_once": ["question", "history"], "consent_revision": model["target_revision"],
+    })
+    assert follow_up.status_code == 200
+    assert len(received) == 1
+    payload = json.dumps(received[0]["messages"])
+    assert "Previous user question" in payload and "New user question" in payload
+    assert "Calibration data from the selected document." not in payload
+    assert "Calibration current code BETA." not in payload
+
+
+def test_admin_model_probe_distinguishes_listed_from_inference_verified(stack, monkeypatch):
+    _, passwords, _, _, _, _ = stack
+    client = TestClient(main.app)
+    headers = login(client, passwords, "synth-admin")
+
+    async def prepare(self):
+        async def models(request):
+            assert request.method == "GET" and request.url.path.endswith("/models")
+            return httpx.Response(200, json={"data": [{"id": "synthetic-external"}]})
+        self.transport = httpx.MockTransport(models)
+
+    monkeypatch.setattr(ManagedOpenAIProvider, "prepare", prepare)
+    response = client.post("/admin/model-routing/models/contract-model/test", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {"state": "degraded", "detail": "configured model listed; inference not verified"}
 
 
 @pytest.mark.asyncio

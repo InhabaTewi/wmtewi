@@ -13,6 +13,15 @@ const modelTemplate = {
   daily_calls: 30, user_daily_calls: 10, daily_cost_micros: null, user_daily_cost_micros: null,
   request_cost_micros: null, price: null,
 }
+const probeDetails: Readonly<Record<string, string>> = {
+  'configured model listed; inference not verified': '已连通并找到模型；未验证生成',
+  'models endpoint unsupported; inference not verified': '不支持列出模型；未验证生成',
+  'configured model not listed': '服务未列出所配置的模型',
+  'models response invalid': '模型列表响应格式无效',
+  'authentication failed': '供应商鉴权失败',
+  'not configured': '供应商未配置',
+  'endpoint unavailable': '无法连接供应商',
+}
 
 export function ModelAdministration({ api }: { api: ApiClient }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -86,7 +95,10 @@ export function ModelAdministration({ api }: { api: ApiClient }) {
             `，模型 ${row.config.price?.currency ?? '未知币种'} ${(row.config.daily_cost_micros / 1_000_000).toFixed(6)}/日`}
           {row.config.user_daily_cost_micros != null &&
             `，用户/模型 ${row.config.price?.currency ?? '未知币种'} ${(row.config.user_daily_cost_micros / 1_000_000).toFixed(6)}/日`}
-          <button type="button" onClick={() => void run(async () => `模型状态：${(await api.testManagedModel(row.id)).state}`)}>测试连接</button>
+          <button type="button" onClick={() => void run(async () => {
+            const probe = await api.testManagedModel(row.id)
+            return `模型状态：${probeDetails[probe.detail ?? ''] ?? probe.state}`
+          })}>测试连接</button>
         </p>)}
         <form onSubmit={(event) => {
           event.preventDefault()

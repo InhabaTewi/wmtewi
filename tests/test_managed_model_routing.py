@@ -168,7 +168,8 @@ def context():
                         confirmed=True, source_runtime_mode="local")
     return AgentContext(
         persona_version="v4", persona_system_prompt="INTERNAL_SYSTEM_MARKER",
-        recent_messages=[{"role": "assistant", "content": "OTHER_TURN_MARKER"},
+        recent_messages=[{"role": "user", "content": "OTHER_TURN_MARKER"},
+                         {"role": "assistant", "content": "INTERNAL_ASSISTANT_MARKER"},
                          {"role": "system", "content": "INTERNAL_ROLE_MARKER"}],
         memories=[memory], knowledge_chunks=[KnowledgeChunk(id=uuid4(), document_id=uuid4(),
                                                             source_uri="SECRET_PATH_MARKER", content="DOC_MARKER")],
@@ -424,7 +425,8 @@ def test_cross_model_budget_rejects_unpriced_models_and_unknown_ledger_cost(mana
     assert unknown.value.diagnostic_code == "cost_unknown"
 
 
-def test_postgres_cross_model_system_budget_is_serialized(monkeypatch):
+@pytest.mark.parametrize("scope", ["user", "provider", "system"])
+def test_postgres_cross_model_budget_is_serialized(monkeypatch, scope):
     database_url = os.getenv("WMTEWI_TEST_BUDGET_POSTGRES_URL")
     if not database_url:
         pytest.skip("Requires a designated empty disposable PostgreSQL database")
@@ -463,10 +465,10 @@ def test_postgres_cross_model_system_budget_is_serialized(monkeypatch):
                 }),
             ])
         higher_budgets = {"USD": 10_000}
-        system_budget = {"USD": 3000}
-        monkeypatch.setattr(settings, "external_model_user_daily_budget_micros", higher_budgets)
-        monkeypatch.setattr(settings, "external_model_provider_daily_budget_micros", higher_budgets)
-        monkeypatch.setattr(settings, "external_model_system_daily_budget_micros", system_budget)
+        low_budget = {"USD": 3000}
+        for candidate in ("user", "provider", "system"):
+            monkeypatch.setattr(settings, f"external_model_{candidate}_daily_budget_micros",
+                                low_budget if candidate == scope else higher_budgets)
         with factory() as session:
             alpha = available_target(session, "alpha", "EXTERNAL_ONLY")
             beta = available_target(session, "beta", "EXTERNAL_ONLY")
@@ -480,9 +482,10 @@ def test_postgres_cross_model_system_budget_is_serialized(monkeypatch):
             return "reserved"
 
         with ThreadPoolExecutor(2) as pool:
-            assert sorted(pool.map(lambda pair: reserve_once(*pair), [(alpha, a), (beta, b)])) == [
-                "reserved", "system_daily_budget",
-            ]
+            second_owner = a if scope == "user" else b
+            assert sorted(pool.map(lambda pair: reserve_once(*pair), [(alpha, a), (beta, second_owner)])) == sorted(
+                ["reserved", f"{scope}_daily_budget"],
+            )
     finally:
         if created:
             Base.metadata.drop_all(engine, tables=tables)
