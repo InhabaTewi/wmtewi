@@ -174,6 +174,66 @@ test('speech plays segments in order and reports progress', async ({ page }) => 
   await expect(audio).toHaveAttribute('data-attempted', 'yes')
 })
 
+test('stop speech pauses, resets multi-segment audio to segment 1, and replays cleanly', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      this.dataset.playCount = String(Number(this.dataset.playCount || '0') + 1)
+      this.dispatchEvent(new Event('play'))
+      this.dispatchEvent(new Event('playing'))
+      return Promise.resolve()
+    }
+    HTMLMediaElement.prototype.pause = function () {
+      this.dataset.pauseCount = String(Number(this.dataset.pauseCount || '0') + 1)
+    }
+  })
+  await openChat(page)
+  await page.route('**/sessions/A/messages/m/speech', (route) => route.fulfill({
+    contentType: 'application/json',
+    json: {
+      segments: [
+        { index: 0, audio_base64: 'UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==' },
+        { index: 1, audio_base64: 'UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==' },
+      ],
+      count: 2,
+    },
+  }))
+
+  await page.getByText('生成语音').click()
+  const audio = page.locator('audio[controls]')
+  await expect(page.getByText('语音进度：第 1 / 2 段')).toBeVisible()
+  const firstSrc = await audio.getAttribute('src')
+  expect(firstSrc).toBeTruthy()
+
+  // Advance to segment 2
+  await audio.evaluate((element) => element.dispatchEvent(new Event('ended', { bubbles: true })))
+  await expect(page.getByText('语音进度：第 2 / 2 段')).toBeVisible()
+  const secondSrc = await audio.getAttribute('src')
+  expect(secondSrc).not.toBe(firstSrc)
+
+  // Click "停止语音" on segment 2 -> resets to segment 1, pauses, resets currentTime
+  await page.getByRole('button', { name: '停止语音' }).click()
+  await expect(page.getByText('语音进度：第 1 / 2 段')).toBeVisible()
+  await expect(audio).toHaveAttribute('src', firstSrc!)
+  expect(await audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBe(0)
+  expect(Number(await audio.getAttribute('data-pause-count'))).toBeGreaterThanOrEqual(1)
+
+  // A stray ended event while stopped must NOT auto-advance to segment 2
+  await audio.evaluate((element) => element.dispatchEvent(new Event('ended', { bubbles: true })))
+  await expect(page.getByText('语音进度：第 1 / 2 段')).toBeVisible()
+  await expect(audio).toHaveAttribute('src', firstSrc!)
+
+  // Repeated clicks on "停止语音" are safe and idempotent
+  await page.getByRole('button', { name: '停止语音' }).click()
+  await page.getByRole('button', { name: '停止语音' }).click()
+  await expect(page.getByText('语音进度：第 1 / 2 段')).toBeVisible()
+
+  // Replay from segment 1 resumes normal sequential progression to segment 2
+  await audio.evaluate((element: HTMLAudioElement) => element.play())
+  await audio.evaluate((element) => element.dispatchEvent(new Event('ended', { bubbles: true })))
+  await expect(page.getByText('语音进度：第 2 / 2 段')).toBeVisible()
+  await expect(audio).toHaveAttribute('src', secondSrc!)
+})
+
 test('stop generation cancels only the in-flight generation by its id', async ({ page }) => {
   await openChat(page)
   let release!: () => void

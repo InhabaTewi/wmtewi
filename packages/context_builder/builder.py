@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from packages.memory.service import MemoryService
 from packages.persistence.models import CharacterCard, Message
+from packages.persistence.ordering import message_order_desc
 from packages.persona.repository import PersonaRepository
 from packages.schemas.chat import AgentContext, BehaviorExample, ChatEvent, KnowledgeChunk
 
@@ -47,7 +48,7 @@ class ContextBuilder:
                 self.session.scalars(
                     select(Message)
                     .where(Message.session_id == event.session_id)
-                    .order_by(Message.created_at.desc())
+                    .order_by(*message_order_desc())
                     .limit(12)
                 ).all()
             )

@@ -13,6 +13,7 @@ from packages.fixed_qa.service import FixedQAService
 from packages.graph_memory.service import GraphContextProvider, graph_memory_service
 from packages.knowledge.service import KnowledgeService
 from packages.persistence.models import DialogueDebugAuditEvent, DialogueDebugSession, DialogueProviderConfig, DialogueProviderProfile, DialogueSharedConfig, InteractionTrace, Message, SessionRecord, User
+from packages.persistence.ordering import message_order_asc
 from packages.providers.external_openai import ExternalOpenAIProvider
 from packages.providers.router import ProviderRouter
 from packages.schemas.chat import ChatRequest
@@ -126,7 +127,7 @@ class DialogueDebugService:
 
     def read(self, debug_id: str, actor: User) -> DebugSessionDetailRead:
         debug = self._owned(debug_id, actor)
-        messages = list(self.session.scalars(select(Message).where(Message.session_id == debug.session_id).order_by(Message.created_at, Message.id)))
+        messages = list(self.session.scalars(select(Message).where(Message.session_id == debug.session_id).order_by(*message_order_asc())))
         audits = list(self.session.scalars(select(DialogueDebugAuditEvent).where(DialogueDebugAuditEvent.session_id == debug.session_id).order_by(DialogueDebugAuditEvent.created_at.desc()).limit(30)))
         return DebugSessionDetailRead(**self._read(debug).model_dump(), message_count=len(messages), message_summary=[{"role": item.role, "content_hash": _digest(item.content), "content_length": len(item.content)} for item in messages], audits=[DebugAuditRead(action=item.action, result=item.result, session_id=item.session_id, scope=item.scope, card_id=item.card_id, metadata=redactDebugPayload(item.metadata_), created_at=item.created_at) for item in audits])
 

@@ -116,8 +116,8 @@ export function AdminDashboard({ data }: { data: AdminData }) {
           <article className="admin-row" key={worker.worker_id}>
             <strong>{worker.worker_id} · {worker.enabled ? '已启用' : '已禁用'}</strong>
             <span>{worker.effective_status}</span>
-            <span>{worker.gpu_name || '未知 GPU'} · {worker.vram_total_mb != null ? `${worker.vram_total_mb} MB` : '显存未知'}</span>
-            <span>{worker.loaded_model || '未加载模型'}</span>
+            <span>{worker.gpu_name || '未知 GPU'} · {worker.vram_total_mb != null ? `${worker.vram_total_mb} MB` : '显存未知'}{worker.vram_used_mb != null ? `（已用 ${worker.vram_used_mb} MB）` : ''}</span>
+            <span>{formatWorkerModel(worker)}</span>
             <span>{worker.capabilities.join(', ') || '无能力声明'}</span>
           </article>
         ))}
@@ -196,6 +196,20 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 function yesNo(value: boolean) {
   return value ? '是' : '否'
+}
+
+function formatWorkerModel(worker: AdminWorker) {
+  if (worker.loaded_model) {
+    return worker.loaded_model
+  }
+  const active = worker.enabled && ['ONLINE', 'BUSY'].includes(worker.effective_status)
+  const hasStandbyCapability = Object.values(worker.capability_statuses ?? {}).some((state) =>
+    ['available', 'running', 'loading', 'inferencing'].includes(state),
+  ) || worker.capabilities.length > 0
+  if (active && hasStandbyCapability) {
+    return '待命（按需加载）'
+  }
+  return '未加载模型'
 }
 
 function formatCountMap(values: Record<string, number | null>) {

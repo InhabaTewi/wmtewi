@@ -70,6 +70,7 @@ from packages.persistence.models import (
     WorkerNode,
     WorkerTelemetrySample,
 )
+from packages.persistence.ordering import message_order_asc, message_order_desc
 from packages.providers import ProviderRouter, ProviderUnavailableError
 from packages.schemas.admin import (
     AdminKnowledgeRead,
@@ -798,18 +799,13 @@ def list_user_session_messages(
     session: Session = Depends(get_session),
 ) -> list[UserMessageRead]:
     _owned_session(session_id, current_user, session)
-    # User and assistant messages of the same turn share a single transaction
-    # timestamp (server_default=func.now()), so ordering by created_at alone is
-    # non-deterministic. Tie-break on role (user before assistant) then on id to
-    # keep every turn's messages in a stable, correct order.
+    # User and assistant messages of the same turn can share a single transaction
+    # timestamp, so order deterministically by turn group, role rank (user before
+    # assistant), and id.
     messages = session.scalars(
         select(Message)
         .where(Message.session_id == session_id)
-        .order_by(
-            Message.created_at,
-            case((Message.role == "user", 0), else_=1),
-            Message.id,
-        )
+        .order_by(*message_order_asc())
     ).all()
     return [UserMessageRead.model_validate(message) for message in messages]
 
@@ -854,16 +850,21 @@ async def _admin_provider_projection() -> AdminProviderRead:
     )
 
 
+def _effective_worker_statuses(session: Session) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for worker in WorkerRegistryService(session).list():
+        status_key = worker.effective_status.value
+        counts[status_key] = counts.get(status_key, 0) + 1
+    return counts
+
+
 @app.get("/admin/overview", response_model=AdminOverviewRead)
 async def get_admin_overview(
     current_user: User = Depends(dependencies.require_current_admin_user),
     session: Session = Depends(get_session),
 ) -> AdminOverviewRead:
     del current_user
-    worker_statuses = {
-        status: int(count)
-        for status, count in session.execute(select(WorkerNode.status, func.count()).group_by(WorkerNode.status)).all()
-    }
+    worker_statuses = _effective_worker_statuses(session)
     queue = {
         status: int(count)
         for status, count in session.execute(select(InferenceJob.status, func.count()).group_by(InferenceJob.status)).all()
@@ -932,10 +933,7 @@ async def get_dialogue_lab_model_runtime(
     del current_user
     summary = SharedConfigService(session).runtime_summary()
     provider = await _admin_provider_projection()
-    worker_statuses = {
-        status: int(count)
-        for status, count in session.execute(select(WorkerNode.status, func.count()).group_by(WorkerNode.status)).all()
-    }
+    worker_statuses = _effective_worker_statuses(session)
     queue = {
         status: int(count)
         for status, count in session.execute(select(InferenceJob.status, func.count()).group_by(InferenceJob.status)).all()
@@ -2674,7 +2672,7 @@ def get_admin_sessions(
     for record in records:
         owner = session.get(User, record.owner_user_id) if record.owner_user_id is not None else None
         last_message = session.scalar(
-            select(Message).where(Message.session_id == record.id).order_by(Message.created_at.desc()).limit(1)
+            select(Message).where(Message.session_id == record.id).order_by(*message_order_desc()).limit(1)
         )
         result.append(
             AdminSessionRead(

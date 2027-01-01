@@ -8,14 +8,40 @@ const modeLabels: Record<ModelMode, string> = {
   HYBRID_AGENT: '混合代理',
 }
 
+const stateLabels: Record<string, string> = {
+  REGISTERED: '待命（按需加载）',
+  LOADING: '加载中',
+  READY: '就绪',
+  INFERENCING: '推理中',
+  DRAINING: '释放中',
+  OFFLINE: '离线',
+}
+
 function describeModel(model: ModelRuntime['models'][number]) {
-  const state = model.state === 'LOADING' ? '加载中' : model.active_requests > 0 ? `推理中 × ${model.active_requests}`
-    : model.state === 'READY' ? '就绪' : ''
-  return [model.model_type, model.state, state, !model.available && '不可用'].filter(Boolean).join(' ')
+  const state = model.state === 'LOADING'
+    ? stateLabels.LOADING
+    : model.active_requests > 0
+      ? `推理中 × ${model.active_requests}`
+      : stateLabels[model.state] ?? ''
+  const loaded = model.loaded_model ? `(${model.loaded_model})` : ''
+  return [model.model_type, model.state, state, loaded, !model.available && '不可用'].filter(Boolean).join(' ')
+}
+
+function describeGpu(gpu: ModelRuntime['gpu']): string {
+  if (!gpu) return ''
+  const parts: string[] = []
+  if (gpu.name) parts.push(gpu.name)
+  if (gpu.used_mib != null && gpu.total_mib != null) {
+    parts.push(`显存 ${gpu.used_mib}/${gpu.total_mib} MiB`)
+  } else if (gpu.used_mib != null && gpu.free_mib != null) {
+    parts.push(`显存已用 ${gpu.used_mib} MiB / 可用 ${gpu.free_mib} MiB`)
+  }
+  return parts.join(' · ')
 }
 
 export function ChatRuntimeControls({ chat, sending }: { chat: ChatRuntime; sending: boolean }) {
   const { runtime, options, select } = chat
+  const gpuSummary = describeGpu(runtime.gpu)
   return (
     <div className="chat-runtime">
       <label>模型模式
@@ -31,7 +57,11 @@ export function ChatRuntimeControls({ chat, sending }: { chat: ChatRuntime; send
         允许外部分析{!runtime.external_analysis_allowed && '（服务端未开放）'}
       </label>}
       <button className="nav-button" type="button" onClick={chat.refresh}>刷新模型状态</button>
-      <span role="status">排队 {runtime.queue_depth}{runtime.models.map((model) => ` · ${describeModel(model)}`)}</span>
+      <span role="status">
+        排队 {runtime.queue_depth}
+        {runtime.models.map((model) => ` · ${describeModel(model)}`)}
+        {gpuSummary ? ` · ${gpuSummary}` : ''}
+      </span>
       {chat.error && <span role="alert">状态刷新失败：{chat.error}</span>}
       {!options.model_mode && <span role="alert">暂无可用模式</span>}
     </div>
@@ -51,48 +81,98 @@ export function MessageSpeech({ chat, messageId }: { chat: ChatRuntime; messageI
   )
 }
 
-function SpeechPlayer({ audio }: { audio: Blob[] }) {
+export function SpeechPlayer({ audio }: { audio: Blob[] }) {
   const player = useRef<HTMLAudioElement>(null)
+  const playbackGen = useRef(0)
+  const stopped = useRef(false)
   const [index, setIndex] = useState(0)
   const [hint, setHint] = useState('')
   const [urls, setUrls] = useState<string[]>([])
 
   useEffect(() => {
+    const element = player.current
     const created = audio.map((blob) => URL.createObjectURL(blob))
     setUrls(created)
-    return () => created.forEach((url) => URL.revokeObjectURL(url))
+    return () => {
+      playbackGen.current += 1
+      stopped.current = true
+      if (element) {
+        element.pause()
+        element.removeAttribute('src')
+        if (typeof element.load === 'function') {
+          try {
+            element.load()
+          } catch {
+            // jsdom/non-media environments may not implement HTMLMediaElement.load
+          }
+        }
+      }
+      created.forEach((url) => URL.revokeObjectURL(url))
+    }
   }, [audio])
 
   useEffect(() => {
     const element = player.current
     if (!element || !urls.length) return
-    element.src = urls[0]
+    const gen = ++playbackGen.current
+    stopped.current = false
     setIndex(0)
+    setHint('')
+    element.src = urls[0]
+    element.currentTime = 0
     void element.play().catch(() => {
-      if (element.src === urls[0]) setHint('未能自动播放，请手动播放')
+      if (playbackGen.current === gen && !stopped.current && element.src === urls[0]) {
+        setHint('未能自动播放，请手动播放')
+      }
     })
   }, [urls])
 
   const advance = () => {
+    if (stopped.current) return
     const element = player.current
     if (!element) return
     const next = index + 1
     if (next < urls.length) {
+      const gen = ++playbackGen.current
       setIndex(next)
       element.src = urls[next]
-      void element.play().catch(() => setHint('未能自动播放，请手动播放'))
+      element.currentTime = 0
+      void element.play().catch(() => {
+        if (playbackGen.current === gen && !stopped.current) {
+          setHint('未能自动播放，请手动播放')
+        }
+      })
     }
   }
 
   const stopPlayback = () => {
+    playbackGen.current += 1
+    stopped.current = true
+    setHint('')
+    setIndex(0)
     const element = player.current
     if (!element) return
     element.pause()
+    if (urls[0]) {
+      element.src = urls[0]
+    }
     element.currentTime = 0
+    if (typeof element.load === 'function') {
+      try {
+        element.load()
+      } catch {
+        // jsdom/non-media environments may not implement HTMLMediaElement.load
+      }
+    }
+  }
+
+  const handlePlay = () => {
+    stopped.current = false
+    setHint('')
   }
 
   return <>
-    <audio ref={player} controls aria-label="播放语音" onEnded={advance} onPlaying={() => setHint('')} />
+    <audio ref={player} controls aria-label="播放语音" onEnded={advance} onPlay={handlePlay} onPlaying={handlePlay} />
     <button type="button" onClick={stopPlayback}>停止语音</button>
     {urls.length > 1 && <span role="status">语音进度：第 {index + 1} / {urls.length} 段</span>}
     {hint && <span>{hint}</span>}
