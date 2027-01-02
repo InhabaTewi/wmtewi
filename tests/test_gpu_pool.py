@@ -155,3 +155,23 @@ def test_idle_unload_seconds_rejects_negative():
     pool = MultiModelManager(device.inventory)
     with pytest.raises(ValueError):
         register(pool, device, "bad", 1, idle_unload_seconds=-1)
+
+
+def test_failed_start_releases_process_even_when_drain_cannot_reach_it():
+    device = Device()
+    pool = MultiModelManager(device.inventory, reserve_mib=1)
+    register(pool, device, "a", 1)
+    provider = pool.slots["a"].runtime
+
+    def wedged_start():
+        Fake.start(provider)
+        raise RuntimeError("MODEL_STARTUP_TIMEOUT")
+
+    def unreachable_drain():
+        raise RuntimeError("slots 503")
+
+    provider.start, provider.drain = wedged_start, unreachable_drain
+    with pytest.raises(RuntimeError, match="MODEL_STARTUP_TIMEOUT"):
+        pool.infer("a", "hello")
+    assert device.events == [(1, "start"), (1, "release")]
+    assert device.used == {999: 2} and provider.pid is None

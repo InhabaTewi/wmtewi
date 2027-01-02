@@ -278,6 +278,23 @@ def test_chat_timeout_force_stops_wedged_process_and_allows_clean_reload(setup_m
     assert not manager._lock_held
 
 
+def test_stop_kills_wedged_process_that_ignores_graceful_exit(setup_manager):
+    manager, processes, _healthy = setup_manager
+    manager.start()
+    wedged = processes[0]
+    killed = []
+    wedged.send_signal = lambda _sig: None
+
+    def kill():
+        killed.append(wedged.pid)
+        wedged.returncode = -9
+
+    wedged.kill = kill
+    manager.stop(timeout=0.01)
+    assert killed == [wedged.pid]
+    assert manager.pid is None and not manager._lock_held
+
+
 def test_old_request_timeout_does_not_stop_replaced_process(setup_manager, monkeypatch):
     manager, processes, _ = setup_manager
     manager.start()

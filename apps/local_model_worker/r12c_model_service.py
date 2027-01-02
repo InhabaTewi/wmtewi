@@ -401,13 +401,28 @@ class ModelServiceManager:
     def _stop_owned(self, timeout: float) -> None:
         process = self._process
         if process is not None and process.poll() is None:
-            self._stop_process(process, timeout)
+            try:
+                self._stop_process(process, timeout)
+            except ModelServiceError:
+                if process.poll() is not None:
+                    raise
+                # A CUDA-wedged llama-server ignores graceful exit; leaving it alive orphans its port and VRAM.
+                self._kill_owned(process, timeout)
         self._verified_pid = None
         self._process = None
         if self._log is not None:
             self._log.close()
             self._log = None
         self._release_lock()
+
+    def _kill_owned(self, process: subprocess.Popen, timeout: float) -> None:
+        try:
+            process.kill()
+            process.wait(timeout=max(timeout, 5.0))
+        except (OSError, subprocess.SubprocessError) as exc:
+            if process.poll() is None:
+                self._verified_pid = None
+                raise ModelServiceError("MODEL_FORCED_STOP_UNCONFIRMED") from exc
 
     def _stop_timed_out_process(self, process: subprocess.Popen) -> None:
         with self._lifecycle_lock:
@@ -425,13 +440,7 @@ class ModelServiceManager:
             try:
                 self._stop_process(process, min(timeout, 3.0))
             except ModelServiceError:
-                try:
-                    process.kill()
-                    process.wait(timeout=max(timeout, 5.0))
-                except (OSError, subprocess.SubprocessError) as exc:
-                    if process.poll() is None:
-                        self._verified_pid = None
-                        raise ModelServiceError("MODEL_FORCED_STOP_UNCONFIRMED") from exc
+                self._kill_owned(process, timeout)
         self._verified_pid = None
         self._process = None
         if self._log is not None:

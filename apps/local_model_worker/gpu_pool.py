@@ -246,7 +246,11 @@ class MultiModelManager:
             with self.condition:
                 slot.state, slot.error = "FAILED", type(exc).__name__
             if provider.pid is not None:
-                provider.drain()
+                try:
+                    provider.drain()
+                except Exception:
+                    # A failed start may never serve /slots; reclaiming the process matters more than drain proof.
+                    pass
                 provider.release()
             raise
         with self.condition:
