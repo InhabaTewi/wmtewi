@@ -1,6 +1,7 @@
 import hashlib
 import json
 import random
+import re
 from asyncio import sleep
 from typing import Any
 
@@ -19,6 +20,8 @@ from packages.providers.base import (
 )
 from packages.providers.model_health import model_listing_health
 
+
+SAFE_IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}")
 
 class ExternalOpenAIProvider:
     name = "external-openai"
@@ -111,6 +114,11 @@ class ExternalOpenAIProvider:
         metadata: dict[str, int | str | bool] = {
             "response_sha256": hashlib.sha256(response.content).hexdigest(),
         }
+        for header in ("x-request-id", "request-id", "x-ds-trace-id"):
+            value = response.headers.get(header)
+            if value and SAFE_IDENTIFIER.fullmatch(value):
+                metadata["provider_request_id"] = value
+                break
         if body is None:
             try:
                 body = response.json()
@@ -118,6 +126,10 @@ class ExternalOpenAIProvider:
                 return metadata
         if not isinstance(body, dict):
             return metadata
+        for field, name in (("model", "response_model"), ("id", "response_id")):
+            value = body.get(field)
+            if isinstance(value, str) and SAFE_IDENTIFIER.fullmatch(value):
+                metadata[name] = value
         usage = body.get("usage")
         if isinstance(usage, dict):
             for name in ("prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens"):
@@ -127,6 +139,10 @@ class ExternalOpenAIProvider:
             details = usage.get("prompt_tokens_details")
             if isinstance(details, dict) and type(details.get("cached_tokens")) is int and details["cached_tokens"] >= 0:
                 metadata["prompt_cache_hit_tokens"] = details["cached_tokens"]
+            completion = usage.get("completion_tokens_details")
+            if (isinstance(completion, dict) and type(completion.get("reasoning_tokens")) is int
+                    and completion["reasoning_tokens"] >= 0):
+                metadata["reasoning_tokens"] = completion["reasoning_tokens"]
         choices = body.get("choices")
         if isinstance(choices, list) and choices and isinstance(choices[0], dict):
             finish_reason = choices[0].get("finish_reason")

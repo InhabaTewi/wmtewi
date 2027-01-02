@@ -21,6 +21,8 @@ from packages.schemas.model_routing import DataScope, ExternalMode, RoutingOptio
 
 
 logger = logging.getLogger(__name__)
+# uvicorn configures only its own loggers; a child of uvicorn.error makes the call audit visible in container logs.
+audit_logger = logging.getLogger("uvicorn.error.external_model_audit")
 NUMBERS = re.compile(r"(?<!\w)[+-]?\d+(?:[.,]\d+)*(?:%|[年月日元]|[ \t]?(?:ms|kg|GB|km|USD|CNY)\b)?")
 
 
@@ -142,6 +144,13 @@ class ManagedChatRouter(ProviderRouter):
                         task.cancel()
                     await asyncio.gather(task, return_exceptions=True)
                 complete(self.factory, trace, target, outcome, round((monotonic() - started) * 1000), metadata, error)
+                audit_logger.info(
+                    "Managed external call trace=%s provider=%s requested_model=%s response_model=%s "
+                    "provider_request_id=%s response_id=%s outcome=%s error=%s finish=%s reasoning_tokens=%s",
+                    trace, target.model.provider, target.model.remote_model, metadata.get("response_model"),
+                    metadata.get("provider_request_id"), metadata.get("response_id"), outcome, error,
+                    metadata.get("finish_reason"), metadata.get("reasoning_tokens"),
+                )
             finally:
                 await provider.aclose()
 

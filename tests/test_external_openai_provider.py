@@ -64,6 +64,33 @@ async def test_external_provider_returns_safe_token_and_finish_metadata() -> Non
 
 
 @pytest.mark.asyncio
+async def test_external_provider_records_vendor_identity_without_unsafe_values() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"x-request-id": "req_abc-123"},
+            json={
+                "id": "chatcmpl bad\nid", "model": "gpt-5.4-mini-2026-03-17",
+                "choices": [{"finish_reason": "stop", "message": {"content": '{"speech":"pong"}'}}],
+                "usage": {"prompt_tokens": 3, "completion_tokens": 9,
+                          "completion_tokens_details": {"reasoning_tokens": 4}},
+            },
+        )
+
+    provider = ExternalOpenAIProvider(base_url="https://llm.example/v1", api_key="secret", model_id="test-model",
+                                      transport=httpx.MockTransport(handler))
+
+    _, metadata = await provider.generate_with_chat_template_diagnostics(
+        [{"role": "user", "content": "ping"}], AgentResponse, "trace-1", chat_template_kwargs={},
+    )
+
+    assert metadata["response_model"] == "gpt-5.4-mini-2026-03-17"
+    assert metadata["provider_request_id"] == "req_abc-123"
+    assert metadata["reasoning_tokens"] == 4
+    assert "response_id" not in metadata
+
+
+@pytest.mark.asyncio
 async def test_external_provider_reports_truncated_invalid_json_without_response_content() -> None:
     async def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
