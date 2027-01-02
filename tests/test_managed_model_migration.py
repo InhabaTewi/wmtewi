@@ -3,19 +3,26 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session
 
 from packages.persistence.models import (
-    Base, ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference, User,
+    Base, ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference,
+    QQBindingAttempt, QQBindingChallenge, QQIdentityBinding, QQRuntimePolicy, User,
 )
 from packages.schemas.model_routing import RoutingOptions
 
 
 NEW_TABLES = {model.__tablename__ for model in (
     ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference,
+    QQBindingAttempt, QQBindingChallenge, QQIdentityBinding, QQRuntimePolicy,
 )}
+QQ_EVENT_COLUMNS = {
+    "bot_id", "message_type", "group_id", "outbound_target", "delivery_attempted_at", "failure_category",
+}
 
 
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql"])
@@ -38,6 +45,12 @@ def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_pat
             Base.metadata.create_all(connection, tables=[
                 table for table in Base.metadata.sorted_tables if table.name not in NEW_TABLES
             ])
+            with Operations.context(MigrationContext.configure(connection)) as operations:
+                with operations.batch_alter_table("channel_events") as batch:
+                    batch.drop_index("ix_channel_events_bot_id")
+                    batch.drop_index("ix_channel_events_group_id")
+                    for column in QQ_EVENT_COLUMNS:
+                        batch.drop_column(column)
             connection.commit()
             command.stamp(config, "20270102_0042")
         else:
@@ -52,7 +65,7 @@ def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_pat
         command.upgrade(config, "head")
         command.upgrade(config, "head")
         assert NEW_TABLES.issubset(inspect(connection).get_table_names())
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270103_0043"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270104_0044"
         connection.rollback()
 
         with Session(connection) as session:

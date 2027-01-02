@@ -100,20 +100,29 @@ def managed_chat_router(request: UserChatMessageCreate, configured: ProviderRout
                              consent_revision=request.consent_revision)
 
 
-def qq_chat_router(configured: ProviderRouter) -> ProviderRouter:
+def qq_chat_router(
+    configured: ProviderRouter,
+    *,
+    mode: str | None = None,
+    allow_external_analysis: bool | None = None,
+) -> ProviderRouter:
     """QQ chat: mode and external-analysis authorization come from trusted server
     configuration (``qq_chat_mode`` / ``qq_allow_external_analysis``), never from
     ordinary QQ message text. This removes the legacy ``prefer_local_with_cloud_fallback``
     auto-cloud behavior: LOCAL_ONLY fails clearly instead of falling back to the cloud.
     """
-    mode = settings.qq_chat_mode
-    analyze = settings.qq_allow_external_analysis and mode == "HYBRID_AGENT"
+    mode = mode or settings.qq_chat_mode
+    external_analysis_allowed = (
+        settings.qq_allow_external_analysis
+        and (allow_external_analysis if allow_external_analysis is not None else True)
+    )
+    analyze = external_analysis_allowed and mode == "HYBRID_AGENT"
     return explicit_mode_router(
         mode,
         analyze,
         configured,
         pool_worker_id=settings.web_pool_worker_id,
-        allow_external_analysis=settings.qq_allow_external_analysis,
+        allow_external_analysis=external_analysis_allowed,
     )
 
 

@@ -4,10 +4,16 @@ Covers the inbound adapter, the outbound NapCat HTTP sender, the inbound
 authorization guard, and the end-to-end QQ channel service flow (dedup,
 persona binding, reply, outbound status) against an in-memory SQLite DB.
 """
+import asyncio
+import json
+from types import SimpleNamespace
 import httpx
 import pytest
 from fastapi import HTTPException
 from pydantic import BaseModel, SecretStr
+from sqlalchemy import select
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from apps.control_api import dependencies
 from packages.channels.outbound import (
@@ -17,13 +23,14 @@ from packages.channels.outbound import (
 )
 from packages.channels.qq import (
     QQChannelService,
+    cancel_onebot_recalled_event,
     onebot_to_channel_message,
     outbound_error_code,
 )
 from packages.persona.repository import PersonaRepository
-from packages.persistence.models import CharacterCard, CharacterScopeBinding
+from packages.persistence.models import Base, ChannelEvent, CharacterCard, CharacterScopeBinding
 from packages.providers.router import ProviderRouter
-from packages.schemas.chat import AgentResponse, ChatRequest
+from packages.schemas.chat import AgentResponse
 from packages.schemas.channel import ChannelMessage
 from packages.schemas.persona import PersonaPackage
 from packages.schemas.qq import OneBotEvent, OneBotMessageSegment, OneBotSender
@@ -44,7 +51,7 @@ def test_onebot_private_text_message():
     assert adapted.message.channel_user_key == "12345"
     assert adapted.message.channel_session_key == "private:12345"
     assert adapted.message.content == "你好"
-    assert adapted.message.raw_event_id == "message:99"
+    assert adapted.message.raw_event_id == "onebot:v11:bot:unknown:private:12345:message:99"
     assert adapted.display_name == "Tester"
     assert adapted.message_id == "99"
     assert adapted.outbound_kind == "private"
@@ -53,14 +60,22 @@ def test_onebot_private_text_message():
 
 def test_onebot_group_text_message_prefers_card_name():
     event = OneBotEvent(
-        post_type="message", message_type="group", user_id=7, group_id=100,
-        message_id=5, message="在吗", sender=OneBotSender(card="未梦小助手", nickname="小号"),
+        post_type="message", self_id=900, message_type="group", user_id=7, group_id=100,
+        message_id=5,
+        message=[
+            OneBotMessageSegment(type="at", data={"qq": "900"}),
+            OneBotMessageSegment(type="text", data={"text": "在吗"}),
+        ],
+        sender=OneBotSender(card="未梦小助手", nickname="小号"),
     )
-    adapted = onebot_to_channel_message(event)
+    adapted = onebot_to_channel_message(
+        event, group_enabled=True, group_allowlist={"100"}, require_group_mention=True,
+    )
     assert adapted.message.channel_session_key == "group:100:user:7"
     assert adapted.outbound_kind == "group"
     assert adapted.outbound_target == "100"
     assert adapted.display_name == "未梦小助手"
+    assert adapted.mention_user_id == "7"
 
 
 def test_onebot_ignores_non_message_post_type():
@@ -87,6 +102,61 @@ def test_onebot_ignores_blank_content():
 def test_onebot_ignores_group_without_group_id():
     event = OneBotEvent(post_type="message", message_type="group", user_id=1, message="hi")
     assert onebot_to_channel_message(event).action == "ignored"
+
+
+def test_onebot_group_requires_explicit_enable_allowlist_and_mention():
+    event = OneBotEvent(
+        post_type="message", self_id=900, message_type="group",
+        user_id=7, group_id=100, message="在吗",
+    )
+    assert onebot_to_channel_message(event, group_enabled=True, group_allowlist={"100"}).action == "ignored"
+    assert onebot_to_channel_message(
+        event, group_enabled=True, group_allowlist={"200"}, require_group_mention=False,
+    ).action == "ignored"
+
+
+def test_onebot_ignores_self_and_known_bot_messages():
+    own = OneBotEvent(
+        post_type="message", self_id=900, message_type="private", user_id=900, message="loop",
+    )
+    other_bot = OneBotEvent(
+        post_type="message", self_id=900, message_type="private", user_id=901, message="bot",
+    )
+    assert onebot_to_channel_message(own).action == "ignored"
+    assert onebot_to_channel_message(other_bot, known_bot_user_ids={"901"}).action == "ignored"
+
+
+def test_onebot_namespaces_message_id_by_bot_and_conversation():
+    private = OneBotEvent(
+        post_type="message", self_id=900, message_type="private", user_id=7,
+        message_id=5, message="hi",
+    )
+    group = OneBotEvent(
+        post_type="message", self_id=900, message_type="group", user_id=7,
+        group_id=100, message_id=5, message="hi",
+    )
+    private_message = onebot_to_channel_message(private).message
+    group_message = onebot_to_channel_message(
+        group, group_enabled=True, group_allowlist={"100"}, require_group_mention=False,
+    ).message
+    assert private_message.raw_event_id != group_message.raw_event_id
+
+
+def test_onebot_extracts_mention_and_reply_segments():
+    event = OneBotEvent(
+        post_type="message", self_id=900, message_type="group", user_id=7,
+        group_id=100, message_id=6,
+        message=[
+            OneBotMessageSegment(type="reply", data={"id": "5"}),
+            OneBotMessageSegment(type="at", data={"qq": "900"}),
+            OneBotMessageSegment(type="text", data={"text": " 你好"}),
+        ],
+    )
+    adapted = onebot_to_channel_message(
+        event, group_enabled=True, group_allowlist={"100"}, require_group_mention=True,
+    )
+    assert adapted.message.content == "你好"
+    assert adapted.reply_to_message_id == "5"
 
 
 def test_onebot_concatenates_text_segments():
@@ -138,7 +208,7 @@ async def test_napcat_private_send_success():
         captured["url"] = str(request.url)
         captured["auth"] = request.headers["Authorization"]
         captured["json"] = request.read().decode("utf-8")
-        return httpx.Response(200, json={"status": "ok"})
+        return httpx.Response(200, json={"status": "ok", "retcode": 0, "data": {"message_id": 88}})
 
     sender = _napcat_sender(ok)
     result = await sender.send_private_text("u1", "你好")
@@ -146,7 +216,37 @@ async def test_napcat_private_send_success():
     assert captured["url"] == "http://127.0.0.1:3000/send_private_msg"
     assert captured["auth"] == "Bearer napcat-token"
     assert '"user_id":"u1"' in captured["json"]
-    assert '"message":"你好"' in captured["json"]
+    assert '"text":"你好"' in captured["json"]
+
+
+@pytest.mark.asyncio
+async def test_napcat_group_send_uses_typed_reply_and_mention_segments():
+    captured = {}
+
+    def ok(request: httpx.Request) -> httpx.Response:
+        captured["payload"] = request.read().decode("utf-8")
+        return httpx.Response(200, json={"status": "ok", "retcode": 0, "data": {"message_id": 88}})
+
+    result = await _napcat_sender(ok).send_group_text(
+        "100", "你好", mention_user_id="7", reply_to_message_id="6",
+    )
+    assert result.status == "sent"
+    payload = json.loads(captured["payload"])
+    assert payload["message"] == [
+        {"type": "reply", "data": {"id": "6"}},
+        {"type": "at", "data": {"qq": "7"}},
+        {"type": "text", "data": {"text": "你好"}},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_napcat_rejects_onebot_api_failure_even_when_http_succeeds():
+    def api_error(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"status": "failed", "retcode": 100, "data": None})
+
+    with pytest.raises(QQOutboundError) as exc:
+        await _napcat_sender(api_error).send_private_text("u1", "hi")
+    assert exc.value.code == "api_rejected"
 
 
 @pytest.mark.asyncio
@@ -226,10 +326,14 @@ class FakeProvider:
     name = "fake-api"
     model_id = "fake-model"
 
+    def __init__(self) -> None:
+        self.calls = 0
+
     async def health(self) -> bool:
         return True
 
     async def generate(self, messages, response_schema: type[BaseModel], trace_id: str) -> BaseModel:
+        self.calls += 1
         return AgentResponse(speech="你好，未梦。")
 
 
@@ -237,11 +341,18 @@ class RecordingSender:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
 
-    async def send_private_text(self, user_id: str, text: str) -> QQOutboundResult:
+    async def send_private_text(
+        self, user_id: str, text: str, *, reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del reply_to_message_id
         self.sent.append(("private", user_id, text))
         return QQOutboundResult(enabled=True, status="sent")
 
-    async def send_group_text(self, group_id: str, text: str) -> QQOutboundResult:
+    async def send_group_text(
+        self, group_id: str, text: str, *, mention_user_id: str | None = None,
+        reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del mention_user_id, reply_to_message_id
         self.sent.append(("group", group_id, text))
         return QQOutboundResult(enabled=True, status="sent")
 
@@ -286,3 +397,169 @@ async def test_qq_process_end_to_end_and_dedup(session):
     assert again.reply.content == "你好，未梦。"
     assert again.outbound == QQOutboundResult(enabled=True, status="skipped_duplicate")
     assert len(sender.sent) == 1
+
+
+@pytest.mark.asyncio
+async def test_qq_outbound_disabled_is_a_hard_no_send_gate(session):
+    PersonaRepository(session).upsert_version(
+        PersonaPackage(persona_id="inaba", version="inaba-1", display_name="Inaba",
+                       system_prompt="Stay in character.")
+    )
+    provider = FakeProvider()
+    sender = RecordingSender()
+    message = ChannelMessage(
+        channel="qq", channel_user_key="12345", channel_session_key="private:12345",
+        message_type="text", content="你好", raw_event_id="message:no-outbound",
+    )
+
+    result = await QQChannelService(session, ProviderRouter(external=provider)).process(
+        message, display_name="测试用户", message_id="2",
+        outbound_sender=sender, outbound_enabled=False,
+        outbound_kind="private", outbound_target="12345",
+    )
+    event = session.scalar(select(ChannelEvent).where(ChannelEvent.raw_event_id == "message:no-outbound"))
+    assert event is not None
+    assert result.outbound == QQOutboundResult(enabled=False, status="disabled")
+    assert event.status == "GENERATED"
+    assert sender.sent == []
+
+
+@pytest.mark.asyncio
+async def test_qq_delivery_timeout_is_unknown_and_never_automatically_retried(session):
+    PersonaRepository(session).upsert_version(
+        PersonaPackage(persona_id="inaba", version="inaba-1", display_name="Inaba",
+                       system_prompt="Stay in character.")
+    )
+
+    class TimeoutSender(RecordingSender):
+        async def send_private_text(
+            self, user_id: str, text: str, *, reply_to_message_id: str | None = None,
+        ) -> QQOutboundResult:
+            del reply_to_message_id
+            self.sent.append(("private", user_id, text))
+            raise QQOutboundError("timeout")
+
+    provider = FakeProvider()
+    sender = TimeoutSender()
+    router = ProviderRouter(external=provider)
+    service = QQChannelService(session, router)
+    message = ChannelMessage(
+        channel="qq", channel_user_key="12345", channel_session_key="private:12345",
+        message_type="text", content="你好", raw_event_id="message:timeout",
+    )
+    first = await service.process(
+        message, display_name="测试用户", message_id="3",
+        outbound_sender=sender, outbound_enabled=True,
+        outbound_kind="private", outbound_target="12345",
+    )
+    second = await service.process(
+        message, display_name="测试用户", message_id="3",
+        outbound_sender=sender, outbound_enabled=True,
+        outbound_kind="private", outbound_target="12345",
+    )
+    event = session.scalar(select(ChannelEvent).where(ChannelEvent.raw_event_id == "message:timeout"))
+    assert event is not None
+    assert first.outbound == QQOutboundResult(enabled=True, status="delivery_unknown")
+    assert event.status == "DELIVERY_UNKNOWN"
+    assert second.outbound.status == "skipped_duplicate"
+    assert provider.calls == 1
+    assert len(sender.sent) == 1
+
+
+@pytest.mark.asyncio
+async def test_duplicate_during_outbound_claim_does_not_start_second_delivery(session):
+    PersonaRepository(session).upsert_version(
+        PersonaPackage(persona_id="inaba", version="inaba-1", display_name="Inaba",
+                       system_prompt="Stay in character.")
+    )
+
+    class BlockingSender(RecordingSender):
+        def __init__(self) -> None:
+            super().__init__()
+            self.started = asyncio.Event()
+            self.release = asyncio.Event()
+
+        async def send_private_text(
+            self, user_id: str, text: str, *, reply_to_message_id: str | None = None,
+        ) -> QQOutboundResult:
+            del reply_to_message_id
+            self.sent.append(("private", user_id, text))
+            self.started.set()
+            await self.release.wait()
+            return QQOutboundResult(enabled=True, status="sent")
+
+    provider = FakeProvider()
+    sender = BlockingSender()
+    service = QQChannelService(session, ProviderRouter(external=provider))
+    message = ChannelMessage(
+        channel="qq", channel_user_key="12345", channel_session_key="private:12345",
+        message_type="text", content="你好", raw_event_id="message:sending",
+    )
+    first_task = asyncio.create_task(service.process(
+        message, display_name="测试用户", message_id="5",
+        outbound_sender=sender, outbound_enabled=True,
+        outbound_kind="private", outbound_target="12345",
+    ))
+    await asyncio.wait_for(sender.started.wait(), timeout=2)
+    duplicate = await service.process(
+        message, display_name="测试用户", message_id="5",
+        outbound_sender=sender, outbound_enabled=True,
+        outbound_kind="private", outbound_target="12345",
+    )
+    sender.release.set()
+    first = await first_task
+    assert duplicate.outbound == QQOutboundResult(enabled=True, status="skipped_duplicate")
+    assert first.outbound == QQOutboundResult(enabled=True, status="sent")
+    assert provider.calls == 1
+    assert len(sender.sent) == 1
+
+
+@pytest.mark.asyncio
+async def test_recall_during_generation_cancels_before_outbound(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'qq-recall.db'}")
+    Base.metadata.create_all(engine)
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    async def delayed_chat(*args, **kwargs):
+        del args, kwargs
+        started.set()
+        await release.wait()
+        return SimpleNamespace(response=AgentResponse(speech="must not be sent"))
+
+    monkeypatch.setattr("packages.channels.qq.ChatService.chat", delayed_chat)
+    with Session(engine) as session:
+        PersonaRepository(session).upsert_version(
+            PersonaPackage(persona_id="inaba", version="inaba-1", display_name="Inaba",
+                           system_prompt="Stay in character.")
+        )
+        sender = RecordingSender()
+        service = QQChannelService(session, ProviderRouter(external=FakeProvider()))
+        message = ChannelMessage(
+            channel="qq", channel_user_key="12345", channel_session_key="private:12345",
+            message_type="text", content="please recall", raw_event_id="message:recall",
+            metadata={"onebot_bot_id": "100", "onebot_message_type": "private"},
+        )
+        task = asyncio.create_task(service.process(
+            message, display_name="测试用户", message_id="44",
+            outbound_sender=sender, outbound_enabled=True,
+            outbound_kind="private", outbound_target="12345",
+        ))
+        await asyncio.wait_for(started.wait(), timeout=2)
+        with Session(engine) as recall_session:
+            cancelled = cancel_onebot_recalled_event(
+                recall_session,
+                OneBotEvent(
+                    post_type="notice", notice_type="friend_recall",
+                    self_id="100", message_id="44",
+                ),
+            )
+        assert cancelled is True
+        release.set()
+        result = await task
+        event = session.scalar(select(ChannelEvent).where(ChannelEvent.raw_event_id == "message:recall"))
+        assert event is not None
+        assert event.status == "CANCELLED"
+        assert result.action == "ignored"
+        assert sender.sent == []
+    engine.dispose()

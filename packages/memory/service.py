@@ -59,10 +59,13 @@ class MemoryWriteError(ValueError):
 def qq_memory_group(record: SessionRecord | None) -> str | None:
     if record is None or record.channel != "qq" or not record.channel_user_key:
         return None
-    prefix, suffix = "qq:group:", f":user:{record.channel_user_key}"
-    if not record.id.startswith(prefix) or not record.id.endswith(suffix):
+    prefix, separator, remainder = record.id.partition(":user:")
+    if not separator or not prefix.startswith("qq:group:"):
         return None
-    group_id = record.id[len(prefix):-len(suffix)]
+    user_key, owner_separator, owner_id = remainder.partition(":owner:")
+    if user_key != record.channel_user_key or (owner_separator and not owner_id):
+        return None
+    group_id = prefix.removeprefix("qq:group:")
     return f"qq:{group_id}" if group_id.isascii() and group_id.isdecimal() else None
 
 

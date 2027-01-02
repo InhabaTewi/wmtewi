@@ -22,7 +22,9 @@ class ChannelReply(BaseModel):
 
 class ChannelOutboundRead(BaseModel):
     enabled: bool
-    status: Literal["noop", "sent", "failed", "skipped_duplicate"]
+    status: Literal[
+        "noop", "disabled", "sent", "failed", "delivery_unknown", "skipped_duplicate",
+    ]
 
 
 class ChannelWebhookResponse(BaseModel):

@@ -378,14 +378,71 @@ class ChannelEvent(TimestampedModel, Base):
     raw_event_id: Mapped[str] = mapped_column(String(256))
     channel_user_key: Mapped[str] = mapped_column(String(256), index=True)
     channel_session_key: Mapped[str] = mapped_column(String(256), index=True)
+    bot_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    message_type: Mapped[str | None] = mapped_column(String(16))
+    group_id: Mapped[str | None] = mapped_column(String(32), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
     chat_session_id: Mapped[str] = mapped_column(ForeignKey("sessions.id"), index=True)
     message_id: Mapped[str | None] = mapped_column(String(256), index=True)
     status: Mapped[str] = mapped_column(String(32), default="received", index=True)
     reply_content: Mapped[str | None] = mapped_column(Text)
+    outbound_target: Mapped[str | None] = mapped_column(String(64))
     outbound_status: Mapped[str | None] = mapped_column(String(32), index=True)
+    delivery_attempted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failure_category: Mapped[str | None] = mapped_column(String(64))
     outbound_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     outbound_error_code: Mapped[str | None] = mapped_column(String(64))
+
+
+class QQRuntimePolicy(TimestampedModel, Base):
+    __tablename__ = "qq_runtime_policies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    chat_mode: Mapped[str] = mapped_column(String(16), default="LOCAL_ONLY")
+    group_chat_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    external_analysis_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    outbound_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    emergency_stop: Mapped[bool] = mapped_column(Boolean, default=True)
+    daily_reply_limit: Mapped[int] = mapped_column(Integer, default=200)
+    per_minute_reply_limit: Mapped[int] = mapped_column(Integer, default=5)
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class QQIdentityBinding(Base):
+    __tablename__ = "qq_identity_bindings"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_qq_identity_bindings_user"),)
+
+    provider_subject: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    bound_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class QQBindingChallenge(Base):
+    __tablename__ = "qq_binding_challenges"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    qq_subject: Mapped[str | None] = mapped_column(String(32), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    qq_proof_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class QQBindingAttempt(Base):
+    __tablename__ = "qq_binding_attempts"
+    __table_args__ = (
+        UniqueConstraint("raw_event_id", name="uq_qq_binding_attempts_raw_event_id"),
+        Index("ix_qq_binding_attempts_subject_time", "channel_user_key", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    channel_user_key: Mapped[str] = mapped_column(String(32))
+    raw_event_id: Mapped[str] = mapped_column(String(256))
+    succeeded: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 
 class SessionRecord(TimestampedModel, Base):

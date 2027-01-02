@@ -8,6 +8,7 @@ class OneBotSender(BaseModel):
 
     nickname: str | None = Field(default=None, max_length=256)
     card: str | None = Field(default=None, max_length=256)
+    role: str | None = Field(default=None, max_length=32)
 
 
 class OneBotMessageSegment(BaseModel):
@@ -23,6 +24,8 @@ class OneBotEvent(BaseModel):
     post_type: str
     self_id: int | str | None = None
     message_type: Literal["private", "group"] | None = None
+    sub_type: str | None = Field(default=None, max_length=32)
+    notice_type: str | None = Field(default=None, max_length=64)
     user_id: int | str | None = None
     group_id: int | str | None = None
     message_id: int | str | None = None

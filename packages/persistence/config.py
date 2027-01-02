@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     qq_channel_token: SecretStr | None = None
     qq_chat_mode: Literal["LOCAL_ONLY", "EXTERNAL_ONLY", "HYBRID_AGENT"] = "LOCAL_ONLY"
     qq_allow_external_analysis: bool = False
+    qq_group_enabled: bool = False
+    qq_group_require_mention: bool = True
+    qq_group_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    qq_known_bot_user_ids: Annotated[list[str], NoDecode] = Field(default_factory=list)
     qq_outbound_enabled: bool = False
     qq_napcat_api_base_url: str | None = None
     qq_napcat_access_token: SecretStr | None = None
@@ -109,7 +113,10 @@ class Settings(BaseSettings):
     graph_neo4j_password_file: Path | None = None
     graph_neo4j_database: str = "neo4j"
 
-    @field_validator("allowed_hosts", "cors_origins", "isolated_worker_observer_user_ids", mode="before")
+    @field_validator(
+        "allowed_hosts", "cors_origins", "isolated_worker_observer_user_ids",
+        "qq_group_allowlist", "qq_known_bot_user_ids", mode="before",
+    )
     @classmethod
     def split_csv(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, str):

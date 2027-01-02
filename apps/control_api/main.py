@@ -19,6 +19,23 @@ from packages.providers.base import ProviderError, ProviderTimeoutError
 from packages.auth import PASSWORD_ALGORITHM, create_auth_session, verify_password
 from apps.control_api.dependencies import get_knowledge_service, get_provider_router, get_qq_outbound_sender, get_session
 from packages.channels import QQChannelService, QQOutboundSender, onebot_to_channel_message
+from packages.channels.qq import QQRateLimitError, cancel_onebot_recalled_event
+from packages.channels.qq_identity import (
+    QQBindingError,
+    accept_qq_binding_code,
+    binding_challenge_status,
+    confirm_qq_binding,
+    create_qq_binding_challenge,
+    current_qq_binding,
+    mask_qq_subject,
+    revoke_qq_binding,
+)
+from packages.channels.qq_policy import (
+    QQPolicyError,
+    get_qq_runtime_policy,
+    read_qq_runtime_policy,
+    update_qq_runtime_policy,
+)
 from packages.chat.service import ChatService
 from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, InferenceJobLeaseError, InferenceJobNotFoundError, InferenceJobService
 from packages.knowledge.service import KnowledgeNotFoundError, KnowledgeService
@@ -151,6 +168,17 @@ from packages.schemas.memory import (
 )
 from packages.schemas.persona import PersonaVersionRead
 from packages.schemas.qq import OneBotEvent
+from packages.schemas.qq_management import (
+    QQBindingChallengeCreated,
+    QQBindingChallengeStatus,
+    QQBindingConfirmRequest,
+    QQBindingRead,
+    QQChannelEventRead,
+    QQRuntimePolicyPatch,
+    QQRuntimePolicyRead,
+    QQSimulationRead,
+    QQSimulationRequest,
+)
 from packages.schemas.user import (
     AuthTokenRead,
     ChangeOwnPassword,
@@ -367,38 +395,77 @@ async def receive_qq_onebot_event(
     outbound_sender: QQOutboundSender = Depends(get_qq_outbound_sender),
     review_generator: ReviewCandidateGenerator = Depends(get_review_candidate_generator),
 ) -> ChannelWebhookResponse:
-    adapted = onebot_to_channel_message(event)
+    if cancel_onebot_recalled_event(session, event):
+        return ChannelWebhookResponse(action="ignored")
+    policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
+    review_adapted = onebot_to_channel_message(
+        event,
+        group_enabled=True,
+        group_allowlist={str(event.group_id)} if event.group_id is not None else set(),
+        require_group_mention=False,
+        known_bot_user_ids=set(dependencies.settings.qq_known_bot_user_ids),
+    )
+    if review_adapted.message is not None and review_adapted.outbound_kind == "private":
+        command = review_adapted.message.content.split(maxsplit=1)
+        if (
+            len(command) == 2
+            and command[0].lower() in {"/bind", "bind", "绑定"}
+            and 20 <= len(command[1]) <= 64
+            and command[1].isascii()
+            and all(character.isalnum() or character in "-_" for character in command[1])
+        ):
+            accept_qq_binding_code(
+                session,
+                review_adapted.message.channel_user_key,
+                command[1],
+                raw_event_id=review_adapted.message.raw_event_id,
+            )
+            return ChannelWebhookResponse(action="ignored")
+    if review_adapted.message is not None:
+        review_mode = resolve_review_mode(
+            session,
+            review_adapted.outbound_kind or "private",
+            review_adapted.outbound_target or review_adapted.message.channel_user_key,
+        )
+        if review_mode is not None and review_mode.mode != "off" and review_mode.passive_enabled:
+            if event.self_id is not None and event.message_id is not None:
+                try:
+                    review_event, _, _ = ingest_onebot_event(session, str(event.self_id), event)
+                    if review_event is not None and review_event.status in {"pending", "generating"}:
+                        await generate_review_candidates(
+                            session,
+                            review_event.id,
+                            review_generator,
+                            knowledge_service=knowledge_service,
+                        )
+                except ReviewError as exc:
+                    raise HTTPException(status_code=422, detail=exc.code) from exc
+            return ChannelWebhookResponse(action="ignored")
+    adapted = onebot_to_channel_message(
+        event,
+        group_enabled=policy.effective_group_chat_enabled,
+        group_allowlist=set(dependencies.settings.qq_group_allowlist),
+        require_group_mention=dependencies.settings.qq_group_require_mention,
+        known_bot_user_ids=set(dependencies.settings.qq_known_bot_user_ids),
+    )
     if adapted.message is None:
         return ChannelWebhookResponse(action=adapted.action)
-    review_mode = resolve_review_mode(
-        session,
-        adapted.outbound_kind or "private",
-        adapted.outbound_target or adapted.message.channel_user_key,
+    qq_router = web_models.qq_chat_router(
+        router,
+        mode=policy.effective_chat_mode,
+        allow_external_analysis=policy.effective_external_analysis_enabled,
     )
-    if review_mode is not None and review_mode.mode != "off" and review_mode.passive_enabled:
-        if event.self_id is not None and event.message_id is not None:
-            try:
-                review_event, _, _ = ingest_onebot_event(session, str(event.self_id), event)
-                if review_event is not None and review_event.status in {"pending", "generating"}:
-                    await generate_review_candidates(
-                        session,
-                        review_event.id,
-                        review_generator,
-                        knowledge_service=knowledge_service,
-                    )
-            except ReviewError as exc:
-                raise HTTPException(status_code=422, detail=exc.code) from exc
-        return ChannelWebhookResponse(action="ignored")
-    qq_router = web_models.qq_chat_router(router)
     try:
         result = await QQChannelService(session, qq_router, knowledge_service).process(
             adapted.message,
             display_name=adapted.display_name or adapted.message.channel_user_key,
             message_id=adapted.message_id,
             outbound_sender=outbound_sender,
-            outbound_enabled=dependencies.settings.qq_outbound_enabled,
+            outbound_enabled=policy.effective_outbound_enabled,
             outbound_kind=adapted.outbound_kind or "private",
             outbound_target=adapted.outbound_target or adapted.message.channel_user_key,
+            daily_reply_limit=policy.daily_reply_limit,
+            per_minute_reply_limit=policy.per_minute_reply_limit,
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
@@ -406,6 +473,8 @@ async def receive_qq_onebot_event(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ProviderUnavailableError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except QQRateLimitError as exc:
+        raise HTTPException(status_code=429, detail="QQ channel rate limit reached") from exc
     return ChannelWebhookResponse(
         action=result.action,
         message=result.reply.content if result.reply is not None else None,
@@ -1305,16 +1374,219 @@ async def send_dialogue_debug_message(debug_id: str, request: DebugSendRequest, 
 def get_dialogue_lab_qq_channel(
     current_user: User = Depends(dependencies.require_current_admin_user),
     qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+    session: Session = Depends(get_session),
 ) -> DialogueLabQQChannelRead:
     del current_user
     broker_status = qq_login.status()
+    policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
     return DialogueLabQQChannelRead(
         inbound_enabled=dependencies.settings.qq_channel_token is not None,
-        outbound_enabled=dependencies.settings.qq_outbound_enabled,
+        outbound_enabled=policy.effective_outbound_enabled,
         supported_message_types=["private_text", "group_text"],
         deduplication_enabled=True,
         runtime_control_available=broker_status.broker_state == "healthy",
     )
+
+
+@app.get("/admin/dialogue-lab/qq-channel/policy", response_model=QQRuntimePolicyRead)
+def get_dialogue_lab_qq_policy(
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> QQRuntimePolicyRead:
+    return read_qq_runtime_policy(get_qq_runtime_policy(session))
+
+
+@app.patch("/admin/dialogue-lab/qq-channel/policy", response_model=QQRuntimePolicyRead)
+def patch_dialogue_lab_qq_policy(
+    request: QQRuntimePolicyPatch,
+    current_user: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> QQRuntimePolicyRead:
+    try:
+        policy = update_qq_runtime_policy(session, current_user, request)
+    except QQPolicyError as exc:
+        raise HTTPException(status_code=422, detail="QQ policy confirmation rejected") from exc
+    return read_qq_runtime_policy(policy)
+
+
+@app.get("/admin/dialogue-lab/qq-channel/events", response_model=list[QQChannelEventRead])
+def list_dialogue_lab_qq_events(
+    limit: int = Query(default=100, ge=1, le=500),
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> list[QQChannelEventRead]:
+    rows = session.scalars(
+        select(ChannelEvent)
+        .where(ChannelEvent.channel == "qq")
+        .order_by(ChannelEvent.created_at.desc())
+        .limit(limit)
+    )
+    return [
+        QQChannelEventRead(
+            event_id=row.id,
+            bot_id=row.bot_id,
+            message_type=row.message_type,
+            group_id_masked=_mask_qq_id(row.group_id),
+            user_id_masked=_mask_qq_id(row.channel_user_key) or "***",
+            status=row.status,
+            outbound_status=row.outbound_status,
+            failure_category=row.failure_category,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
+@app.post("/admin/dialogue-lab/qq-channel/simulate", response_model=QQSimulationRead)
+def simulate_dialogue_lab_qq_event(
+    request: QQSimulationRequest,
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> QQSimulationRead:
+    policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
+    adapted = onebot_to_channel_message(
+        request.event,
+        group_enabled=policy.effective_group_chat_enabled,
+        group_allowlist=set(dependencies.settings.qq_group_allowlist),
+        require_group_mention=dependencies.settings.qq_group_require_mention,
+        known_bot_user_ids=set(dependencies.settings.qq_known_bot_user_ids),
+    )
+    allowed = adapted.message is not None and dependencies.settings.qq_channel_token is not None
+    scope = (
+        "qq-group" if adapted.outbound_kind == "group"
+        else "qq-private-session" if adapted.outbound_kind == "private"
+        else "none"
+    )
+    reason = (
+        "valid_event_no_model_or_outbound"
+        if allowed
+        else "channel_auth_not_configured" if adapted.message is not None
+        else f"adapter_{adapted.action}"
+    )
+    return QQSimulationRead(
+        action=adapted.action,
+        allow_reply=allowed,
+        memory_scope=scope,
+        outbound_target_masked=_mask_qq_id(adapted.outbound_target),
+        reason=reason,
+    )
+
+
+@app.post(
+    "/admin/dialogue-lab/qq-channel/bindings/challenges",
+    response_model=QQBindingChallengeCreated,
+)
+def create_dialogue_lab_qq_binding_challenge(
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> QQBindingChallengeCreated:
+    try:
+        challenge, code = create_qq_binding_challenge(session, current_user)
+    except QQBindingError as exc:
+        raise HTTPException(status_code=429, detail="QQ binding challenge rate limit reached") from exc
+    return QQBindingChallengeCreated(
+        challenge_id=challenge.id,
+        one_time_code=code,
+        expires_at=challenge.expires_at,
+    )
+
+
+@app.get("/admin/dialogue-lab/qq-channel/bindings/current", response_model=QQBindingRead)
+def get_dialogue_lab_qq_binding(
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> QQBindingRead:
+    binding = current_qq_binding(session, current_user)
+    return QQBindingRead(
+        is_bound=binding is not None,
+        qq_subject_masked=mask_qq_subject(binding.provider_subject) if binding else None,
+        bound_at=binding.bound_at if binding else None,
+    )
+
+
+@app.get(
+    "/admin/dialogue-lab/qq-channel/bindings/challenges/{challenge_id}",
+    response_model=QQBindingChallengeStatus,
+)
+def get_dialogue_lab_qq_binding_challenge(
+    challenge_id: UUID,
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> QQBindingChallengeStatus:
+    try:
+        challenge, state = binding_challenge_status(session, current_user, challenge_id)
+    except QQBindingError as exc:
+        raise HTTPException(status_code=404, detail="QQ binding challenge not found") from exc
+    return QQBindingChallengeStatus(
+        challenge_id=challenge.id,
+        state=state,
+        qq_subject_masked=mask_qq_subject(challenge.qq_subject),
+        expires_at=challenge.expires_at,
+    )
+
+
+@app.post(
+    "/admin/dialogue-lab/qq-channel/bindings/challenges/{challenge_id}/confirm",
+    response_model=QQBindingRead,
+)
+def confirm_dialogue_lab_qq_binding(
+    challenge_id: UUID,
+    request: QQBindingConfirmRequest,
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> QQBindingRead:
+    if request.confirm_phrase != "CONFIRM QQ IDENTITY BINDING":
+        session.add(AdminOperationAuditEvent(
+            actor_user_id=current_user.id,
+            action="qq_binding.confirm",
+            target="qq_identity",
+            result="rejected",
+            request_id=request.request_id,
+            confirmation_matched=False,
+            redacted_summary="QQ identity binding confirmation rejected",
+        ))
+        session.commit()
+        raise HTTPException(status_code=422, detail="QQ binding confirmation rejected")
+    try:
+        binding = confirm_qq_binding(session, current_user, challenge_id, request.request_id)
+    except QQBindingError as exc:
+        status = 409 if exc.code != "challenge_not_ready" else 422
+        raise HTTPException(status_code=status, detail=exc.code) from exc
+    return QQBindingRead(
+        is_bound=True,
+        qq_subject_masked=mask_qq_subject(binding.provider_subject),
+        bound_at=binding.bound_at,
+    )
+
+
+@app.delete("/admin/dialogue-lab/qq-channel/bindings/current", response_model=QQBindingRead)
+def revoke_dialogue_lab_qq_binding(
+    request: QQBindingConfirmRequest,
+    current_user: User = Depends(dependencies.require_current_user),
+    session: Session = Depends(get_session),
+) -> QQBindingRead:
+    if request.confirm_phrase != "UNBIND QQ IDENTITY":
+        session.add(AdminOperationAuditEvent(
+            actor_user_id=current_user.id,
+            action="qq_binding.revoke",
+            target="qq_identity",
+            result="rejected",
+            request_id=request.request_id,
+            confirmation_matched=False,
+            redacted_summary="QQ identity unbind confirmation rejected",
+        ))
+        session.commit()
+        raise HTTPException(status_code=422, detail="QQ unbind confirmation rejected")
+    revoked = revoke_qq_binding(session, current_user, request.request_id)
+    if not revoked:
+        return QQBindingRead(is_bound=False)
+    return QQBindingRead(is_bound=False)
+
+
+def _mask_qq_id(value: str | None) -> str | None:
+    if value is None:
+        return None
+    return f"***{value[-4:]}" if len(value) > 4 else "***"
 
 
 @app.get("/admin/dialogue-lab/qq-login", response_model=QQLoginStatusRead)
