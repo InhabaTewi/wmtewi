@@ -139,11 +139,8 @@ class ChatService:
             try:
                 if allow_knowledge_embedding and want_vectors:
                     embedding_started = perf_counter()
-                    if memory_owner is None:
+                    async with timeout(settings.personal_gte_chat_timeout_seconds):
                         vector = await self.knowledge_service.embed_query(event.text)
-                    else:
-                        async with timeout(settings.personal_gte_chat_timeout_seconds):
-                            vector = await self.knowledge_service.embed_query(event.text)
                     timing_metadata["embedding_ms"] = round((perf_counter() - embedding_started) * 1000)
                     query_embedding = model, vector
                     if has_documents:
@@ -152,8 +149,6 @@ class ChatService:
                     timing_metadata["knowledge_keyword_only"] = 1
                     knowledge_chunks = self.knowledge_service.keyword_search(event.text)
             except (ProviderError, TimeoutError) as exc:
-                if memory_owner is None:
-                    raise
                 logger.warning("Chat retrieval unavailable trace=%s kind=%s", trace_id, type(exc).__name__)
                 timing_metadata["knowledge_unavailable"] = 1
                 if has_documents:

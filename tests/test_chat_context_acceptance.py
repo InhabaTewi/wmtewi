@@ -72,6 +72,31 @@ async def test_private_chat_routes_when_embedding_exceeds_its_budget(session, mo
 
 
 @pytest.mark.asyncio
+async def test_ownerless_group_chat_uses_keyword_knowledge_when_embedding_is_down(session):
+    from packages.providers.base import ProviderError
+
+    class OfflineEmbedding(HashEmbeddingProvider):
+        async def aembed(self, texts):
+            raise ProviderError("synthetic GTE outage")
+
+    PersonaRepository(session).upsert_version(PersonaPackage(
+        persona_id="inaba", version="outage", display_name="Synthetic", system_prompt="Reply normally.",
+    ))
+    KnowledgeService(session, HashEmbeddingProvider()).ingest(
+        KnowledgeDocumentCreate(source_uri="outage.md", content="Citrine uses a copper bracket."))
+    session.commit()
+    chat = ChatService(
+        session, ProviderRouter(external=None, local=CapturingProvider(), mode="local_worker"),
+        KnowledgeService(session, OfflineEmbedding()),
+    )
+    result = await chat.chat(ChatRequest(
+        channel="qq", user_id="1900008101", session_id="qq:group:1900000100", text="Which copper bracket?",
+    ))
+    assert result.response.speech == "Context received."
+    assert [source.source_uri for source in result.knowledge_sources] == ["outage.md"]
+
+
+@pytest.mark.asyncio
 async def test_chat_combines_persona_matching_memory_and_knowledge(session) -> None:
     PersonaRepository(session).upsert_version(
         PersonaPackage(
