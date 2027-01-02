@@ -5,6 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from apps.control_api.personal_memory import ManualMemory, create_memory
+from packages.memory.extraction import extract_fact, fact_slot, fact_text
 from packages.memory.service import MemoryService, MemoryWriteError
 from packages.persistence.models import Base, Message, SessionRecord, User
 from packages.schemas.memory import MemoryCandidateCreate, MemorySearchRequest
@@ -89,6 +90,15 @@ def test_legacy_shared_memory_remains_in_its_source_session(session) -> None:
         "visible",
         "current-session group memory",
     }
+
+
+@pytest.mark.parametrize("text", ["记住：我家的猫叫豆包", "我家猫叫豆包", "我的猫叫豆包"])
+def test_explicit_pet_name_variants_share_one_confirmable_slot(text: str) -> None:
+    fact = extract_fact(text, [])
+
+    assert fact is not None and fact.type == "stable_fact" and fact.eligible_for_auto_confirm
+    assert fact_slot(fact.content) == "cat_name"
+    assert fact_text(fact.content) == "我的猫叫豆包"
 
 
 def test_conflict_requires_owner_confirmation_or_can_be_discarded(session):

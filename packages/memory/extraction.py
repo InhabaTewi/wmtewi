@@ -29,7 +29,7 @@ _SENSITIVE = re.compile(
 _EXPLICIT = re.compile(r"^(?:请)?(?:帮我)?(?:记住|记下|记录一下)[：:，,\s]*|^(?:please )?remember(?: that)?[ :]+", re.I)
 _RULES: tuple[tuple[MemoryType, re.Pattern[str]], ...] = (
     ("preference", re.compile(r"(?:我(?:平时|一直|更)?(?:喜欢|偏好|不喜欢|讨厌)\S+|I (?:like|prefer|dislike) .+)", re.I)),
-    ("stable_fact", re.compile(r"(?:我(?:家|的)(?:猫|狗|宠物)叫\S+|我(?:最近)?开始学\S+|my (?:cat|dog|pet)(?: is named| is called| names?) .+)", re.I)),
+    ("stable_fact", re.compile(r"(?:我(?:家的?|的)(?:猫|狗|宠物)叫\S+|我(?:最近)?开始学\S+|my (?:cat|dog|pet)(?: is named| is called| names?) .+)", re.I)),
     ("relationship", re.compile(r"(?:请叫我\S+|叫我\S+|(?:please )?call me .+)", re.I)),
     ("relationship", re.compile(r"(?:我的(?:姐姐|弟弟|朋友)叫\S+|my (?:sister|brother|friend) is named .+)", re.I)),
     ("event", re.compile(r"(?:我们[^。；;]{1,180}一起[^。；;]+|we .{2,200} together(?: .{1,80})?)", re.I)),
@@ -103,7 +103,7 @@ def fact_text(value: str) -> str:
     text = unicodedata.normalize("NFKC", value).casefold().strip(_END)
     text = " ".join(text.split())
     text = re.sub(r"^(my (?:cat|dog|pet)) is called ", r"\1 is named ", text)
-    return re.sub(r"^我家(猫|狗|宠物)叫", r"我的\1叫", text)
+    return re.sub(r"^我家的?(猫|狗|宠物)叫", r"我的\1叫", text)
 
 
 def may_store(text: str) -> bool:
