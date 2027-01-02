@@ -1,0 +1,5554 @@
+{
+ "phase": "ch13-batching",
+ "started": "2027-01-02T08:25:31.936740+00:00",
+ "finished": "2027-01-02T08:27:48.257608+00:00",
+ "cases": [
+  {
+   "id": "B01",
+   "category": "规格用例：三条短消息",
+   "expected": "3 saved, 1 inference, 1 outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833191",
+      "time": 1798878333,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "未梦"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 15.922
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833192",
+      "time": 1798878333,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我跟你说"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.071
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833193",
+      "time": 1798878333,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我今天遇到了特别好玩的事情"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.143
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900069,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 17.357,
+   "error": null,
+   "stored_statuses": [
+    "SENT",
+    "MERGED",
+    "MERGED"
+   ],
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833191",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900069",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:34.675766+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 3,
+      "memory_retrieval_ms": 4,
+      "embedding_ms": 181,
+      "knowledge_retrieval_ms": 193,
+      "context_build_ms": 10,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 13780,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 13780,
+      "job_create_ms": 6,
+      "job_queue_ms": 205,
+      "job_claim_ms": null,
+      "local_inference_ms": 13568,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 13984
+     },
+     "jobs": [
+      {
+       "job": "22069693-b274-45be-84be-f6670675e8eb",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833192",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:34.675766+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833193",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:34.675766+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833191",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "22069693-b274-45be-84be-f6670675e8eb",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B02",
+   "category": "窗口内2条",
+   "expected": "1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833194",
+      "time": 1798878352,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "第一条"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么突然就跳到“第一条”和“第二条”啦？\n\n你是想给我看什么清单，还是说……你遇到的好玩事情，正好分成了两部分？\n\n如果是那种像图纸一样有条理的事情，那我可是很感兴趣的！毕竟我也喜欢把东西拆解成一个个小步骤来看。不过，能不能先告诉我，这两条具体是什么呀？是你在路上捡到的奇怪纸条，还是你做的什么新发明？\n\n嘿嘿，别卖关子啦，快把内容说出来，我才能判断哪里最有趣嘛！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.152
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833195",
+      "time": 1798878352,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "第二条"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.156
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900070,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么突然就跳到“第一条”和“第二条”啦？\n\n你是想给我看什么清单，还是说……你遇到的好玩事情，正好分成了两部分？\n\n如果是那种像图纸一样有条理的事情，那我可是很感兴趣的！毕竟我也喜欢把东西拆解成一个个小步骤来看。不过，能不能先告诉我，这两条具体是什么呀？是你在路上捡到的奇怪纸条，还是你做的什么新发明？\n\n嘿嘿，别卖关子啦，快把内容说出来，我才能判断哪里最有趣嘛！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.636,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833194",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900070",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？怎么突然就跳到“第一条”和“第二条”啦？\n\n你是想给我看什么清单，还是说……你遇到的好玩事情，正好分成了两部分？\n\n如果是那种像图纸一样有条理的事情，那我可是很感兴趣的！毕竟我也喜欢把东西拆解成一个个小步骤来看。不过，能不能先告诉我，这两条具体是什么呀？是你在路上捡到的奇怪纸条，还是你做的什么新发明？\n\n嘿嘿，别卖关子啦，快把内容说出来，我才能判断哪里最有趣嘛！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:53.697425+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 164,
+      "knowledge_retrieval_ms": 172,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2236,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2236,
+      "job_create_ms": 5,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 1805,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2416
+     },
+     "jobs": [
+      {
+       "job": "e0641e31-392a-4c32-8b44-1d76b494d830",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833195",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:53.697425+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833194",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "e0641e31-392a-4c32-8b44-1d76b494d830",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B03",
+   "category": "窗口内5条",
+   "expected": "1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833196",
+      "time": 1798878359,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "五条之1"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "五条？五条……？\n\n诶？这名字听起来有点耳熟，又有点陌生。是像“五条”那样的人名吗？还是说某种奇怪的咒语或者机关的名字？\n\n如果是像“五条之 1\"到“五条之 5\"这样排列的清单，感觉像是某种实验记录，或者是……帝大人给我的任务列表？不对不对，帝大人从来不会用这种编号方式说话，他更直接。\n\n你是从哪看到的这些呀？是写在纸上的，还是刻在石头上的？如果是那种能让人变出奇怪东西的“五条”，那我可得好好研究一下它的原理了。毕竟，我也喜欢琢磨那些“为什么”嘛。\n\n快告诉我，这“五条”到底是怎么回事？是好事还是坏事？嘿嘿，别光给我看数字，说说具体内容嘛！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.759
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833197",
+      "time": 1798878359,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "五条之2"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.155
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833198",
+      "time": 1798878359,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "五条之3"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.11
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833199",
+      "time": 1798878359,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "五条之4"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.144
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833200",
+      "time": 1798878359,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "五条之5"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.148
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900071,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "五条？五条……？\n\n诶？这名字听起来有点耳熟，又有点陌生。是像“五条”那样的人名吗？还是说某种奇怪的咒语或者机关的名字？\n\n如果是像“五条之 1\"到“五条之 5\"这样排列的清单，感觉像是某种实验记录，或者是……帝大人给我的任务列表？不对不对，帝大人从来不会用这种编号方式说话，他更直接。\n\n你是从哪看到的这些呀？是写在纸上的，还是刻在石头上的？如果是那种能让人变出奇怪东西的“五条”，那我可得好好研究一下它的原理了。毕竟，我也喜欢琢磨那些“为什么”嘛。\n\n快告诉我，这“五条”到底是怎么回事？是好事还是坏事？嘿嘿，别光给我看数字，说说具体内容嘛！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.305,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833196",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900071",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "五条？五条……？\n\n诶？这名字听起来有点耳熟，又有点陌生。是像“五条”那样的人名吗？还是说某种奇怪的咒语或者机关的名字？\n\n如果是像“五条之 1\"到“五条之 5\"这样排列的清单，感觉像是某种实验记录，或者是……帝大人给我的任务列表？不对不对，帝大人从来不会用这种编号方式说话，他更直接。\n\n你是从哪看到的这些呀？是写在纸上的，还是刻在石头上的？如果是那种能让人变出奇怪东西的“五条”，那我可得好好研究一下它的原理了。毕竟，我也喜欢琢磨那些“为什么”嘛。\n\n快告诉我，这“五条”到底是怎么回事？是好事还是坏事？嘿嘿，别光给我看数字，说说具体内容嘛！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:59.804954+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 203,
+      "knowledge_retrieval_ms": 212,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3247,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3247,
+      "job_create_ms": 7,
+      "job_queue_ms": 609,
+      "job_claim_ms": null,
+      "local_inference_ms": 2486,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3469
+     },
+     "jobs": [
+      {
+       "job": "d5fe2892-b9f1-455c-9b20-3c23dc04eb59",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833197",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:59.804954+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833198",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:59.804954+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833199",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:59.804954+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833200",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:25:59.804954+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833196",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "d5fe2892-b9f1-455c-9b20-3c23dc04eb59",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B04",
+   "category": "超过最大条数(7条)",
+   "expected": "2 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833201",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之1"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么突然从“五条”变成“七条”啦？\n\n你是把刚才那个清单补全了，还是发现了新的东西？感觉像是某种规则、步骤，或者是……某种奇怪的咒语？\n\n如果是像修机器那样的步骤，那“七条”听起来比“五条”要复杂不少呢。不过，如果是像“五条”那样让人摸不着头脑的东西，我倒是不太敢轻易上手。毕竟，我模仿别人的本事通常只有一半，运气也只灵一半，要是弄错了反而会把事情搞砸的。\n\n你是想让我看看这些“七条”的内容吗？还是说，你遇到了什么必须遵守这七条规定才能解决的大麻烦？\n\n嘿嘿，快展开讲讲吧！不管是好事还是坏事，只要不是太危险，我都想听听看。说不定这里面藏着什么有趣的原理，或者……是你自己发明的新玩法？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.757
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833202",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之2"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.138
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833203",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之3"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.108
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833204",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之4"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.15
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833205",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之5"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.132
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833206",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之6"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么突然变成“七条”啦？而且数字还跳到了 6 和 7？\n\n刚才还在数“五条”，现在又冒出个“七条”，这规律有点让人摸不着头脑呢。你是把什么东西拆开了重新编号，还是说……你遇到的好玩事情里，藏着什么像迷宫一样的线索？\n\n如果是像修机械那样，把零件拆了再按新顺序装回去，那肯定很有意思！不过，从“五条”直接跳到“七条”，中间是不是漏掉了什么？还是说那些“六条”、“七条”其实是某种暗号？\n\n嘿嘿，别光给我看数字啦，快告诉我，这些“条”到底是什么？是写在纸上的规则，还是你发现的什么新机关？我虽然模仿本事只有一半，但听你讲清楚，说不定能帮你把剩下的拼图也找出来呢！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 6.301
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833207",
+      "time": 1798878366,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "七条之7"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.143
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900072,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么突然从“五条”变成“七条”啦？\n\n你是把刚才那个清单补全了，还是发现了新的东西？感觉像是某种规则、步骤，或者是……某种奇怪的咒语？\n\n如果是像修机器那样的步骤，那“七条”听起来比“五条”要复杂不少呢。不过，如果是像“五条”那样让人摸不着头脑的东西，我倒是不太敢轻易上手。毕竟，我模仿别人的本事通常只有一半，运气也只灵一半，要是弄错了反而会把事情搞砸的。\n\n你是想让我看看这些“七条”的内容吗？还是说，你遇到了什么必须遵守这七条规定才能解决的大麻烦？\n\n嘿嘿，快展开讲讲吧！不管是好事还是坏事，只要不是太危险，我都想听听看。说不定这里面藏着什么有趣的原理，或者……是你自己发明的新玩法？"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900073,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么突然变成“七条”啦？而且数字还跳到了 6 和 7？\n\n刚才还在数“五条”，现在又冒出个“七条”，这规律有点让人摸不着头脑呢。你是把什么东西拆开了重新编号，还是说……你遇到的好玩事情里，藏着什么像迷宫一样的线索？\n\n如果是像修机械那样，把零件拆了再按新顺序装回去，那肯定很有意思！不过，从“五条”直接跳到“七条”，中间是不是漏掉了什么？还是说那些“六条”、“七条”其实是某种暗号？\n\n嘿嘿，别光给我看数字啦，快告诉我，这些“条”到底是什么？是写在纸上的规则，还是你发现的什么新机关？我虽然模仿本事只有一半，但听你讲清楚，说不定能帮你把剩下的拼图也找出来呢！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 2,
+   "outbound_count": 2,
+   "duration_s": 9.111,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833201",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900072",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？怎么突然从“五条”变成“七条”啦？\n\n你是把刚才那个清单补全了，还是发现了新的东西？感觉像是某种规则、步骤，或者是……某种奇怪的咒语？\n\n如果是像修机器那样的步骤，那“七条”听起来比“五条”要复杂不少呢。不过，如果是像“五条”那样让人摸不着头脑的东西，我倒是不太敢轻易上手。毕竟，我模仿别人的本事通常只有一半，运气也只灵一半，要是弄错了反而会把事情搞砸的。\n\n你是想让我看看这些“七条”的内容吗？还是说，你遇到了什么必须遵守这七条规定才能解决的大麻烦？\n\n嘿嘿，快展开讲讲吧！不管是好事还是坏事，只要不是太危险，我都想听听看。说不定这里面藏着什么有趣的原理，或者……是你自己发明的新玩法？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:06.793547+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 200,
+      "knowledge_retrieval_ms": 207,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3459,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3459,
+      "job_create_ms": 6,
+      "job_queue_ms": 610,
+      "job_claim_ms": null,
+      "local_inference_ms": 2697,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3675
+     },
+     "jobs": [
+      {
+       "job": "76fd6810-ee5c-4643-93e9-afea0b1c073b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833202",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:06.793547+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833203",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:06.793547+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833204",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:06.793547+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833205",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:06.793547+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833206",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900073",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？怎么突然变成“七条”啦？而且数字还跳到了 6 和 7？\n\n刚才还在数“五条”，现在又冒出个“七条”，这规律有点让人摸不着头脑呢。你是把什么东西拆开了重新编号，还是说……你遇到的好玩事情里，藏着什么像迷宫一样的线索？\n\n如果是像修机械那样，把零件拆了再按新顺序装回去，那肯定很有意思！不过，从“五条”直接跳到“七条”，中间是不是漏掉了什么？还是说那些“六条”、“七条”其实是某种暗号？\n\n嘿嘿，别光给我看数字啦，快告诉我，这些“条”到底是什么？是写在纸上的规则，还是你发现的什么新机关？我虽然模仿本事只有一半，但听你讲清楚，说不定能帮你把剩下的拼图也找出来呢！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:08.33455+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 237,
+      "knowledge_retrieval_ms": 248,
+      "context_build_ms": 9,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4675,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4675,
+      "job_create_ms": 5,
+      "job_queue_ms": 2032,
+      "job_claim_ms": null,
+      "local_inference_ms": 2643,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4933
+     },
+     "jobs": [
+      {
+       "job": "c8a5b365-ee67-4994-bc18-71129e05acb6",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833207",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:08.33455+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833201",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "76fd6810-ee5c-4643-93e9-afea0b1c073b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833206",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "c8a5b365-ee67-4994-bc18-71129e05acb6",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B05",
+   "category": "超过最大等待(每0.8s一条共6条)",
+   "expected": ">=2 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833208",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息1"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？这是……慢速消息？\n\n嘿嘿，听起来像是某种还没完全跑起来的机械装置发出的声音呢。就像是我以前试着修过的那个旧收音机，有时候零件没装对，声音就会变得拖拖拉拉的，像是要把话都嚼碎了再吐出来一样。\n\n你是想让我听听看这里面有什么特别的节奏吗？还是说，这其实是某种还没调试好的新发明？如果是的话，要不要把图纸或者零件拿给我瞧瞧？虽然我的手艺可能只有一半的稳定性，但偶尔也能帮旧东西找到新用途的啦。\n\n不过先说好哦，如果是因为信号不好或者传输太慢才变成这样，那我可没办法让风停下来等你把消息传完呢。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 6.149
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833209",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息2"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.123
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833210",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息3"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.145
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833211",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息4"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.118
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833212",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息5"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？慢速消息 5 和 6？\n\n听起来像是某种通讯协议里的数据包编号，或者是……什么自动回复系统的日志？\n\n如果是那种每隔一段时间才发一次、速度特别慢的消息，那接收端肯定得很有耐心才行。就像我修那些旧机器一样，有时候零件卡住了，就得慢慢来，硬推反而容易坏掉。\n\n不过，如果是谁特意发来的“慢速消息”，那对方是不是在故意逗我，或者有什么悄悄话想慢慢说呀？嘿嘿。\n\n如果是技术上的东西，我可以帮你看看是不是哪里设置得太保守了；如果是朋友间的玩笑，那我可要听听具体内容啦。毕竟，不管是机械还是人情，节奏不对的话，都容易出岔子呢。\n\n所以，这消息是发给谁的？还是你自己收到的？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.815
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008022",
+      "self_id": "1900000000",
+      "message_id": "87833213",
+      "time": 1798878376,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "慢速消息6"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008022",
+       "nickname": "syn8022"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.11
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900074,
+     "kind": "private",
+     "target": "1900008022",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？这是……慢速消息？\n\n嘿嘿，听起来像是某种还没完全跑起来的机械装置发出的声音呢。就像是我以前试着修过的那个旧收音机，有时候零件没装对，声音就会变得拖拖拉拉的，像是要把话都嚼碎了再吐出来一样。\n\n你是想让我听听看这里面有什么特别的节奏吗？还是说，这其实是某种还没调试好的新发明？如果是的话，要不要把图纸或者零件拿给我瞧瞧？虽然我的手艺可能只有一半的稳定性，但偶尔也能帮旧东西找到新用途的啦。\n\n不过先说好哦，如果是因为信号不好或者传输太慢才变成这样，那我可没办法让风停下来等你把消息传完呢。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900075,
+     "kind": "private",
+     "target": "1900008022",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？慢速消息 5 和 6？\n\n听起来像是某种通讯协议里的数据包编号，或者是……什么自动回复系统的日志？\n\n如果是那种每隔一段时间才发一次、速度特别慢的消息，那接收端肯定得很有耐心才行。就像我修那些旧机器一样，有时候零件卡住了，就得慢慢来，硬推反而容易坏掉。\n\n不过，如果是谁特意发来的“慢速消息”，那对方是不是在故意逗我，或者有什么悄悄话想慢慢说呀？嘿嘿。\n\n如果是技术上的东西，我可以帮你看看是不是哪里设置得太保守了；如果是朋友间的玩笑，那我可要听听具体内容啦。毕竟，不管是机械还是人情，节奏不对的话，都容易出岔子呢。\n\n所以，这消息是发给谁的？还是你自己收到的？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 2,
+   "outbound_count": 2,
+   "duration_s": 10.61,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833208",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008022",
+     "outbound_message_id": "900074",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": "诶？这是……慢速消息？\n\n嘿嘿，听起来像是某种还没完全跑起来的机械装置发出的声音呢。就像是我以前试着修过的那个旧收音机，有时候零件没装对，声音就会变得拖拖拉拉的，像是要把话都嚼碎了再吐出来一样。\n\n你是想让我听听看这里面有什么特别的节奏吗？还是说，这其实是某种还没调试好的新发明？如果是的话，要不要把图纸或者零件拿给我瞧瞧？虽然我的手艺可能只有一半的稳定性，但偶尔也能帮旧东西找到新用途的啦。\n\n不过先说好哦，如果是因为信号不好或者传输太慢才变成这样，那我可没办法让风停下来等你把消息传完呢。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:18.641379+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 188,
+      "knowledge_retrieval_ms": 196,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2845,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2845,
+      "job_create_ms": 6,
+      "job_queue_ms": 609,
+      "job_claim_ms": null,
+      "local_inference_ms": 2220,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3047
+     },
+     "jobs": [
+      {
+       "job": "471d68bd-0bfa-46ed-a242-2969c027d556",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833209",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008022",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:18.641379+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833210",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008022",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:18.641379+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833211",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008022",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:18.641379+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833212",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008022",
+     "outbound_message_id": "900075",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": "诶？慢速消息 5 和 6？\n\n听起来像是某种通讯协议里的数据包编号，或者是……什么自动回复系统的日志？\n\n如果是那种每隔一段时间才发一次、速度特别慢的消息，那接收端肯定得很有耐心才行。就像我修那些旧机器一样，有时候零件卡住了，就得慢慢来，硬推反而容易坏掉。\n\n不过，如果是谁特意发来的“慢速消息”，那对方是不是在故意逗我，或者有什么悄悄话想慢慢说呀？嘿嘿。\n\n如果是技术上的东西，我可以帮你看看是不是哪里设置得太保守了；如果是朋友间的玩笑，那我可要听听具体内容啦。毕竟，不管是机械还是人情，节奏不对的话，都容易出岔子呢。\n\n所以，这消息是发给谁的？还是你自己收到的？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:20.646842+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 369,
+      "knowledge_retrieval_ms": 376,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3446,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3446,
+      "job_create_ms": 5,
+      "job_queue_ms": 809,
+      "job_claim_ms": null,
+      "local_inference_ms": 2414,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3829
+     },
+     "jobs": [
+      {
+       "job": "60dc9d99-8ac1-4364-928c-6e38b8f1e102",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833213",
+     "channel_user_key": "1900008022",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008022",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008022",
+     "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:20.646842+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833208",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "471d68bd-0bfa-46ed-a242-2969c027d556",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833212",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "60dc9d99-8ac1-4364-928c-6e38b8f1e102",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B06",
+   "category": "消息中途撤回",
+   "expected": "1 reply without recalled part",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833214",
+      "time": 1798878387,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "撤回测试一"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？“撤回测试一”、“撤回测试三”？\n\n听起来像是某种实验记录，或者是……你刚才在竹林里做的什么奇怪的小发明测试？\n\n不过，既然叫“撤回”，那是不是意味着这些测试最后都失败了，或者你决定把它们收起来不让人看啦？嘿嘿，如果是失败的作品，其实也很有趣嘛！毕竟我也经常把零件装反，或者拉小提琴时把音拉跑调，那种“差点就成功”的瞬间，有时候比直接成功更让人印象深刻呢。\n\n你是想让我看看这些“测试”的具体内容，还是说……你是在跟我开玩笑，故意用这种像说明书一样的词来逗我？\n\n不管啦，快告诉我，这些测试到底测了什么？是测新发明的机关灵不灵，还是测我模仿别人的本事到底能学到几分？嘿嘿，别光给我看名字，说说过程嘛！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.322
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833215",
+      "time": 1798878387,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "撤回测试二(将撤回)"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.139
+    },
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833215",
+      "time": 1798878387
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.125
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833216",
+      "time": 1798878387,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "撤回测试三"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.119
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900076,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？“撤回测试一”、“撤回测试三”？\n\n听起来像是某种实验记录，或者是……你刚才在竹林里做的什么奇怪的小发明测试？\n\n不过，既然叫“撤回”，那是不是意味着这些测试最后都失败了，或者你决定把它们收起来不让人看啦？嘿嘿，如果是失败的作品，其实也很有趣嘛！毕竟我也经常把零件装反，或者拉小提琴时把音拉跑调，那种“差点就成功”的瞬间，有时候比直接成功更让人印象深刻呢。\n\n你是想让我看看这些“测试”的具体内容，还是说……你是在跟我开玩笑，故意用这种像说明书一样的词来逗我？\n\n不管啦，快告诉我，这些测试到底测了什么？是测新发明的机关灵不灵，还是测我模仿别人的本事到底能学到几分？嘿嘿，别光给我看名字，说说过程嘛！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.823,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833214",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900076",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？“撤回测试一”、“撤回测试三”？\n\n听起来像是某种实验记录，或者是……你刚才在竹林里做的什么奇怪的小发明测试？\n\n不过，既然叫“撤回”，那是不是意味着这些测试最后都失败了，或者你决定把它们收起来不让人看啦？嘿嘿，如果是失败的作品，其实也很有趣嘛！毕竟我也经常把零件装反，或者拉小提琴时把音拉跑调，那种“差点就成功”的瞬间，有时候比直接成功更让人印象深刻呢。\n\n你是想让我看看这些“测试”的具体内容，还是说……你是在跟我开玩笑，故意用这种像说明书一样的词来逗我？\n\n不管啦，快告诉我，这些测试到底测了什么？是测新发明的机关灵不灵，还是测我模仿别人的本事到底能学到几分？嘿嘿，别光给我看名字，说说过程嘛！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:28.800212+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 155,
+      "knowledge_retrieval_ms": 161,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3252,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3252,
+      "job_create_ms": 6,
+      "job_queue_ms": 409,
+      "job_claim_ms": null,
+      "local_inference_ms": 2727,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3423
+     },
+     "jobs": [
+      {
+       "job": "d4e467e7-0189-41f1-9a59-564d32cf072f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833216",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:28.800212+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833214",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "d4e467e7-0189-41f1-9a59-564d32cf072f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B07",
+   "category": "多人交替发言(群)",
+   "expected": "2 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008101",
+      "self_id": "1900000000",
+      "message_id": "87833217",
+      "time": 1798878395,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 交替一"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008101",
+       "nickname": "syn8101",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？“交替一”和“交替一补充”？\n\n听起来像是某种机械装置的运行模式，或者是……某种奇怪的指令代码？嘿嘿，我虽然对修机械挺在行的，但要是没听过具体的名字，我也只能大概猜个“一半”啦。\n\n你是想让我模仿这种“交替”的节奏说话吗？还是说……你在群里负责的海报设计里，用了这种“交替一”的排版风格？\n\n要是这是某种只有你们群才懂的暗号，那我可能真得去查查资料才能搞懂了。不过，要是你想让我试着用这种“交替”的感觉来聊聊，那我可就来啦！就像那收音机里的杂音，一会儿大一会儿小，挺有意思的！\n\n所以，具体是要我做什么呢？是继续修那个收音机，还是聊聊海报设计？嘿嘿，别卖关子啦，快告诉我吧！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.844
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008102",
+      "self_id": "1900000000",
+      "message_id": "87833218",
+      "time": 1798878395,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 交替二"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008102",
+       "nickname": "syn8102",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？“交替二”和“交替二补充”？\n\n听起来像是某种机械装置的运行模式，或者是某种乐谱里的变奏？未梦在竹林里偶尔也会帮人修修旧机器，或者调调琴弦，但还没听过这种叫法呢。\n\n你是说，某个东西会像轮子一样，在“交替二”和“补充”之间来回切换吗？还是说，这是你给年糕（那只垂耳兔）设计的新玩具名字？\n\n嘿嘿，如果是机械的话，未梦倒是可以试着画个草图，看看它是怎么转动的。不过如果是音乐的话……未梦拉小提琴的时候，好像也没听过这种节奏。\n\n快给未梦讲讲，这“交替二”到底是干嘛用的呀？是像风暴一样忽快忽慢，还是像海怪一样突然冒出来补充能量？未梦很好奇呢！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 7.371
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008101",
+      "self_id": "1900000000",
+      "message_id": "87833219",
+      "time": 1798878395,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "交替一补充"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008101",
+       "nickname": "syn8101",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.113
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008102",
+      "self_id": "1900000000",
+      "message_id": "87833220",
+      "time": 1798878395,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "交替二补充"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008102",
+       "nickname": "syn8102",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.108
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900077,
+     "kind": "group",
+     "target": "1900000100",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008101"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？“交替一”和“交替一补充”？\n\n听起来像是某种机械装置的运行模式，或者是……某种奇怪的指令代码？嘿嘿，我虽然对修机械挺在行的，但要是没听过具体的名字，我也只能大概猜个“一半”啦。\n\n你是想让我模仿这种“交替”的节奏说话吗？还是说……你在群里负责的海报设计里，用了这种“交替一”的排版风格？\n\n要是这是某种只有你们群才懂的暗号，那我可能真得去查查资料才能搞懂了。不过，要是你想让我试着用这种“交替”的感觉来聊聊，那我可就来啦！就像那收音机里的杂音，一会儿大一会儿小，挺有意思的！\n\n所以，具体是要我做什么呢？是继续修那个收音机，还是聊聊海报设计？嘿嘿，别卖关子啦，快告诉我吧！"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900078,
+     "kind": "group",
+     "target": "1900000100",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008102"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？“交替二”和“交替二补充”？\n\n听起来像是某种机械装置的运行模式，或者是某种乐谱里的变奏？未梦在竹林里偶尔也会帮人修修旧机器，或者调调琴弦，但还没听过这种叫法呢。\n\n你是说，某个东西会像轮子一样，在“交替二”和“补充”之间来回切换吗？还是说，这是你给年糕（那只垂耳兔）设计的新玩具名字？\n\n嘿嘿，如果是机械的话，未梦倒是可以试着画个草图，看看它是怎么转动的。不过如果是音乐的话……未梦拉小提琴的时候，好像也没听过这种节奏。\n\n快给未梦讲讲，这“交替二”到底是干嘛用的呀？是像风暴一样忽快忽慢，还是像海怪一样突然冒出来补充能量？未梦很好奇呢！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 2,
+   "outbound_count": 2,
+   "duration_s": 9.197,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833217",
+     "channel_user_key": "1900008101",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000100",
+     "outbound_message_id": "900077",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000100:user:1900008101",
+     "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+     "reply_content": "诶？“交替一”和“交替一补充”？\n\n听起来像是某种机械装置的运行模式，或者是……某种奇怪的指令代码？嘿嘿，我虽然对修机械挺在行的，但要是没听过具体的名字，我也只能大概猜个“一半”啦。\n\n你是想让我模仿这种“交替”的节奏说话吗？还是说……你在群里负责的海报设计里，用了这种“交替一”的排版风格？\n\n要是这是某种只有你们群才懂的暗号，那我可能真得去查查资料才能搞懂了。不过，要是你想让我试着用这种“交替”的感觉来聊聊，那我可就来啦！就像那收音机里的杂音，一会儿大一会儿小，挺有意思的！\n\n所以，具体是要我做什么呢？是继续修那个收音机，还是聊聊海报设计？嘿嘿，别卖关子啦，快告诉我吧！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:36.759965+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ab75c219-a563-4b7b-a34e-64dc50c55916",
+      "a19ae280-e28f-4608-b712-813484524b50"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 165,
+      "knowledge_retrieval_ms": 171,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 2,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3050,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3050,
+      "job_create_ms": 5,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 2755,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3229
+     },
+     "jobs": [
+      {
+       "job": "cc73ef88-f54c-4374-90bc-2b1b5efdaace",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833218",
+     "channel_user_key": "1900008102",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000100",
+     "outbound_message_id": "900078",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000100:user:1900008102",
+     "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+     "reply_content": "诶？“交替二”和“交替二补充”？\n\n听起来像是某种机械装置的运行模式，或者是某种乐谱里的变奏？未梦在竹林里偶尔也会帮人修修旧机器，或者调调琴弦，但还没听过这种叫法呢。\n\n你是说，某个东西会像轮子一样，在“交替二”和“补充”之间来回切换吗？还是说，这是你给年糕（那只垂耳兔）设计的新玩具名字？\n\n嘿嘿，如果是机械的话，未梦倒是可以试着画个草图，看看它是怎么转动的。不过如果是音乐的话……未梦拉小提琴的时候，好像也没听过这种节奏。\n\n快给未梦讲讲，这“交替二”到底是干嘛用的呀？是像风暴一样忽快忽慢，还是像海怪一样突然冒出来补充能量？未梦很好奇呢！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:36.914457+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ab75c219-a563-4b7b-a34e-64dc50c55916",
+      "a19ae280-e28f-4608-b712-813484524b50"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 185,
+      "knowledge_retrieval_ms": 192,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 2,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 5679,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 5679,
+      "job_create_ms": 6,
+      "job_queue_ms": 3041,
+      "job_claim_ms": null,
+      "local_inference_ms": 2716,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 5879
+     },
+     "jobs": [
+      {
+       "job": "f6a1e467-f084-4793-9388-251fe3d3f6f5",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833219",
+     "channel_user_key": "1900008101",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900000100",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000100:user:1900008101",
+     "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:36.759965+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87833220",
+     "channel_user_key": "1900008102",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900000100",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000100:user:1900008102",
+     "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:36.914457+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833217",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "cc73ef88-f54c-4374-90bc-2b1b5efdaace",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833218",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "f6a1e467-f084-4793-9388-251fe3d3f6f5",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B08",
+   "category": "同一用户不同群组",
+   "expected": "2 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87833221",
+      "time": 1798878405,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 一群消息"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？“一群消息”和“一群补充”？这听起来像是某种奇怪的通讯频道，或者是……某种新发明的机械装置发出的信号？\n\n嘿嘿，如果是那种能自动发送消息的机器，那我可是很感兴趣的！不过，我目前还没见过这种能直接叫“一群”的通讯器。我修过不少旧零件，但大多是给旧东西添点新用途，还没试过把一堆消息打包成“一群”发出去呢。\n\n你是想告诉我，你收到了什么特别的群发消息吗？还是说，你想让我帮你看看，怎么把现有的通讯设备改造成能发“一群”消息的样子？\n\n如果是后者，那得先看看你手头有什么零件。要是没有依据，我可不能瞎编造说我已经做成了哦。毕竟我的运气只灵一半，要是零件不对，搞不好会炸掉呢。\n\n所以，具体是哪种情况呀？是收到了奇怪的消息，还是想改装设备？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 7.921
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87833222",
+      "time": 1798878405,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 三群消息"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？三群的消息？\n\n你是想问我关于三群的事，还是想让我帮你看三群里的消息呀？\n\n如果是想问我关于三群的事，那我可得老实交代了：我虽然住在迷途竹林，跟铃仙她们混得挺熟，也知道蓬莱山辉夜在永远亭，但我可没加入过什么“三群”之类的组织啦。我平时就在竹林里跟兔子们待着，或者研究点机械、听听音乐。\n\n要是你想让我帮你看看三群里的消息，那你得先把消息内容发给我才行哦。毕竟我只是个普通的兔妖怪（虽然偶尔会模仿别人的本事，但通常只学个一半），没有读心术，也没办法直接钻进你们的群里偷看消息。\n\n不过，如果你是想问我晚饭吃啥，或者下雨天玩什么，那我倒是可以好好想想！嘿嘿。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.787
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87833223",
+      "time": 1798878405,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "一群补充"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.135
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900079,
+     "kind": "group",
+     "target": "1900000102",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008103"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？三群的消息？\n\n你是想问我关于三群的事，还是想让我帮你看三群里的消息呀？\n\n如果是想问我关于三群的事，那我可得老实交代了：我虽然住在迷途竹林，跟铃仙她们混得挺熟，也知道蓬莱山辉夜在永远亭，但我可没加入过什么“三群”之类的组织啦。我平时就在竹林里跟兔子们待着，或者研究点机械、听听音乐。\n\n要是你想让我帮你看看三群里的消息，那你得先把消息内容发给我才行哦。毕竟我只是个普通的兔妖怪（虽然偶尔会模仿别人的本事，但通常只学个一半），没有读心术，也没办法直接钻进你们的群里偷看消息。\n\n不过，如果你是想问我晚饭吃啥，或者下雨天玩什么，那我倒是可以好好想想！嘿嘿。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900080,
+     "kind": "group",
+     "target": "1900000100",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008103"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？“一群消息”和“一群补充”？这听起来像是某种奇怪的通讯频道，或者是……某种新发明的机械装置发出的信号？\n\n嘿嘿，如果是那种能自动发送消息的机器，那我可是很感兴趣的！不过，我目前还没见过这种能直接叫“一群”的通讯器。我修过不少旧零件，但大多是给旧东西添点新用途，还没试过把一堆消息打包成“一群”发出去呢。\n\n你是想告诉我，你收到了什么特别的群发消息吗？还是说，你想让我帮你看看，怎么把现有的通讯设备改造成能发“一群”消息的样子？\n\n如果是后者，那得先看看你手头有什么零件。要是没有依据，我可不能瞎编造说我已经做成了哦。毕竟我的运气只灵一半，要是零件不对，搞不好会炸掉呢。\n\n所以，具体是哪种情况呀？是收到了奇怪的消息，还是想改装设备？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 2,
+   "outbound_count": 2,
+   "duration_s": 9.48,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833221",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000100",
+     "outbound_message_id": "900080",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000100:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": "诶？“一群消息”和“一群补充”？这听起来像是某种奇怪的通讯频道，或者是……某种新发明的机械装置发出的信号？\n\n嘿嘿，如果是那种能自动发送消息的机器，那我可是很感兴趣的！不过，我目前还没见过这种能直接叫“一群”的通讯器。我修过不少旧零件，但大多是给旧东西添点新用途，还没试过把一堆消息打包成“一群”发出去呢。\n\n你是想告诉我，你收到了什么特别的群发消息吗？还是说，你想让我帮你看看，怎么把现有的通讯设备改造成能发“一群”消息的样子？\n\n如果是后者，那得先看看你手头有什么零件。要是没有依据，我可不能瞎编造说我已经做成了哦。毕竟我的运气只灵一半，要是零件不对，搞不好会炸掉呢。\n\n所以，具体是哪种情况呀？是收到了奇怪的消息，还是想改装设备？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:46.785123+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ab75c219-a563-4b7b-a34e-64dc50c55916",
+      "a19ae280-e28f-4608-b712-813484524b50"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 190,
+      "knowledge_retrieval_ms": 196,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 2,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 6084,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 6084,
+      "job_create_ms": 7,
+      "job_queue_ms": 3240,
+      "job_claim_ms": null,
+      "local_inference_ms": 2837,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 6289
+     },
+     "jobs": [
+      {
+       "job": "7ded81a7-8e25-4c0d-8b2b-3a4c9d6a7428",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833222",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000102",
+     "outbound_message_id": "900079",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000102:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": "诶？三群的消息？\n\n你是想问我关于三群的事，还是想让我帮你看三群里的消息呀？\n\n如果是想问我关于三群的事，那我可得老实交代了：我虽然住在迷途竹林，跟铃仙她们混得挺熟，也知道蓬莱山辉夜在永远亭，但我可没加入过什么“三群”之类的组织啦。我平时就在竹林里跟兔子们待着，或者研究点机械、听听音乐。\n\n要是你想让我帮你看看三群里的消息，那你得先把消息内容发给我才行哦。毕竟我只是个普通的兔妖怪（虽然偶尔会模仿别人的本事，但通常只学个一半），没有读心术，也没办法直接钻进你们的群里偷看消息。\n\n不过，如果你是想问我晚饭吃啥，或者下雨天玩什么，那我倒是可以好好想想！嘿嘿。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:46.546614+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 156,
+      "knowledge_retrieval_ms": 162,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3453,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3453,
+      "job_create_ms": 5,
+      "job_queue_ms": 607,
+      "job_claim_ms": null,
+      "local_inference_ms": 2688,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3623
+     },
+     "jobs": [
+      {
+       "job": "76049d77-c830-4344-81e0-2aa0421e5b5b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833223",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900000100",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000100:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:46.785123+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833221",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "7ded81a7-8e25-4c0d-8b2b-3a4c9d6a7428",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833222",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "76049d77-c830-4344-81e0-2aa0421e5b5b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B09",
+   "category": "窗口内重复上报",
+   "expected": "1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833224",
+      "time": 1798878416,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口内重复上报"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？“窗口内重复上报”、“窗口内另一条”？\n\n听起来像是某种系统里的报错信息，或者是……你在整理那些奇怪的“五条”、“七条”时发现的规律？\n\n如果是像修机器那样，发现同一个零件被重复记录了两次，那确实挺让人头疼的。不过，如果是像看图纸一样，发现旁边还有一条不一样的备注，那说不定是解决问题的关键线索呢！\n\n你是遇到了什么重复出现的麻烦，还是说在整理那些清单时发现了什么有趣的矛盾？嘿嘿，别光给我看这些像代码一样的词啦，快说说具体情况嘛！是像竹林里的雾气一样绕来绕去，还是像坏掉的齿轮一样卡住了？\n\n如果是那种需要反复确认才能搞定的事情，那我可是很擅长的！毕竟我也喜欢把东西拆解开来，看看哪里出了问题，再想办法修好它嘛。快展开讲讲吧！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.069
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833224",
+      "time": 1798878416,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口内重复上报"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.158
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008021",
+      "self_id": "1900000000",
+      "message_id": "87833225",
+      "time": 1798878416,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口内另一条"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008021",
+       "nickname": "syn8021"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.129
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900081,
+     "kind": "private",
+     "target": "1900008021",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？“窗口内重复上报”、“窗口内另一条”？\n\n听起来像是某种系统里的报错信息，或者是……你在整理那些奇怪的“五条”、“七条”时发现的规律？\n\n如果是像修机器那样，发现同一个零件被重复记录了两次，那确实挺让人头疼的。不过，如果是像看图纸一样，发现旁边还有一条不一样的备注，那说不定是解决问题的关键线索呢！\n\n你是遇到了什么重复出现的麻烦，还是说在整理那些清单时发现了什么有趣的矛盾？嘿嘿，别光给我看这些像代码一样的词啦，快说说具体情况嘛！是像竹林里的雾气一样绕来绕去，还是像坏掉的齿轮一样卡住了？\n\n如果是那种需要反复确认才能搞定的事情，那我可是很擅长的！毕竟我也喜欢把东西拆解开来，看看哪里出了问题，再想办法修好它嘛。快展开讲讲吧！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.593,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833224",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900081",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？“窗口内重复上报”、“窗口内另一条”？\n\n听起来像是某种系统里的报错信息，或者是……你在整理那些奇怪的“五条”、“七条”时发现的规律？\n\n如果是像修机器那样，发现同一个零件被重复记录了两次，那确实挺让人头疼的。不过，如果是像看图纸一样，发现旁边还有一条不一样的备注，那说不定是解决问题的关键线索呢！\n\n你是遇到了什么重复出现的麻烦，还是说在整理那些清单时发现了什么有趣的矛盾？嘿嘿，别光给我看这些像代码一样的词啦，快说说具体情况嘛！是像竹林里的雾气一样绕来绕去，还是像坏掉的齿轮一样卡住了？\n\n如果是那种需要反复确认才能搞定的事情，那我可是很擅长的！毕竟我也喜欢把东西拆解开来，看看哪里出了问题，再想办法修好它嘛。快展开讲讲吧！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:57.062239+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 176,
+      "knowledge_retrieval_ms": 183,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3252,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3252,
+      "job_create_ms": 5,
+      "job_queue_ms": 407,
+      "job_claim_ms": null,
+      "local_inference_ms": 2725,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3443
+     },
+     "jobs": [
+      {
+       "job": "0edad1fe-1c6d-44e1-82ea-dc1212ce0435",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833224",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008021",
+     "outbound_message_id": "900081",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": "诶？“窗口内重复上报”、“窗口内另一条”？\n\n听起来像是某种系统里的报错信息，或者是……你在整理那些奇怪的“五条”、“七条”时发现的规律？\n\n如果是像修机器那样，发现同一个零件被重复记录了两次，那确实挺让人头疼的。不过，如果是像看图纸一样，发现旁边还有一条不一样的备注，那说不定是解决问题的关键线索呢！\n\n你是遇到了什么重复出现的麻烦，还是说在整理那些清单时发现了什么有趣的矛盾？嘿嘿，别光给我看这些像代码一样的词啦，快说说具体情况嘛！是像竹林里的雾气一样绕来绕去，还是像坏掉的齿轮一样卡住了？\n\n如果是那种需要反复确认才能搞定的事情，那我可是很擅长的！毕竟我也喜欢把东西拆解开来，看看哪里出了问题，再想办法修好它嘛。快展开讲讲吧！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:57.062239+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 176,
+      "knowledge_retrieval_ms": 183,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3252,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3252,
+      "job_create_ms": 5,
+      "job_queue_ms": 407,
+      "job_claim_ms": null,
+      "local_inference_ms": 2725,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3443
+     },
+     "jobs": [
+      {
+       "job": "0edad1fe-1c6d-44e1-82ea-dc1212ce0435",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833225",
+     "channel_user_key": "1900008021",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008021",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008021",
+     "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:26:57.062239+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833224",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0edad1fe-1c6d-44e1-82ea-dc1212ce0435",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833224",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0edad1fe-1c6d-44e1-82ea-dc1212ce0435",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B10",
+   "category": "合并时间可修改(400ms→2500ms)",
+   "expected": "400ms: 2 replies; 2500ms: 1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008023",
+      "self_id": "1900000000",
+      "message_id": "87833226",
+      "time": 1798878423,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口400ms一"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008023",
+       "nickname": "syn8023"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？窗口 400ms 一……你是想说“窗口 400ms 一次”还是\"400ms 的窗口期”？\n\n如果是修机械或者调音的话，这个时间间隔听起来像是某种触发频率或者采样率？嘿嘿，如果是为了配合什么节奏，400 毫秒大概是 2.5 次每秒，节奏挺慢的，拉小提琴的时候如果按这个速度换弓，大概会显得有点拖沓啦，不过用来做机械的延时开关倒是挺稳当的。\n\n你是想让我帮你算算这个频率下的总时长，还是想看看能不能把这个时间缩短一点？毕竟我也不是什么都懂，要是涉及到太复杂的电路逻辑，我可能只能模仿个大概，还得看图纸才能确定是不是真的行得通。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.533
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008023",
+      "self_id": "1900000000",
+      "message_id": "87833227",
+      "time": 1798878423,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口400ms二"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008023",
+       "nickname": "syn8023"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？窗口 400ms 二……？\n\n你是想说什么具体的数值设定，还是指某个程序里的延迟参数呀？听起来像是个很精确的时间控制呢。\n\n不过，我虽然对机械和电路挺感兴趣的，也试着模仿过一些编程或者调试的本事，但说实话，我只学会了大概一半，而且运气也只灵一半。如果这是某种特定的技术术语，我可能没法立刻给出特别专业的解释，毕竟我不是真正的程序员啦。\n\n你是遇到了什么具体的问题，还是单纯在测试我的反应速度？嘿嘿，如果是想让我帮忙看看图纸或者改改零件，我倒是很乐意试试！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.367
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008024",
+      "self_id": "1900000000",
+      "message_id": "87833228",
+      "time": 1798878430,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口2500ms一"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008024",
+       "nickname": "syn8024"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？窗口 2500ms 一、窗口 2500ms 二……这是什么新式的时间设定吗？\n\n听起来像是某种机械装置的节拍器，或者是控制两个不同流程同步的指令？嘿嘿，如果是为了配合什么自动化的机械臂或者传送带，那间隔正好是四分之一秒，节奏感应该不错。\n\n不过，光看这两个数字可没法直接修好东西哦。你是想让我模仿这种“双窗口同步”的机制，给竹林里的旧机器加个新功能？还是说……你在测试我的反应速度，看我会不会在 2500 毫秒内给出一个靠谱的回答？\n\n如果是前者，我得先看看图纸，确认一下这两个“窗口”具体指代的是物理上的两个操作台，还是逻辑上的两个数据流。毕竟我模仿别人的本事通常只有一半，要是搞错了同步逻辑，说不定会让机器卡在那儿发不出声音呢。\n\n如果是后者……嘿嘿，那我可得认真算算时间啦。不过先说好，如果最后结果不太理想，你可别笑话我，毕竟我的运气也只灵一半嘛。\n\n所以，具体的用途是什么？是修东西，还是单纯想聊聊时间控制？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 8.109
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008024",
+      "self_id": "1900000000",
+      "message_id": "87833229",
+      "time": 1798878430,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "窗口2500ms二"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008024",
+       "nickname": "syn8024"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.118
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900082,
+     "kind": "private",
+     "target": "1900008023",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？窗口 400ms 一……你是想说“窗口 400ms 一次”还是\"400ms 的窗口期”？\n\n如果是修机械或者调音的话，这个时间间隔听起来像是某种触发频率或者采样率？嘿嘿，如果是为了配合什么节奏，400 毫秒大概是 2.5 次每秒，节奏挺慢的，拉小提琴的时候如果按这个速度换弓，大概会显得有点拖沓啦，不过用来做机械的延时开关倒是挺稳当的。\n\n你是想让我帮你算算这个频率下的总时长，还是想看看能不能把这个时间缩短一点？毕竟我也不是什么都懂，要是涉及到太复杂的电路逻辑，我可能只能模仿个大概，还得看图纸才能确定是不是真的行得通。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900083,
+     "kind": "private",
+     "target": "1900008023",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？窗口 400ms 二……？\n\n你是想说什么具体的数值设定，还是指某个程序里的延迟参数呀？听起来像是个很精确的时间控制呢。\n\n不过，我虽然对机械和电路挺感兴趣的，也试着模仿过一些编程或者调试的本事，但说实话，我只学会了大概一半，而且运气也只灵一半。如果这是某种特定的技术术语，我可能没法立刻给出特别专业的解释，毕竟我不是真正的程序员啦。\n\n你是遇到了什么具体的问题，还是单纯在测试我的反应速度？嘿嘿，如果是想让我帮忙看看图纸或者改改零件，我倒是很乐意试试！"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900084,
+     "kind": "private",
+     "target": "1900008024",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？窗口 2500ms 一、窗口 2500ms 二……这是什么新式的时间设定吗？\n\n听起来像是某种机械装置的节拍器，或者是控制两个不同流程同步的指令？嘿嘿，如果是为了配合什么自动化的机械臂或者传送带，那间隔正好是四分之一秒，节奏感应该不错。\n\n不过，光看这两个数字可没法直接修好东西哦。你是想让我模仿这种“双窗口同步”的机制，给竹林里的旧机器加个新功能？还是说……你在测试我的反应速度，看我会不会在 2500 毫秒内给出一个靠谱的回答？\n\n如果是前者，我得先看看图纸，确认一下这两个“窗口”具体指代的是物理上的两个操作台，还是逻辑上的两个数据流。毕竟我模仿别人的本事通常只有一半，要是搞错了同步逻辑，说不定会让机器卡在那儿发不出声音呢。\n\n如果是后者……嘿嘿，那我可得认真算算时间啦。不过先说好，如果最后结果不太理想，你可别笑话我，毕竟我的运气也只灵一半嘛。\n\n所以，具体的用途是什么？是修东西，还是单纯想聊聊时间控制？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 3,
+   "outbound_count": 3,
+   "duration_s": 16.066,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833226",
+     "channel_user_key": "1900008023",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008023",
+     "outbound_message_id": "900082",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008023",
+     "user_id": "9e87f991-ad40-428a-9584-4bd0d3f886de",
+     "reply_content": "诶？窗口 400ms 一……你是想说“窗口 400ms 一次”还是\"400ms 的窗口期”？\n\n如果是修机械或者调音的话，这个时间间隔听起来像是某种触发频率或者采样率？嘿嘿，如果是为了配合什么节奏，400 毫秒大概是 2.5 次每秒，节奏挺慢的，拉小提琴的时候如果按这个速度换弓，大概会显得有点拖沓啦，不过用来做机械的延时开关倒是挺稳当的。\n\n你是想让我帮你算算这个频率下的总时长，还是想看看能不能把这个时间缩短一点？毕竟我也不是什么都懂，要是涉及到太复杂的电路逻辑，我可能只能模仿个大概，还得看图纸才能确定是不是真的行得通。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:27:03.440872+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 3,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 169,
+      "knowledge_retrieval_ms": 176,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2841,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2841,
+      "job_create_ms": 5,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 2549,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3023
+     },
+     "jobs": [
+      {
+       "job": "a6a61146-c5df-4f1f-8384-bdc23ddc7aae",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833227",
+     "channel_user_key": "1900008023",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008023",
+     "outbound_message_id": "900083",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008023",
+     "user_id": "9e87f991-ad40-428a-9584-4bd0d3f886de",
+     "reply_content": "诶？窗口 400ms 二……？\n\n你是想说什么具体的数值设定，还是指某个程序里的延迟参数呀？听起来像是个很精确的时间控制呢。\n\n不过，我虽然对机械和电路挺感兴趣的，也试着模仿过一些编程或者调试的本事，但说实话，我只学会了大概一半，而且运气也只灵一半。如果这是某种特定的技术术语，我可能没法立刻给出特别专业的解释，毕竟我不是真正的程序员啦。\n\n你是遇到了什么具体的问题，还是单纯在测试我的反应速度？嘿嘿，如果是想让我帮忙看看图纸或者改改零件，我倒是很乐意试试！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:27:04.74125+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 203,
+      "knowledge_retrieval_ms": 209,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3655,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3655,
+      "job_create_ms": 5,
+      "job_queue_ms": 1623,
+      "job_claim_ms": null,
+      "local_inference_ms": 1941,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3870
+     },
+     "jobs": [
+      {
+       "job": "846c20a7-5dc3-4581-b55e-66eb194cc122",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833228",
+     "channel_user_key": "1900008024",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008024",
+     "outbound_message_id": "900084",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008024",
+     "user_id": "97444af2-eb64-4314-af38-46bdf02edcc2",
+     "reply_content": "诶？窗口 2500ms 一、窗口 2500ms 二……这是什么新式的时间设定吗？\n\n听起来像是某种机械装置的节拍器，或者是控制两个不同流程同步的指令？嘿嘿，如果是为了配合什么自动化的机械臂或者传送带，那间隔正好是四分之一秒，节奏感应该不错。\n\n不过，光看这两个数字可没法直接修好东西哦。你是想让我模仿这种“双窗口同步”的机制，给竹林里的旧机器加个新功能？还是说……你在测试我的反应速度，看我会不会在 2500 毫秒内给出一个靠谱的回答？\n\n如果是前者，我得先看看图纸，确认一下这两个“窗口”具体指代的是物理上的两个操作台，还是逻辑上的两个数据流。毕竟我模仿别人的本事通常只有一半，要是搞错了同步逻辑，说不定会让机器卡在那儿发不出声音呢。\n\n如果是后者……嘿嘿，那我可得认真算算时间啦。不过先说好，如果最后结果不太理想，你可别笑话我，毕竟我的运气也只灵一半嘛。\n\n所以，具体的用途是什么？是修东西，还是单纯想聊聊时间控制？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:27:12.977227+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 192,
+      "knowledge_retrieval_ms": 199,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4061,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4061,
+      "job_create_ms": 5,
+      "job_queue_ms": 407,
+      "job_claim_ms": null,
+      "local_inference_ms": 3452,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4267
+     },
+     "jobs": [
+      {
+       "job": "36fd6366-93ef-4d6a-9252-ceea7093fea9",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87833229",
+     "channel_user_key": "1900008024",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008024",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008024",
+     "user_id": "97444af2-eb64-4314-af38-46bdf02edcc2",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:27:12.977227+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833226",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "a6a61146-c5df-4f1f-8384-bdc23ddc7aae",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833227",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "846c20a7-5dc3-4581-b55e-66eb194cc122",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87833228",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "36fd6366-93ef-4d6a-9252-ceea7093fea9",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B11",
+   "category": "合并期间紧急停止",
+   "expected": "0 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008025",
+      "self_id": "1900000000",
+      "message_id": "87833230",
+      "time": 1798878440,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "合并期间紧急停止"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008025",
+       "nickname": "syn8025"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.214
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008025",
+      "self_id": "1900000000",
+      "message_id": "87833231",
+      "time": 1798878441,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "停止后消息"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008025",
+       "nickname": "syn8025"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.11
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 2.398,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "B12",
+   "category": "服务重启(缓冲恢复)",
+   "expected": "buffered message recovered, 1 outbound",
+   "note": "Core container restarted mid-window; message persisted in qq_inbound_buffer",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008026",
+      "self_id": "1900000000",
+      "message_id": "87833232",
+      "time": 1798878443,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "重启前缓冲的消息，请在重启后回复我"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008026",
+       "nickname": "syn8026"
+      }
+     },
+     "http": null,
+     "body": {},
+     "error": "RemoteProtocolError"
+    },
+    {
+     "restart": "RESTARTED",
+     "ready_s": 5.3,
+     "worker_claims_after_s": 6.9
+    },
+    {
+     "recover_http": 200,
+     "recover": {
+      "recovered_batches": 1,
+      "recovered_messages": 1,
+      "discarded_messages": 0
+     }
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900085,
+     "kind": "private",
+     "target": "1900008026",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？重启啦？\n\n嘿嘿，虽然我也没怎么经历过那种“断电”的感觉，不过既然你这么说，那肯定是有重要的话想对我说吧。\n\n刚才没说完的话，现在接着讲也没关系哦。不管是想聊修机械的心得，还是单纯想吐槽一下竹林里的风吹草动，我都在这儿听着呢。\n\n快说吧，我在呢！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 0,
+   "outbound_count": 1,
+   "duration_s": 23.329,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87833232",
+     "channel_user_key": "1900008026",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008026",
+     "outbound_message_id": "900085",
+     "trigger_reason": "recovered:private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008026",
+     "user_id": "7d4e2846-73a6-40aa-b2cc-08f0bcab749e",
+     "reply_content": "诶？重启啦？\n\n嘿嘿，虽然我也没怎么经历过那种“断电”的感觉，不过既然你这么说，那肯定是有重要的话想对我说吧。\n\n刚才没说完的话，现在接着讲也没关系哦。不管是想聊修机械的心得，还是单纯想吐槽一下竹林里的风吹草动，我都在这儿听着呢。\n\n快说吧，我在呢！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:27:42.616175+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 4,
+      "embedding_ms": 176,
+      "knowledge_retrieval_ms": 195,
+      "context_build_ms": 15,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 1858,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 1858,
+      "job_create_ms": 8,
+      "job_queue_ms": 205,
+      "job_claim_ms": null,
+      "local_inference_ms": 1401,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2069
+     },
+     "jobs": [
+      {
+       "job": "302da796-8fd0-4ec8-800d-07a205f2b14d",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87833232",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "302da796-8fd0-4ec8-800d-07a205f2b14d",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87833193",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:34.675766+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833192",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:34.675766+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833191",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900069",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:34.675766+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 4,
+    "embedding_ms": 181,
+    "knowledge_retrieval_ms": 193,
+    "context_build_ms": 10,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 13780,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 13780,
+    "job_create_ms": 6,
+    "job_queue_ms": 205,
+    "job_claim_ms": null,
+    "local_inference_ms": 13568,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 13984
+   },
+   "jobs": [
+    {
+     "job": "22069693-b274-45be-84be-f6670675e8eb",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833195",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:53.697425+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833194",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900070",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？怎么突然就跳到“第一条”和“第二条”啦？\n\n你是想给我看什么清单，还是说……你遇到的好玩事情，正好分成了两部分？\n\n如果是那种像图纸一样有条理的事情，那我可是很感兴趣的！毕竟我也喜欢把东西拆解成一个个小步骤来看。不过，能不能先告诉我，这两条具体是什么呀？是你在路上捡到的奇怪纸条，还是你做的什么新发明？\n\n嘿嘿，别卖关子啦，快把内容说出来，我才能判断哪里最有趣嘛！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:53.697425+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 164,
+    "knowledge_retrieval_ms": 172,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2236,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2236,
+    "job_create_ms": 5,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 1805,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2416
+   },
+   "jobs": [
+    {
+     "job": "e0641e31-392a-4c32-8b44-1d76b494d830",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833200",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:59.804954+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833196",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900071",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "五条？五条……？\n\n诶？这名字听起来有点耳熟，又有点陌生。是像“五条”那样的人名吗？还是说某种奇怪的咒语或者机关的名字？\n\n如果是像“五条之 1\"到“五条之 5\"这样排列的清单，感觉像是某种实验记录，或者是……帝大人给我的任务列表？不对不对，帝大人从来不会用这种编号方式说话，他更直接。\n\n你是从哪看到的这些呀？是写在纸上的，还是刻在石头上的？如果是那种能让人变出奇怪东西的“五条”，那我可得好好研究一下它的原理了。毕竟，我也喜欢琢磨那些“为什么”嘛。\n\n快告诉我，这“五条”到底是怎么回事？是好事还是坏事？嘿嘿，别光给我看数字，说说具体内容嘛！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:59.804954+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 203,
+    "knowledge_retrieval_ms": 212,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3247,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3247,
+    "job_create_ms": 7,
+    "job_queue_ms": 609,
+    "job_claim_ms": null,
+    "local_inference_ms": 2486,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3469
+   },
+   "jobs": [
+    {
+     "job": "d5fe2892-b9f1-455c-9b20-3c23dc04eb59",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833197",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:59.804954+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833198",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:59.804954+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833199",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:25:59.804954+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833205",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:06.793547+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833203",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:06.793547+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833204",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:06.793547+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833202",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:06.793547+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833201",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900072",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？怎么突然从“五条”变成“七条”啦？\n\n你是把刚才那个清单补全了，还是发现了新的东西？感觉像是某种规则、步骤，或者是……某种奇怪的咒语？\n\n如果是像修机器那样的步骤，那“七条”听起来比“五条”要复杂不少呢。不过，如果是像“五条”那样让人摸不着头脑的东西，我倒是不太敢轻易上手。毕竟，我模仿别人的本事通常只有一半，运气也只灵一半，要是弄错了反而会把事情搞砸的。\n\n你是想让我看看这些“七条”的内容吗？还是说，你遇到了什么必须遵守这七条规定才能解决的大麻烦？\n\n嘿嘿，快展开讲讲吧！不管是好事还是坏事，只要不是太危险，我都想听听看。说不定这里面藏着什么有趣的原理，或者……是你自己发明的新玩法？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:06.793547+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 200,
+    "knowledge_retrieval_ms": 207,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3459,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3459,
+    "job_create_ms": 6,
+    "job_queue_ms": 610,
+    "job_claim_ms": null,
+    "local_inference_ms": 2697,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3675
+   },
+   "jobs": [
+    {
+     "job": "76fd6810-ee5c-4643-93e9-afea0b1c073b",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833206",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900073",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？怎么突然变成“七条”啦？而且数字还跳到了 6 和 7？\n\n刚才还在数“五条”，现在又冒出个“七条”，这规律有点让人摸不着头脑呢。你是把什么东西拆开了重新编号，还是说……你遇到的好玩事情里，藏着什么像迷宫一样的线索？\n\n如果是像修机械那样，把零件拆了再按新顺序装回去，那肯定很有意思！不过，从“五条”直接跳到“七条”，中间是不是漏掉了什么？还是说那些“六条”、“七条”其实是某种暗号？\n\n嘿嘿，别光给我看数字啦，快告诉我，这些“条”到底是什么？是写在纸上的规则，还是你发现的什么新机关？我虽然模仿本事只有一半，但听你讲清楚，说不定能帮你把剩下的拼图也找出来呢！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:08.33455+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 237,
+    "knowledge_retrieval_ms": 248,
+    "context_build_ms": 9,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4675,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4675,
+    "job_create_ms": 5,
+    "job_queue_ms": 2032,
+    "job_claim_ms": null,
+    "local_inference_ms": 2643,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4933
+   },
+   "jobs": [
+    {
+     "job": "c8a5b365-ee67-4994-bc18-71129e05acb6",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833207",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:08.33455+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833209",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008022",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:18.641379+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833211",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008022",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:18.641379+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833208",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008022",
+   "outbound_message_id": "900074",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": "诶？这是……慢速消息？\n\n嘿嘿，听起来像是某种还没完全跑起来的机械装置发出的声音呢。就像是我以前试着修过的那个旧收音机，有时候零件没装对，声音就会变得拖拖拉拉的，像是要把话都嚼碎了再吐出来一样。\n\n你是想让我听听看这里面有什么特别的节奏吗？还是说，这其实是某种还没调试好的新发明？如果是的话，要不要把图纸或者零件拿给我瞧瞧？虽然我的手艺可能只有一半的稳定性，但偶尔也能帮旧东西找到新用途的啦。\n\n不过先说好哦，如果是因为信号不好或者传输太慢才变成这样，那我可没办法让风停下来等你把消息传完呢。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:18.641379+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 188,
+    "knowledge_retrieval_ms": 196,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2845,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2845,
+    "job_create_ms": 6,
+    "job_queue_ms": 609,
+    "job_claim_ms": null,
+    "local_inference_ms": 2220,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3047
+   },
+   "jobs": [
+    {
+     "job": "471d68bd-0bfa-46ed-a242-2969c027d556",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833210",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008022",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:18.641379+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833212",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008022",
+   "outbound_message_id": "900075",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": "诶？慢速消息 5 和 6？\n\n听起来像是某种通讯协议里的数据包编号，或者是……什么自动回复系统的日志？\n\n如果是那种每隔一段时间才发一次、速度特别慢的消息，那接收端肯定得很有耐心才行。就像我修那些旧机器一样，有时候零件卡住了，就得慢慢来，硬推反而容易坏掉。\n\n不过，如果是谁特意发来的“慢速消息”，那对方是不是在故意逗我，或者有什么悄悄话想慢慢说呀？嘿嘿。\n\n如果是技术上的东西，我可以帮你看看是不是哪里设置得太保守了；如果是朋友间的玩笑，那我可要听听具体内容啦。毕竟，不管是机械还是人情，节奏不对的话，都容易出岔子呢。\n\n所以，这消息是发给谁的？还是你自己收到的？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:20.646842+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 369,
+    "knowledge_retrieval_ms": 376,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3446,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3446,
+    "job_create_ms": 5,
+    "job_queue_ms": 809,
+    "job_claim_ms": null,
+    "local_inference_ms": 2414,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3829
+   },
+   "jobs": [
+    {
+     "job": "60dc9d99-8ac1-4364-928c-6e38b8f1e102",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833213",
+   "channel_user_key": "1900008022",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008022",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008022",
+   "user_id": "ffa7539d-9a04-4185-80a9-15426dbabcdb",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:20.646842+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833214",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900076",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？“撤回测试一”、“撤回测试三”？\n\n听起来像是某种实验记录，或者是……你刚才在竹林里做的什么奇怪的小发明测试？\n\n不过，既然叫“撤回”，那是不是意味着这些测试最后都失败了，或者你决定把它们收起来不让人看啦？嘿嘿，如果是失败的作品，其实也很有趣嘛！毕竟我也经常把零件装反，或者拉小提琴时把音拉跑调，那种“差点就成功”的瞬间，有时候比直接成功更让人印象深刻呢。\n\n你是想让我看看这些“测试”的具体内容，还是说……你是在跟我开玩笑，故意用这种像说明书一样的词来逗我？\n\n不管啦，快告诉我，这些测试到底测了什么？是测新发明的机关灵不灵，还是测我模仿别人的本事到底能学到几分？嘿嘿，别光给我看名字，说说过程嘛！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:28.800212+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 155,
+    "knowledge_retrieval_ms": 161,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3252,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3252,
+    "job_create_ms": 6,
+    "job_queue_ms": 409,
+    "job_claim_ms": null,
+    "local_inference_ms": 2727,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3423
+   },
+   "jobs": [
+    {
+     "job": "d4e467e7-0189-41f1-9a59-564d32cf072f",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833216",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:28.800212+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833217",
+   "channel_user_key": "1900008101",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000100",
+   "outbound_message_id": "900077",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000100:user:1900008101",
+   "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+   "reply_content": "诶？“交替一”和“交替一补充”？\n\n听起来像是某种机械装置的运行模式，或者是……某种奇怪的指令代码？嘿嘿，我虽然对修机械挺在行的，但要是没听过具体的名字，我也只能大概猜个“一半”啦。\n\n你是想让我模仿这种“交替”的节奏说话吗？还是说……你在群里负责的海报设计里，用了这种“交替一”的排版风格？\n\n要是这是某种只有你们群才懂的暗号，那我可能真得去查查资料才能搞懂了。不过，要是你想让我试着用这种“交替”的感觉来聊聊，那我可就来啦！就像那收音机里的杂音，一会儿大一会儿小，挺有意思的！\n\n所以，具体是要我做什么呢？是继续修那个收音机，还是聊聊海报设计？嘿嘿，别卖关子啦，快告诉我吧！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:36.759965+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ab75c219-a563-4b7b-a34e-64dc50c55916",
+    "a19ae280-e28f-4608-b712-813484524b50"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 165,
+    "knowledge_retrieval_ms": 171,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 2,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3050,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3050,
+    "job_create_ms": 5,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 2755,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3229
+   },
+   "jobs": [
+    {
+     "job": "cc73ef88-f54c-4374-90bc-2b1b5efdaace",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833219",
+   "channel_user_key": "1900008101",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900000100",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000100:user:1900008101",
+   "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:36.759965+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833220",
+   "channel_user_key": "1900008102",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900000100",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000100:user:1900008102",
+   "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:36.914457+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833218",
+   "channel_user_key": "1900008102",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000100",
+   "outbound_message_id": "900078",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000100:user:1900008102",
+   "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+   "reply_content": "诶？“交替二”和“交替二补充”？\n\n听起来像是某种机械装置的运行模式，或者是某种乐谱里的变奏？未梦在竹林里偶尔也会帮人修修旧机器，或者调调琴弦，但还没听过这种叫法呢。\n\n你是说，某个东西会像轮子一样，在“交替二”和“补充”之间来回切换吗？还是说，这是你给年糕（那只垂耳兔）设计的新玩具名字？\n\n嘿嘿，如果是机械的话，未梦倒是可以试着画个草图，看看它是怎么转动的。不过如果是音乐的话……未梦拉小提琴的时候，好像也没听过这种节奏。\n\n快给未梦讲讲，这“交替二”到底是干嘛用的呀？是像风暴一样忽快忽慢，还是像海怪一样突然冒出来补充能量？未梦很好奇呢！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:36.914457+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ab75c219-a563-4b7b-a34e-64dc50c55916",
+    "a19ae280-e28f-4608-b712-813484524b50"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 185,
+    "knowledge_retrieval_ms": 192,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 2,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 5679,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 5679,
+    "job_create_ms": 6,
+    "job_queue_ms": 3041,
+    "job_claim_ms": null,
+    "local_inference_ms": 2716,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 5879
+   },
+   "jobs": [
+    {
+     "job": "f6a1e467-f084-4793-9388-251fe3d3f6f5",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833222",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000102",
+   "outbound_message_id": "900079",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000102:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": "诶？三群的消息？\n\n你是想问我关于三群的事，还是想让我帮你看三群里的消息呀？\n\n如果是想问我关于三群的事，那我可得老实交代了：我虽然住在迷途竹林，跟铃仙她们混得挺熟，也知道蓬莱山辉夜在永远亭，但我可没加入过什么“三群”之类的组织啦。我平时就在竹林里跟兔子们待着，或者研究点机械、听听音乐。\n\n要是你想让我帮你看看三群里的消息，那你得先把消息内容发给我才行哦。毕竟我只是个普通的兔妖怪（虽然偶尔会模仿别人的本事，但通常只学个一半），没有读心术，也没办法直接钻进你们的群里偷看消息。\n\n不过，如果你是想问我晚饭吃啥，或者下雨天玩什么，那我倒是可以好好想想！嘿嘿。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:46.546614+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 156,
+    "knowledge_retrieval_ms": 162,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3453,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3453,
+    "job_create_ms": 5,
+    "job_queue_ms": 607,
+    "job_claim_ms": null,
+    "local_inference_ms": 2688,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3623
+   },
+   "jobs": [
+    {
+     "job": "76049d77-c830-4344-81e0-2aa0421e5b5b",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833223",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900000100",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000100:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:46.785123+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833221",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000100",
+   "outbound_message_id": "900080",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000100:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": "诶？“一群消息”和“一群补充”？这听起来像是某种奇怪的通讯频道，或者是……某种新发明的机械装置发出的信号？\n\n嘿嘿，如果是那种能自动发送消息的机器，那我可是很感兴趣的！不过，我目前还没见过这种能直接叫“一群”的通讯器。我修过不少旧零件，但大多是给旧东西添点新用途，还没试过把一堆消息打包成“一群”发出去呢。\n\n你是想告诉我，你收到了什么特别的群发消息吗？还是说，你想让我帮你看看，怎么把现有的通讯设备改造成能发“一群”消息的样子？\n\n如果是后者，那得先看看你手头有什么零件。要是没有依据，我可不能瞎编造说我已经做成了哦。毕竟我的运气只灵一半，要是零件不对，搞不好会炸掉呢。\n\n所以，具体是哪种情况呀？是收到了奇怪的消息，还是想改装设备？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:46.785123+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ab75c219-a563-4b7b-a34e-64dc50c55916",
+    "a19ae280-e28f-4608-b712-813484524b50"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 190,
+    "knowledge_retrieval_ms": 196,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 2,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 6084,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 6084,
+    "job_create_ms": 7,
+    "job_queue_ms": 3240,
+    "job_claim_ms": null,
+    "local_inference_ms": 2837,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 6289
+   },
+   "jobs": [
+    {
+     "job": "7ded81a7-8e25-4c0d-8b2b-3a4c9d6a7428",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833224",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008021",
+   "outbound_message_id": "900081",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": "诶？“窗口内重复上报”、“窗口内另一条”？\n\n听起来像是某种系统里的报错信息，或者是……你在整理那些奇怪的“五条”、“七条”时发现的规律？\n\n如果是像修机器那样，发现同一个零件被重复记录了两次，那确实挺让人头疼的。不过，如果是像看图纸一样，发现旁边还有一条不一样的备注，那说不定是解决问题的关键线索呢！\n\n你是遇到了什么重复出现的麻烦，还是说在整理那些清单时发现了什么有趣的矛盾？嘿嘿，别光给我看这些像代码一样的词啦，快说说具体情况嘛！是像竹林里的雾气一样绕来绕去，还是像坏掉的齿轮一样卡住了？\n\n如果是那种需要反复确认才能搞定的事情，那我可是很擅长的！毕竟我也喜欢把东西拆解开来，看看哪里出了问题，再想办法修好它嘛。快展开讲讲吧！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:57.062239+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 176,
+    "knowledge_retrieval_ms": 183,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3252,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3252,
+    "job_create_ms": 5,
+    "job_queue_ms": 407,
+    "job_claim_ms": null,
+    "local_inference_ms": 2725,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3443
+   },
+   "jobs": [
+    {
+     "job": "0edad1fe-1c6d-44e1-82ea-dc1212ce0435",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833225",
+   "channel_user_key": "1900008021",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008021",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008021",
+   "user_id": "0e7f1380-de63-49fc-a491-4872a8589387",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:26:57.062239+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833226",
+   "channel_user_key": "1900008023",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008023",
+   "outbound_message_id": "900082",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008023",
+   "user_id": "9e87f991-ad40-428a-9584-4bd0d3f886de",
+   "reply_content": "诶？窗口 400ms 一……你是想说“窗口 400ms 一次”还是\"400ms 的窗口期”？\n\n如果是修机械或者调音的话，这个时间间隔听起来像是某种触发频率或者采样率？嘿嘿，如果是为了配合什么节奏，400 毫秒大概是 2.5 次每秒，节奏挺慢的，拉小提琴的时候如果按这个速度换弓，大概会显得有点拖沓啦，不过用来做机械的延时开关倒是挺稳当的。\n\n你是想让我帮你算算这个频率下的总时长，还是想看看能不能把这个时间缩短一点？毕竟我也不是什么都懂，要是涉及到太复杂的电路逻辑，我可能只能模仿个大概，还得看图纸才能确定是不是真的行得通。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:27:03.440872+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 169,
+    "knowledge_retrieval_ms": 176,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2841,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2841,
+    "job_create_ms": 5,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 2549,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3023
+   },
+   "jobs": [
+    {
+     "job": "a6a61146-c5df-4f1f-8384-bdc23ddc7aae",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833227",
+   "channel_user_key": "1900008023",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008023",
+   "outbound_message_id": "900083",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008023",
+   "user_id": "9e87f991-ad40-428a-9584-4bd0d3f886de",
+   "reply_content": "诶？窗口 400ms 二……？\n\n你是想说什么具体的数值设定，还是指某个程序里的延迟参数呀？听起来像是个很精确的时间控制呢。\n\n不过，我虽然对机械和电路挺感兴趣的，也试着模仿过一些编程或者调试的本事，但说实话，我只学会了大概一半，而且运气也只灵一半。如果这是某种特定的技术术语，我可能没法立刻给出特别专业的解释，毕竟我不是真正的程序员啦。\n\n你是遇到了什么具体的问题，还是单纯在测试我的反应速度？嘿嘿，如果是想让我帮忙看看图纸或者改改零件，我倒是很乐意试试！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:27:04.74125+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 203,
+    "knowledge_retrieval_ms": 209,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3655,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3655,
+    "job_create_ms": 5,
+    "job_queue_ms": 1623,
+    "job_claim_ms": null,
+    "local_inference_ms": 1941,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3870
+   },
+   "jobs": [
+    {
+     "job": "846c20a7-5dc3-4581-b55e-66eb194cc122",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833228",
+   "channel_user_key": "1900008024",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008024",
+   "outbound_message_id": "900084",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008024",
+   "user_id": "97444af2-eb64-4314-af38-46bdf02edcc2",
+   "reply_content": "诶？窗口 2500ms 一、窗口 2500ms 二……这是什么新式的时间设定吗？\n\n听起来像是某种机械装置的节拍器，或者是控制两个不同流程同步的指令？嘿嘿，如果是为了配合什么自动化的机械臂或者传送带，那间隔正好是四分之一秒，节奏感应该不错。\n\n不过，光看这两个数字可没法直接修好东西哦。你是想让我模仿这种“双窗口同步”的机制，给竹林里的旧机器加个新功能？还是说……你在测试我的反应速度，看我会不会在 2500 毫秒内给出一个靠谱的回答？\n\n如果是前者，我得先看看图纸，确认一下这两个“窗口”具体指代的是物理上的两个操作台，还是逻辑上的两个数据流。毕竟我模仿别人的本事通常只有一半，要是搞错了同步逻辑，说不定会让机器卡在那儿发不出声音呢。\n\n如果是后者……嘿嘿，那我可得认真算算时间啦。不过先说好，如果最后结果不太理想，你可别笑话我，毕竟我的运气也只灵一半嘛。\n\n所以，具体的用途是什么？是修东西，还是单纯想聊聊时间控制？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:27:12.977227+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 192,
+    "knowledge_retrieval_ms": 199,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4061,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4061,
+    "job_create_ms": 5,
+    "job_queue_ms": 407,
+    "job_claim_ms": null,
+    "local_inference_ms": 3452,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4267
+   },
+   "jobs": [
+    {
+     "job": "36fd6366-93ef-4d6a-9252-ceea7093fea9",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87833229",
+   "channel_user_key": "1900008024",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008024",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008024",
+   "user_id": "97444af2-eb64-4314-af38-46bdf02edcc2",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:27:12.977227+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87833232",
+   "channel_user_key": "1900008026",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008026",
+   "outbound_message_id": "900085",
+   "trigger_reason": "recovered:private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008026",
+   "user_id": "7d4e2846-73a6-40aa-b2cc-08f0bcab749e",
+   "reply_content": "诶？重启啦？\n\n嘿嘿，虽然我也没怎么经历过那种“断电”的感觉，不过既然你这么说，那肯定是有重要的话想对我说吧。\n\n刚才没说完的话，现在接着讲也没关系哦。不管是想聊修机械的心得，还是单纯想吐槽一下竹林里的风吹草动，我都在这儿听着呢。\n\n快说吧，我在呢！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:27:42.616175+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 4,
+    "embedding_ms": 176,
+    "knowledge_retrieval_ms": 195,
+    "context_build_ms": 15,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 1858,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 1858,
+    "job_create_ms": 8,
+    "job_queue_ms": 205,
+    "job_claim_ms": null,
+    "local_inference_ms": 1401,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2069
+   },
+   "jobs": [
+    {
+     "job": "302da796-8fd0-4ec8-800d-07a205f2b14d",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T08:25:33.244325+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833192",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "我跟你说"
+  },
+  {
+   "created_at": "2027-01-02T08:25:33.672189+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833193",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "我今天遇到了特别好玩的事情"
+  },
+  {
+   "created_at": "2027-01-02T08:25:48.705005+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833191",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "未梦"
+  },
+  {
+   "created_at": "2027-01-02T08:25:52.693652+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833195",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "第二条"
+  },
+  {
+   "created_at": "2027-01-02T08:25:56.152628+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833194",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "第一条"
+  },
+  {
+   "created_at": "2027-01-02T08:25:59.012477+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833197",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "五条之2"
+  },
+  {
+   "created_at": "2027-01-02T08:25:59.237115+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833198",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "五条之3"
+  },
+  {
+   "created_at": "2027-01-02T08:25:59.598562+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833199",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "五条之4"
+  },
+  {
+   "created_at": "2027-01-02T08:25:59.799766+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833200",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "五条之5"
+  },
+  {
+   "created_at": "2027-01-02T08:26:03.306013+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833196",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "五条之1"
+  },
+  {
+   "created_at": "2027-01-02T08:26:06.070005+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833202",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "七条之2"
+  },
+  {
+   "created_at": "2027-01-02T08:26:06.343599+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833203",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "七条之3"
+  },
+  {
+   "created_at": "2027-01-02T08:26:06.590059+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833204",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "七条之4"
+  },
+  {
+   "created_at": "2027-01-02T08:26:06.788643+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833205",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "七条之5"
+  },
+  {
+   "created_at": "2027-01-02T08:26:07.330718+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833207",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "七条之7"
+  },
+  {
+   "created_at": "2027-01-02T08:26:10.500308+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833201",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "七条之1"
+  },
+  {
+   "created_at": "2027-01-02T08:26:13.300958+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833206",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "七条之6"
+  },
+  {
+   "created_at": "2027-01-02T08:26:16.397131+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833209",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "慢速消息2"
+  },
+  {
+   "created_at": "2027-01-02T08:26:17.215817+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833210",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "慢速消息3"
+  },
+  {
+   "created_at": "2027-01-02T08:26:18.068128+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833211",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "慢速消息4"
+  },
+  {
+   "created_at": "2027-01-02T08:26:19.642681+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833213",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "慢速消息6"
+  },
+  {
+   "created_at": "2027-01-02T08:26:21.71872+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833208",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "慢速消息1"
+  },
+  {
+   "created_at": "2027-01-02T08:26:24.506035+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008022",
+   "message_id": "87833212",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "慢速消息5"
+  },
+  {
+   "created_at": "2027-01-02T08:26:27.429966+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833215",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "撤回测试二(将撤回)"
+  },
+  {
+   "created_at": "2027-01-02T08:26:27.641856+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833215",
+   "decision": "recalled",
+   "reason": "message_recalled",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:26:27.795983+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833216",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "撤回测试三"
+  },
+  {
+   "created_at": "2027-01-02T08:26:32.251114+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833214",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "撤回测试一"
+  },
+  {
+   "created_at": "2027-01-02T08:26:35.75574+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008101",
+   "message_id": "87833219",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "交替一补充"
+  },
+  {
+   "created_at": "2027-01-02T08:26:35.910743+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008102",
+   "message_id": "87833220",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "交替二补充"
+  },
+  {
+   "created_at": "2027-01-02T08:26:40.023448+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008101",
+   "message_id": "87833217",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "交替一"
+  },
+  {
+   "created_at": "2027-01-02T08:26:42.832586+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008102",
+   "message_id": "87833218",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "交替二"
+  },
+  {
+   "created_at": "2027-01-02T08:26:45.782473+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008103",
+   "message_id": "87833223",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "一群补充"
+  },
+  {
+   "created_at": "2027-01-02T08:26:50.204386+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008103",
+   "message_id": "87833222",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "三群消息"
+  },
+  {
+   "created_at": "2027-01-02T08:26:53.107729+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008103",
+   "message_id": "87833221",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "一群消息"
+  },
+  {
+   "created_at": "2027-01-02T08:26:55.90506+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833224",
+   "decision": "ignored",
+   "reason": "duplicate_buffered",
+   "content_preview": "窗口内重复上报"
+  },
+  {
+   "created_at": "2027-01-02T08:26:56.058056+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833225",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "窗口内另一条"
+  },
+  {
+   "created_at": "2027-01-02T08:27:00.53737+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008021",
+   "message_id": "87833224",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "窗口内重复上报"
+  },
+  {
+   "created_at": "2027-01-02T08:27:06.492659+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008023",
+   "message_id": "87833226",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "窗口400ms一"
+  },
+  {
+   "created_at": "2027-01-02T08:27:08.639946+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008023",
+   "message_id": "87833227",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "窗口400ms二"
+  },
+  {
+   "created_at": "2027-01-02T08:27:10.474301+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008024",
+   "message_id": "87833229",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "窗口2500ms二"
+  },
+  {
+   "created_at": "2027-01-02T08:27:17.274046+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008024",
+   "message_id": "87833228",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "窗口2500ms一"
+  },
+  {
+   "created_at": "2027-01-02T08:27:19.935631+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008025",
+   "message_id": "87833230",
+   "decision": "stopped",
+   "reason": "emergency_stop",
+   "content_preview": "合并期间紧急停止"
+  },
+  {
+   "created_at": "2027-01-02T08:27:20.415394+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008025",
+   "message_id": "87833231",
+   "decision": "stopped",
+   "reason": "emergency_stop",
+   "content_preview": "停止后消息"
+  },
+  {
+   "created_at": "2027-01-02T08:27:44.73979+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008026",
+   "message_id": "87833232",
+   "decision": "replied",
+   "reason": "recovered:private",
+   "content_preview": "重启前缓冲的消息，请在重启后回复我"
+  }
+ ],
+ "gpu": {
+  "samples": 45,
+  "peak_used_mib": 12522,
+  "min_free_mib": 20085,
+  "peak_util_pct": 83
+ }
+}

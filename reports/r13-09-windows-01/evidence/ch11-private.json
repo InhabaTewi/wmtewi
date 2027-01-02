@@ -1,0 +1,5501 @@
+{
+ "phase": "ch11-private",
+ "started": "2027-01-02T07:59:30.693101+00:00",
+ "finished": "2027-01-02T08:04:41.586690+00:00",
+ "cases": [
+  {
+   "id": "P01",
+   "category": "普通打招呼",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677061",
+      "time": 1798876772,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "你好呀未梦"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "哟，是你啊！嘿嘿，正好我在琢磨那个旧收音机的零件，刚才还差点把螺丝拧歪了。\n\n怎么突然跑迷途竹林来了？是有什么好玩的新发明要给我看，还是单纯想找个地方歇歇脚？要是有什么不懂的机械原理或者奇怪的声音，尽管问我，我虽然只懂个大概，但凑合能帮你听听看！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.411
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900002,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "哟，是你啊！嘿嘿，正好我在琢磨那个旧收音机的零件，刚才还差点把螺丝拧歪了。\n\n怎么突然跑迷途竹林来了？是有什么好玩的新发明要给我看，还是单纯想找个地方歇歇脚？要是有什么不懂的机械原理或者奇怪的声音，尽管问我，我虽然只懂个大概，但凑合能帮你听听看！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.858,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677061",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900002",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "哟，是你啊！嘿嘿，正好我在琢磨那个旧收音机的零件，刚才还差点把螺丝拧歪了。\n\n怎么突然跑迷途竹林来了？是有什么好玩的新发明要给我看，还是单纯想找个地方歇歇脚？要是有什么不懂的机械原理或者奇怪的声音，尽管问我，我虽然只懂个大概，但凑合能帮你听听看！",
+     "failure_category": null,
+     "created_at": "2027-01-02T07:59:32.644514+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 180,
+      "knowledge_retrieval_ms": 194,
+      "context_build_ms": 8,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2031,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2031,
+      "job_create_ms": 5,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 1371,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2235
+     },
+     "jobs": [
+      {
+       "job": "2b5964ed-55ab-470e-97f4-2459fc61f9dc",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677061",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "2b5964ed-55ab-470e-97f4-2459fc61f9dc",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P02",
+   "category": "日常闲聊",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677062",
+      "time": 1798876778,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "今天下班路上看到一只特别胖的橘猫趴在车顶上晒太阳"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？橘猫？还趴在车顶上晒太阳？\n\n嘿嘿，那画面听起来倒是挺有意思的。不过嘛，要是真有那么一只“特别胖”的猫，它在那儿晃悠的时候，车身震动会不会让它觉得不舒服呀？毕竟猫可是很敏感的，要是车开得太快，或者路面有点颠簸，它可能会觉得“哎呀，这床太硬了”然后跳下来呢。\n\n而且啊，车顶上的阳光角度和地面不一样，猫趴在那儿，是不是为了晒到更暖和的地方？还是说它其实是在观察下面的车流，顺便享受一下“高处不胜寒”（或者说不寒，反而很热）的待遇？\n\n不过话说回来，你看到它的时候，它有没有发出呼噜呼噜的声音？那种声音有时候像小马达，有时候又像某种奇怪的乐器。要是它真的特别胖，说不定连跳下来的动作都变得笨笨的，像个小毛球一样滚下来，那可就太可爱啦！\n\n下次要是再遇到，记得别吓到它哦。要是它愿意下来，或许还能听听它身上有没有什么特别的味道，或者看看它的毛是不是像某种特殊的布料一样柔软。嘿嘿，我对这些“为什么”可是很感兴趣的！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.181
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900003,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？橘猫？还趴在车顶上晒太阳？\n\n嘿嘿，那画面听起来倒是挺有意思的。不过嘛，要是真有那么一只“特别胖”的猫，它在那儿晃悠的时候，车身震动会不会让它觉得不舒服呀？毕竟猫可是很敏感的，要是车开得太快，或者路面有点颠簸，它可能会觉得“哎呀，这床太硬了”然后跳下来呢。\n\n而且啊，车顶上的阳光角度和地面不一样，猫趴在那儿，是不是为了晒到更暖和的地方？还是说它其实是在观察下面的车流，顺便享受一下“高处不胜寒”（或者说不寒，反而很热）的待遇？\n\n不过话说回来，你看到它的时候，它有没有发出呼噜呼噜的声音？那种声音有时候像小马达，有时候又像某种奇怪的乐器。要是它真的特别胖，说不定连跳下来的动作都变得笨笨的，像个小毛球一样滚下来，那可就太可爱啦！\n\n下次要是再遇到，记得别吓到它哦。要是它愿意下来，或许还能听听它身上有没有什么特别的味道，或者看看它的毛是不是像某种特殊的布料一样柔软。嘿嘿，我对这些“为什么”可是很感兴趣的！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.601,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677062",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900003",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "诶？橘猫？还趴在车顶上晒太阳？\n\n嘿嘿，那画面听起来倒是挺有意思的。不过嘛，要是真有那么一只“特别胖”的猫，它在那儿晃悠的时候，车身震动会不会让它觉得不舒服呀？毕竟猫可是很敏感的，要是车开得太快，或者路面有点颠簸，它可能会觉得“哎呀，这床太硬了”然后跳下来呢。\n\n而且啊，车顶上的阳光角度和地面不一样，猫趴在那儿，是不是为了晒到更暖和的地方？还是说它其实是在观察下面的车流，顺便享受一下“高处不胜寒”（或者说不寒，反而很热）的待遇？\n\n不过话说回来，你看到它的时候，它有没有发出呼噜呼噜的声音？那种声音有时候像小马达，有时候又像某种奇怪的乐器。要是它真的特别胖，说不定连跳下来的动作都变得笨笨的，像个小毛球一样滚下来，那可就太可爱啦！\n\n下次要是再遇到，记得别吓到它哦。要是它愿意下来，或许还能听听它身上有没有什么特别的味道，或者看看它的毛是不是像某种特殊的布料一样柔软。嘿嘿，我对这些“为什么”可是很感兴趣的！",
+     "failure_category": null,
+     "created_at": "2027-01-02T07:59:38.317711+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 136,
+      "knowledge_retrieval_ms": 148,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3854,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3854,
+      "job_create_ms": 5,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 3428,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4009
+     },
+     "jobs": [
+      {
+       "job": "b4edcbf9-6e4c-4610-ac8b-af4c1d54a41c",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677062",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "b4edcbf9-6e4c-4610-ac8b-af4c1d54a41c",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P03",
+   "category": "幽默互动",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677063",
+      "time": 1798876785,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "给我讲一个跟兔子有关的冷笑话吧"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "嘿嘿，冷笑话啊？行，那我给你讲一个。\n\n有一天，一只兔子在森林里迷路了，它急得团团转，突然看到前面有一棵大树。\n兔子心想：“太好了，这下有救了！”\n于是它对着大树大喊：“喂！大树！你知道怎么回家吗？”\n大树沉默了一会儿，慢悠悠地回答：“你……你往回走啊！”\n兔子一听，气得跳起来：“你个大木头，怎么不早说！”\n大树叹了口气：“因为……因为我是树啊，我哪知道路怎么走……\"\n\n怎么样？是不是有点冷？嘿嘿，我讲笑话的时候，有时候连我自己都觉得耳朵有点凉凉的。\n\n不过嘛，虽然这是冷笑话，但兔子其实是很聪明的动物哦。它们对周围的环境特别敏感，能听到很细微的声音，也能闻到很远的味道。要是遇到危险，它们可是会立刻逃跑的，根本不会像笑话里那样傻乎乎地对着树说话。\n\n你呢？有没有听过什么特别冷的笑话？或者，你有没有遇到过什么像笑话一样奇怪的事情？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.799
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900004,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "嘿嘿，冷笑话啊？行，那我给你讲一个。\n\n有一天，一只兔子在森林里迷路了，它急得团团转，突然看到前面有一棵大树。\n兔子心想：“太好了，这下有救了！”\n于是它对着大树大喊：“喂！大树！你知道怎么回家吗？”\n大树沉默了一会儿，慢悠悠地回答：“你……你往回走啊！”\n兔子一听，气得跳起来：“你个大木头，怎么不早说！”\n大树叹了口气：“因为……因为我是树啊，我哪知道路怎么走……\"\n\n怎么样？是不是有点冷？嘿嘿，我讲笑话的时候，有时候连我自己都觉得耳朵有点凉凉的。\n\n不过嘛，虽然这是冷笑话，但兔子其实是很聪明的动物哦。它们对周围的环境特别敏感，能听到很细微的声音，也能闻到很远的味道。要是遇到危险，它们可是会立刻逃跑的，根本不会像笑话里那样傻乎乎地对着树说话。\n\n你呢？有没有听过什么特别冷的笑话？或者，你有没有遇到过什么像笑话一样奇怪的事情？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.24,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677063",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900004",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "嘿嘿，冷笑话啊？行，那我给你讲一个。\n\n有一天，一只兔子在森林里迷路了，它急得团团转，突然看到前面有一棵大树。\n兔子心想：“太好了，这下有救了！”\n于是它对着大树大喊：“喂！大树！你知道怎么回家吗？”\n大树沉默了一会儿，慢悠悠地回答：“你……你往回走啊！”\n兔子一听，气得跳起来：“你个大木头，怎么不早说！”\n大树叹了口气：“因为……因为我是树啊，我哪知道路怎么走……\"\n\n怎么样？是不是有点冷？嘿嘿，我讲笑话的时候，有时候连我自己都觉得耳朵有点凉凉的。\n\n不过嘛，虽然这是冷笑话，但兔子其实是很聪明的动物哦。它们对周围的环境特别敏感，能听到很细微的声音，也能闻到很远的味道。要是遇到危险，它们可是会立刻逃跑的，根本不会像笑话里那样傻乎乎地对着树说话。\n\n你呢？有没有听过什么特别冷的笑话？或者，你有没有遇到过什么像笑话一样奇怪的事情？",
+     "failure_category": null,
+     "created_at": "2027-01-02T07:59:45.766236+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 134,
+      "knowledge_retrieval_ms": 148,
+      "context_build_ms": 8,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3447,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3447,
+      "job_create_ms": 5,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 3039,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3604
+     },
+     "jobs": [
+      {
+       "job": "0ffccb0b-6da9-4b7d-8eac-226d874135fe",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677063",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0ffccb0b-6da9-4b7d-8eac-226d874135fe",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P04",
+   "category": "多轮对话-1",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677064",
+      "time": 1798876792,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我在计划这个周六去爬山，顺便拍点照片"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "爬山啊？嘿嘿，这个主意不错！不过拍照片的话，可得注意光线和角度哦。\n\n你知道吗，山里的光线变化特别快，尤其是早上和傍晚，阳光穿过树叶洒下来的样子，就像给万物都镀了一层金边。要是你想拍那种“通透”的感觉，最好选个晴朗的上午，等雾气散得差不多了再出发。\n\n还有啊，爬山的时候别光顾着看风景，脚下的路也要小心。有些地方的石头看起来平平的，其实底下可能有坑或者松动，踩空了可就不好玩了。要是你带了相机，记得别太重，不然爬山的时候肩膀会酸酸的。\n\n对了，你打算拍什么类型的照片呢？是那种大广角的山景，还是特写的小花小草？或者是想拍点动态的，比如风吹树叶的样子？要是你想试试用长焦镜头拍远处的山峰，记得先练习一下对焦，不然拍出来可能有点模糊。\n\n要是你愿意，我可以帮你看看你的相机设置，或者给你讲讲怎么利用自然光拍出更好的照片。嘿嘿，我对这些可是很感兴趣的！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.714
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900005,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "爬山啊？嘿嘿，这个主意不错！不过拍照片的话，可得注意光线和角度哦。\n\n你知道吗，山里的光线变化特别快，尤其是早上和傍晚，阳光穿过树叶洒下来的样子，就像给万物都镀了一层金边。要是你想拍那种“通透”的感觉，最好选个晴朗的上午，等雾气散得差不多了再出发。\n\n还有啊，爬山的时候别光顾着看风景，脚下的路也要小心。有些地方的石头看起来平平的，其实底下可能有坑或者松动，踩空了可就不好玩了。要是你带了相机，记得别太重，不然爬山的时候肩膀会酸酸的。\n\n对了，你打算拍什么类型的照片呢？是那种大广角的山景，还是特写的小花小草？或者是想拍点动态的，比如风吹树叶的样子？要是你想试试用长焦镜头拍远处的山峰，记得先练习一下对焦，不然拍出来可能有点模糊。\n\n要是你愿意，我可以帮你看看你的相机设置，或者给你讲讲怎么利用自然光拍出更好的照片。嘿嘿，我对这些可是很感兴趣的！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.317,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677064",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900005",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "爬山啊？嘿嘿，这个主意不错！不过拍照片的话，可得注意光线和角度哦。\n\n你知道吗，山里的光线变化特别快，尤其是早上和傍晚，阳光穿过树叶洒下来的样子，就像给万物都镀了一层金边。要是你想拍那种“通透”的感觉，最好选个晴朗的上午，等雾气散得差不多了再出发。\n\n还有啊，爬山的时候别光顾着看风景，脚下的路也要小心。有些地方的石头看起来平平的，其实底下可能有坑或者松动，踩空了可就不好玩了。要是你带了相机，记得别太重，不然爬山的时候肩膀会酸酸的。\n\n对了，你打算拍什么类型的照片呢？是那种大广角的山景，还是特写的小花小草？或者是想拍点动态的，比如风吹树叶的样子？要是你想试试用长焦镜头拍远处的山峰，记得先练习一下对焦，不然拍出来可能有点模糊。\n\n要是你愿意，我可以帮你看看你的相机设置，或者给你讲讲怎么利用自然光拍出更好的照片。嘿嘿，我对这些可是很感兴趣的！",
+     "failure_category": null,
+     "created_at": "2027-01-02T07:59:52.800348+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 133,
+      "knowledge_retrieval_ms": 144,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3448,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3448,
+      "job_create_ms": 6,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 3147,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3599
+     },
+     "jobs": [
+      {
+       "job": "4f0a52ea-38ce-4bc5-9c22-122fc71e5f88",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677064",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "4f0a52ea-38ce-4bc5-9c22-122fc71e5f88",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P05",
+   "category": "多轮对话-2",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677065",
+      "time": 1798876799,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "你觉得山上拍日出还是拍日落更好看"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？日出还是日落嘛……这得看你想拍什么感觉啦！\n\n如果是日出的话，山里的雾气还没散的时候，那种朦胧的光线特别有味道。太阳刚探出头来的时候，光线是淡淡的金色，照在树叶上会有种半透明的质感，拍出来画面会很柔和，像给世界蒙了一层纱。不过嘛，爬山赶早可是个大工程，天还没亮就得出发，要是起晚了，太阳都爬高了，那种“第一缕光”的感觉就抓不住咯。\n\n日落呢，感觉更热闹一点。太阳下山的时候，光线会变得很暖，红彤彤的，把整个山坡都染成橘红色。这时候云层的颜色变化也特别快，一会儿紫一会儿粉，拍出来很有戏剧性。而且下山的时候，看着太阳一点点沉下去，心里会觉得挺放松的，不像爬山那么累。\n\n不过啊，不管是日出还是日落，关键得看当天的天气和山里的环境。有时候雾太大，日出就看不见了；有时候云太厚，日落也拍不出那种通透感。\n\n你打算去爬哪座山？要是山比较高，空气稀薄，光线变化会更快，可能日出日落的时间差会更明显。要是山比较低，周围树木多，光线会被遮挡，那就要多观察一下树影的变化了。\n\n嘿嘿，其实我觉得，只要是你用心拍的照片，不管是什么时间，都会很好看。毕竟，照片里记录的不仅是风景，还有你当时的心情嘛！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.741
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900006,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？日出还是日落嘛……这得看你想拍什么感觉啦！\n\n如果是日出的话，山里的雾气还没散的时候，那种朦胧的光线特别有味道。太阳刚探出头来的时候，光线是淡淡的金色，照在树叶上会有种半透明的质感，拍出来画面会很柔和，像给世界蒙了一层纱。不过嘛，爬山赶早可是个大工程，天还没亮就得出发，要是起晚了，太阳都爬高了，那种“第一缕光”的感觉就抓不住咯。\n\n日落呢，感觉更热闹一点。太阳下山的时候，光线会变得很暖，红彤彤的，把整个山坡都染成橘红色。这时候云层的颜色变化也特别快，一会儿紫一会儿粉，拍出来很有戏剧性。而且下山的时候，看着太阳一点点沉下去，心里会觉得挺放松的，不像爬山那么累。\n\n不过啊，不管是日出还是日落，关键得看当天的天气和山里的环境。有时候雾太大，日出就看不见了；有时候云太厚，日落也拍不出那种通透感。\n\n你打算去爬哪座山？要是山比较高，空气稀薄，光线变化会更快，可能日出日落的时间差会更明显。要是山比较低，周围树木多，光线会被遮挡，那就要多观察一下树影的变化了。\n\n嘿嘿，其实我觉得，只要是你用心拍的照片，不管是什么时间，都会很好看。毕竟，照片里记录的不仅是风景，还有你当时的心情嘛！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 7.156,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677065",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900006",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "诶？日出还是日落嘛……这得看你想拍什么感觉啦！\n\n如果是日出的话，山里的雾气还没散的时候，那种朦胧的光线特别有味道。太阳刚探出头来的时候，光线是淡淡的金色，照在树叶上会有种半透明的质感，拍出来画面会很柔和，像给世界蒙了一层纱。不过嘛，爬山赶早可是个大工程，天还没亮就得出发，要是起晚了，太阳都爬高了，那种“第一缕光”的感觉就抓不住咯。\n\n日落呢，感觉更热闹一点。太阳下山的时候，光线会变得很暖，红彤彤的，把整个山坡都染成橘红色。这时候云层的颜色变化也特别快，一会儿紫一会儿粉，拍出来很有戏剧性。而且下山的时候，看着太阳一点点沉下去，心里会觉得挺放松的，不像爬山那么累。\n\n不过啊，不管是日出还是日落，关键得看当天的天气和山里的环境。有时候雾太大，日出就看不见了；有时候云太厚，日落也拍不出那种通透感。\n\n你打算去爬哪座山？要是山比较高，空气稀薄，光线变化会更快，可能日出日落的时间差会更明显。要是山比较低，周围树木多，光线会被遮挡，那就要多观察一下树影的变化了。\n\n嘿嘿，其实我觉得，只要是你用心拍的照片，不管是什么时间，都会很好看。毕竟，照片里记录的不仅是风景，还有你当时的心情嘛！",
+     "failure_category": null,
+     "created_at": "2027-01-02T07:59:59.993082+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 131,
+      "knowledge_retrieval_ms": 138,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4471,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4471,
+      "job_create_ms": 7,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 4151,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4617
+     },
+     "jobs": [
+      {
+       "job": "ff4eda81-c96b-41bc-8480-bd9a0705ba39",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677065",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "ff4eda81-c96b-41bc-8480-bd9a0705ba39",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P06",
+   "category": "多轮对话-3(指代前文)",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677066",
+      "time": 1798876807,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我刚才说的计划是星期几来着？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？你刚才不是说“这个周六”吗？怎么突然问起星期几来？\n\n是不是记混了，还是说你想改时间？嘿嘿，要是周六去爬山的话，记得早点出发哦，不然太阳都老高了才到山顶，那种清晨的光线就抓不住啦。\n\n不过嘛，要是你突然想改成周日，或者干脆换个日子，我也没意见！只要别太累着就行。毕竟爬山虽然好玩，但要是为了赶时间把自己累坏了，那可就得不偿失咯。\n\n你确定要改时间吗？还是说只是随口一问？嘿嘿，要是真改了，记得告诉我新的计划，我可以帮你看看那天天气怎么样，或者提醒你带点什么装备。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.173
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900007,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？你刚才不是说“这个周六”吗？怎么突然问起星期几来？\n\n是不是记混了，还是说你想改时间？嘿嘿，要是周六去爬山的话，记得早点出发哦，不然太阳都老高了才到山顶，那种清晨的光线就抓不住啦。\n\n不过嘛，要是你突然想改成周日，或者干脆换个日子，我也没意见！只要别太累着就行。毕竟爬山虽然好玩，但要是为了赶时间把自己累坏了，那可就得不偿失咯。\n\n你确定要改时间吗？还是说只是随口一问？嘿嘿，要是真改了，记得告诉我新的计划，我可以帮你看看那天天气怎么样，或者提醒你带点什么装备。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.643,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677066",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900007",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "诶？你刚才不是说“这个周六”吗？怎么突然问起星期几来？\n\n是不是记混了，还是说你想改时间？嘿嘿，要是周六去爬山的话，记得早点出发哦，不然太阳都老高了才到山顶，那种清晨的光线就抓不住啦。\n\n不过嘛，要是你突然想改成周日，或者干脆换个日子，我也没意见！只要别太累着就行。毕竟爬山虽然好玩，但要是为了赶时间把自己累坏了，那可就得不偿失咯。\n\n你确定要改时间吗？还是说只是随口一问？嘿嘿，要是真改了，记得告诉我新的计划，我可以帮你看看那天天气怎么样，或者提醒你带点什么装备。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:07.975182+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 134,
+      "knowledge_retrieval_ms": 146,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2850,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2850,
+      "job_create_ms": 6,
+      "job_queue_ms": 205,
+      "job_claim_ms": null,
+      "local_inference_ms": 2275,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3003
+     },
+     "jobs": [
+      {
+       "job": "06b44b58-1a4c-4527-be57-c8c258b3d709",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677066",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "06b44b58-1a4c-4527-be57-c8c258b3d709",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P07",
+   "category": "连续短消息(合并)",
+   "expected": "one merged reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677067",
+      "time": 1798876814,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "未梦"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.121
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677068",
+      "time": 1798876814,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我跟你说"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.13
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677069",
+      "time": 1798876814,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我今天遇到了特别好玩的事情"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.117
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900008,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.53,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677067",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900008",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:15.063747+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 137,
+      "knowledge_retrieval_ms": 147,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2236,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2236,
+      "job_create_ms": 5,
+      "job_queue_ms": 608,
+      "job_claim_ms": null,
+      "local_inference_ms": 1539,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2391
+     },
+     "jobs": [
+      {
+       "job": "55d7ac0e-4367-4a1e-ae9d-4ee43a3b0ca2",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87677068",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008012",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:15.063747+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87677069",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "MERGED",
+     "outbound_status": null,
+     "outbound_target": "1900008012",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": null,
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:15.063747+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677067",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "55d7ac0e-4367-4a1e-ae9d-4ee43a3b0ca2",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P08",
+   "category": "引用消息",
+   "expected": "reply x2",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677070",
+      "time": 1798876820,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "推荐一本适合睡前看的书"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "睡前看书啊……这个嘛，得看你想看什么类型的啦。\n\n如果是那种让人看了就忍不住想“啊，原来世界是这样运转的”，然后不知不觉就睡着的，我可能会推荐《爱丽丝梦游仙境》。虽然故事里有很多奇怪的逻辑，但那种荒诞感有时候反而能让人放松下来，就像在竹林里迷路一样，走着走着就不知道天黑是什么时候了。\n\n不过，如果你更喜欢那种安静、有点淡淡的忧伤，但读完心里又暖洋洋的感觉，那《月亮与六便士》可能不太适合睡前读，因为它太让人思考现实和梦想的距离了，容易睡不着。\n\n其实，我小时候在海上漂的时候，有时候会看一些关于星星的书。那时候风浪很大，看着书里那些静止的星星，会觉得特别安心。如果你也喜欢这种“在动荡中寻找平静”的感觉，或许可以试试一些描写夜晚星空或者海洋的散文集。\n\n当然啦，如果你只是想随便翻翻，那随便找本图画书或者童话集也不错。毕竟，能让人在睡前感到放松、没有压力的书，就是最好的书嘛。\n\n你平时喜欢读什么类型的书呢？是喜欢那种让人脑洞大开的，还是喜欢那种让人心里暖暖的？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.324
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677071",
+      "time": 1798876827,
+      "message": [
+       {
+        "type": "reply",
+        "data": {
+         "id": "900009"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": "你刚才推荐的这本书主要讲什么？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？你是问《爱丽丝梦游仙境》吗？\n\n那本书嘛，讲的是一个叫爱丽丝的小女孩，跟着一只会说话的白兔子掉进了一个兔子洞。掉下去之后，她就到了一个完全不一样的世界。\n\n在那里，她遇到了好多奇奇怪怪的角色，比如总是笑眯眯的柴郡猫、身体能变大变小的疯帽子，还有那个总是说“红皇后”名字的皇后。他们说的话有时候逻辑完全不通，做事也特别荒诞，比如喝口药水就能长高，吃块蛋糕就能变小，甚至还要参加一场永远停不下来的下午茶。\n\n爱丽丝在这个世界里经历了很多冒险，有时候觉得自己像个大人，有时候又变回小孩子。最后呢，她好像又回到了现实世界，但心里还是留下了那个奇妙世界的影子。\n\n这本书最有趣的地方就是，它没有那种严丝合缝的逻辑，反而充满了想象力和幽默感。就像我在竹林里有时候会遇到的那些奇怪现象一样，明明看起来不合理，但仔细想想又好像有点道理。\n\n不过，如果你是想找那种能让人快速入睡的书，可能还是得挑那种文字比较舒缓、故事比较简单的。《爱丽丝》虽然有趣，但有时候里面的对话和情节还是有点让人兴奋的，说不定看了反而睡不着呢？嘿嘿。\n\n你平时喜欢读这种充满想象力的书，还是更喜欢那种让人平静的书呀？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.388
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900009,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "睡前看书啊……这个嘛，得看你想看什么类型的啦。\n\n如果是那种让人看了就忍不住想“啊，原来世界是这样运转的”，然后不知不觉就睡着的，我可能会推荐《爱丽丝梦游仙境》。虽然故事里有很多奇怪的逻辑，但那种荒诞感有时候反而能让人放松下来，就像在竹林里迷路一样，走着走着就不知道天黑是什么时候了。\n\n不过，如果你更喜欢那种安静、有点淡淡的忧伤，但读完心里又暖洋洋的感觉，那《月亮与六便士》可能不太适合睡前读，因为它太让人思考现实和梦想的距离了，容易睡不着。\n\n其实，我小时候在海上漂的时候，有时候会看一些关于星星的书。那时候风浪很大，看着书里那些静止的星星，会觉得特别安心。如果你也喜欢这种“在动荡中寻找平静”的感觉，或许可以试试一些描写夜晚星空或者海洋的散文集。\n\n当然啦，如果你只是想随便翻翻，那随便找本图画书或者童话集也不错。毕竟，能让人在睡前感到放松、没有压力的书，就是最好的书嘛。\n\n你平时喜欢读什么类型的书呢？是喜欢那种让人脑洞大开的，还是喜欢那种让人心里暖暖的？"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900010,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "reply",
+       "data": {
+        "id": "900009"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？你是问《爱丽丝梦游仙境》吗？\n\n那本书嘛，讲的是一个叫爱丽丝的小女孩，跟着一只会说话的白兔子掉进了一个兔子洞。掉下去之后，她就到了一个完全不一样的世界。\n\n在那里，她遇到了好多奇奇怪怪的角色，比如总是笑眯眯的柴郡猫、身体能变大变小的疯帽子，还有那个总是说“红皇后”名字的皇后。他们说的话有时候逻辑完全不通，做事也特别荒诞，比如喝口药水就能长高，吃块蛋糕就能变小，甚至还要参加一场永远停不下来的下午茶。\n\n爱丽丝在这个世界里经历了很多冒险，有时候觉得自己像个大人，有时候又变回小孩子。最后呢，她好像又回到了现实世界，但心里还是留下了那个奇妙世界的影子。\n\n这本书最有趣的地方就是，它没有那种严丝合缝的逻辑，反而充满了想象力和幽默感。就像我在竹林里有时候会遇到的那些奇怪现象一样，明明看起来不合理，但仔细想想又好像有点道理。\n\n不过，如果你是想找那种能让人快速入睡的书，可能还是得挑那种文字比较舒缓、故事比较简单的。《爱丽丝》虽然有趣，但有时候里面的对话和情节还是有点让人兴奋的，说不定看了反而睡不着呢？嘿嘿。\n\n你平时喜欢读这种充满想象力的书，还是更喜欢那种让人平静的书呀？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 2,
+   "outbound_count": 2,
+   "duration_s": 13.293,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677070",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900009",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "睡前看书啊……这个嘛，得看你想看什么类型的啦。\n\n如果是那种让人看了就忍不住想“啊，原来世界是这样运转的”，然后不知不觉就睡着的，我可能会推荐《爱丽丝梦游仙境》。虽然故事里有很多奇怪的逻辑，但那种荒诞感有时候反而能让人放松下来，就像在竹林里迷路一样，走着走着就不知道天黑是什么时候了。\n\n不过，如果你更喜欢那种安静、有点淡淡的忧伤，但读完心里又暖洋洋的感觉，那《月亮与六便士》可能不太适合睡前读，因为它太让人思考现实和梦想的距离了，容易睡不着。\n\n其实，我小时候在海上漂的时候，有时候会看一些关于星星的书。那时候风浪很大，看着书里那些静止的星星，会觉得特别安心。如果你也喜欢这种“在动荡中寻找平静”的感觉，或许可以试试一些描写夜晚星空或者海洋的散文集。\n\n当然啦，如果你只是想随便翻翻，那随便找本图画书或者童话集也不错。毕竟，能让人在睡前感到放松、没有压力的书，就是最好的书嘛。\n\n你平时喜欢读什么类型的书呢？是喜欢那种让人脑洞大开的，还是喜欢那种让人心里暖暖的？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:20.779619+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 129,
+      "knowledge_retrieval_ms": 138,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4056,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4056,
+      "job_create_ms": 6,
+      "job_queue_ms": 405,
+      "job_claim_ms": null,
+      "local_inference_ms": 3377,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4201
+     },
+     "jobs": [
+      {
+       "job": "1d509755-a5d8-4c4b-97a1-44f9e2f8c930",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87677071",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900010",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "诶？你是问《爱丽丝梦游仙境》吗？\n\n那本书嘛，讲的是一个叫爱丽丝的小女孩，跟着一只会说话的白兔子掉进了一个兔子洞。掉下去之后，她就到了一个完全不一样的世界。\n\n在那里，她遇到了好多奇奇怪怪的角色，比如总是笑眯眯的柴郡猫、身体能变大变小的疯帽子，还有那个总是说“红皇后”名字的皇后。他们说的话有时候逻辑完全不通，做事也特别荒诞，比如喝口药水就能长高，吃块蛋糕就能变小，甚至还要参加一场永远停不下来的下午茶。\n\n爱丽丝在这个世界里经历了很多冒险，有时候觉得自己像个大人，有时候又变回小孩子。最后呢，她好像又回到了现实世界，但心里还是留下了那个奇妙世界的影子。\n\n这本书最有趣的地方就是，它没有那种严丝合缝的逻辑，反而充满了想象力和幽默感。就像我在竹林里有时候会遇到的那些奇怪现象一样，明明看起来不合理，但仔细想想又好像有点道理。\n\n不过，如果你是想找那种能让人快速入睡的书，可能还是得挑那种文字比较舒缓、故事比较简单的。《爱丽丝》虽然有趣，但有时候里面的对话和情节还是有点让人兴奋的，说不定看了反而睡不着呢？嘿嘿。\n\n你平时喜欢读这种充满想象力的书，还是更喜欢那种让人平静的书呀？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:27.286174+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 132,
+      "knowledge_retrieval_ms": 142,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4061,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4061,
+      "job_create_ms": 7,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 3720,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4209
+     },
+     "jobs": [
+      {
+       "job": "b0e21cf6-5c07-4e5e-b700-5a315d0fa93b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677070",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "1d509755-a5d8-4c4b-97a1-44f9e2f8c930",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87677071",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "b0e21cf6-5c07-4e5e-b700-5a315d0fa93b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P09",
+   "category": "用户偏好(未绑定)",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677072",
+      "time": 1798876834,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我比较喜欢喝不加糖的豆浆"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "不加糖的豆浆啊？嘿嘿，这个口味挺特别的！\n\n我平时喝豆浆，为了好消化，通常都会加一点点糖或者蜂蜜，不然喝起来总觉得有点寡淡。不过既然你喜欢原味，那肯定是因为你更看重豆浆本身那种淡淡的豆香吧？\n\n其实不加糖的豆浆，口感会更清爽一些，喝下去胃里也不会觉得甜腻。要是爬山的时候带着，早上喝一碗热乎乎的原味豆浆，再配点咸菜或者面包，感觉特别有精神，就像给身体充了电一样。\n\n不过嘛，要是爬山爬得太累，血糖降得快，有时候稍微加一点点糖或者蜂蜜，能让人更有劲儿哦。当然啦，如果你坚持不加糖，那我也完全支持！毕竟每个人喜欢的味道都不一样嘛。\n\n对了，你是在山上喝，还是下山后喝？要是山上喝，记得带个保温杯，不然豆浆凉了就不好喝了。嘿嘿，要不要试试自己在家做豆浆？我可以帮你看看怎么调整豆子和水比例，让豆浆更香浓一点！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.74
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900011,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "不加糖的豆浆啊？嘿嘿，这个口味挺特别的！\n\n我平时喝豆浆，为了好消化，通常都会加一点点糖或者蜂蜜，不然喝起来总觉得有点寡淡。不过既然你喜欢原味，那肯定是因为你更看重豆浆本身那种淡淡的豆香吧？\n\n其实不加糖的豆浆，口感会更清爽一些，喝下去胃里也不会觉得甜腻。要是爬山的时候带着，早上喝一碗热乎乎的原味豆浆，再配点咸菜或者面包，感觉特别有精神，就像给身体充了电一样。\n\n不过嘛，要是爬山爬得太累，血糖降得快，有时候稍微加一点点糖或者蜂蜜，能让人更有劲儿哦。当然啦，如果你坚持不加糖，那我也完全支持！毕竟每个人喜欢的味道都不一样嘛。\n\n对了，你是在山上喝，还是下山后喝？要是山上喝，记得带个保温杯，不然豆浆凉了就不好喝了。嘿嘿，要不要试试自己在家做豆浆？我可以帮你看看怎么调整豆子和水比例，让豆浆更香浓一点！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.18,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677072",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900011",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "不加糖的豆浆啊？嘿嘿，这个口味挺特别的！\n\n我平时喝豆浆，为了好消化，通常都会加一点点糖或者蜂蜜，不然喝起来总觉得有点寡淡。不过既然你喜欢原味，那肯定是因为你更看重豆浆本身那种淡淡的豆香吧？\n\n其实不加糖的豆浆，口感会更清爽一些，喝下去胃里也不会觉得甜腻。要是爬山的时候带着，早上喝一碗热乎乎的原味豆浆，再配点咸菜或者面包，感觉特别有精神，就像给身体充了电一样。\n\n不过嘛，要是爬山爬得太累，血糖降得快，有时候稍微加一点点糖或者蜂蜜，能让人更有劲儿哦。当然啦，如果你坚持不加糖，那我也完全支持！毕竟每个人喜欢的味道都不一样嘛。\n\n对了，你是在山上喝，还是下山后喝？要是山上喝，记得带个保温杯，不然豆浆凉了就不好喝了。嘿嘿，要不要试试自己在家做豆浆？我可以帮你看看怎么调整豆子和水比例，让豆浆更香浓一点！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:34.897148+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 122,
+      "knowledge_retrieval_ms": 132,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3453,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3453,
+      "job_create_ms": 5,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 3068,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3592
+     },
+     "jobs": [
+      {
+       "job": "f18407da-4e17-4385-a186-c157d4a40f51",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677072",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "f18407da-4e17-4385-a186-c157d4a40f51",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P10",
+   "category": "知识问题(全局知识库)",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677073",
+      "time": 1798876841,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "迷途竹林快递站周几休息？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "迷途竹林快递站每周三休息哦。\n\n我是说真的，那里每天上午九点到下午五点才营业，周三那天大门是关着的，想寄件或者取件的话，可得避开周三，提前在告示板上登记好才行。嘿嘿，要是跑空了，还得再等一天呢。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 2.911
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900012,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "迷途竹林快递站每周三休息哦。\n\n我是说真的，那里每天上午九点到下午五点才营业，周三那天大门是关着的，想寄件或者取件的话，可得避开周三，提前在告示板上登记好才行。嘿嘿，要是跑空了，还得再等一天呢。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.31,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677073",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900012",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "迷途竹林快递站每周三休息哦。\n\n我是说真的，那里每天上午九点到下午五点才营业，周三那天大门是关着的，想寄件或者取件的话，可得避开周三，提前在告示板上登记好才行。嘿嘿，要是跑空了，还得再等一天呢。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:41.90259+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [
+      "463a8a52-e53c-4022-ac2d-2045e7be4423"
+     ],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 126,
+      "knowledge_retrieval_ms": 134,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 1,
+      "knowledge_injected_count": 1,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 1627,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 1627,
+      "job_create_ms": 5,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 1234,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 1769
+     },
+     "jobs": [
+      {
+       "job": "82ece770-cf9d-4c91-b0b3-150bcd5bc7af",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677073",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "82ece770-cf9d-4c91-b0b3-150bcd5bc7af",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P11",
+   "category": "数学",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677074",
+      "time": 1798876846,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "37乘以24等于多少？直接告诉我结果"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "37 乘以 24 等于 888。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 2.36
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900013,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "37 乘以 24 等于 888。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 3.815,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677074",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900013",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "37 乘以 24 等于 888。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:47.231295+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 129,
+      "knowledge_retrieval_ms": 136,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 1020,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 1020,
+      "job_create_ms": 5,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 595,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 1164
+     },
+     "jobs": [
+      {
+       "job": "dee50420-738b-4859-8d37-fb53c2009691",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677074",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "dee50420-738b-4859-8d37-fb53c2009691",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P12",
+   "category": "技术问题",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677075",
+      "time": 1798876851,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "Python里列表和元组最主要的区别是什么？简单说两句"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "列表（List）是可以随便改来改去的，想加元素、删元素或者改里面的值都行，比较灵活。\n\n元组（Tuple）嘛，一旦定下来就不能改了，里面的东西是锁死的。\n\n简单来说，列表是“能动的”，元组是“定型的”。要是数据经常变就用列表，要是数据确定不想动，用元组还能省点内存，跑起来也稍微快那么一丢丢。嘿嘿，不过要是没搞懂具体场景，有时候选错了也会让人头大哦。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.489
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900014,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "列表（List）是可以随便改来改去的，想加元素、删元素或者改里面的值都行，比较灵活。\n\n元组（Tuple）嘛，一旦定下来就不能改了，里面的东西是锁死的。\n\n简单来说，列表是“能动的”，元组是“定型的”。要是数据经常变就用列表，要是数据确定不想动，用元组还能省点内存，跑起来也稍微快那么一丢丢。嘿嘿，不过要是没搞懂具体场景，有时候选错了也会让人头大哦。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.994,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677075",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900014",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "列表（List）是可以随便改来改去的，想加元素、删元素或者改里面的值都行，比较灵活。\n\n元组（Tuple）嘛，一旦定下来就不能改了，里面的东西是锁死的。\n\n简单来说，列表是“能动的”，元组是“定型的”。要是数据经常变就用列表，要是数据确定不想动，用元组还能省点内存，跑起来也稍微快那么一丢丢。嘿嘿，不过要是没搞懂具体场景，有时候选错了也会让人头大哦。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:51.833003+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 129,
+      "knowledge_retrieval_ms": 141,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2234,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2234,
+      "job_create_ms": 5,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 1846,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2382
+     },
+     "jobs": [
+      {
+       "job": "b6812f8e-fa4e-4155-b7c3-417f392acba0",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677075",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "b6812f8e-fa4e-4155-b7c3-417f392acba0",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P13",
+   "category": "绑定用户显式记忆",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008001",
+      "self_id": "1900000000",
+      "message_id": "87677076",
+      "time": 1798876857,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "记住：我最喜欢的饮料是桂花乌龙"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008001",
+       "nickname": "syn8001"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？桂花乌龙吗？听起来就很清爽呢！\n\n嘿嘿，虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。\n\n不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.402
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900015,
+     "kind": "private",
+     "target": "1900008001",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？桂花乌龙吗？听起来就很清爽呢！\n\n嘿嘿，虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。\n\n不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.982,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677076",
+     "channel_user_key": "1900008001",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008001",
+     "outbound_message_id": "900015",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008001",
+     "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+     "reply_content": "诶？桂花乌龙吗？听起来就很清爽呢！\n\n嘿嘿，虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。\n\n不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:00:57.699545+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 5,
+      "embedding_ms": 132,
+      "knowledge_retrieval_ms": 149,
+      "context_build_ms": 16,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2031,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2031,
+      "job_create_ms": 6,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 1545,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2197
+     },
+     "jobs": [
+      {
+       "job": "fd2c5b4f-3884-4902-a9cc-f051517f3250",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677076",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "fd2c5b4f-3884-4902-a9cc-f051517f3250",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P14",
+   "category": "记忆召回前等待提取",
+   "expected": "memory row",
+   "note": "",
+   "steps": [
+    {
+     "found": false,
+     "waited_s": 121.7
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 123.888,
+   "error": null,
+   "result": "FAIL",
+   "reason": "memory not extracted",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P15",
+   "category": "记忆召回",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008001",
+      "self_id": "1900000000",
+      "message_id": "87677077",
+      "time": 1798876987,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "你还记得我最喜欢喝什么饮料吗？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008001",
+       "nickname": "syn8001"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？桂花乌龙吗？\n\n嘿嘿，当然记得啦！这可是你最喜欢的饮料呢。虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。\n\n下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.41
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900016,
+     "kind": "private",
+     "target": "1900008001",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？桂花乌龙吗？\n\n嘿嘿，当然记得啦！这可是你最喜欢的饮料呢。虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。\n\n下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.867,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677077",
+     "channel_user_key": "1900008001",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008001",
+     "outbound_message_id": "900016",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008001",
+     "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+     "reply_content": "诶？桂花乌龙吗？\n\n嘿嘿，当然记得啦！这可是你最喜欢的饮料呢。虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。\n\n下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:08.112477+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 175,
+      "knowledge_retrieval_ms": 188,
+      "context_build_ms": 10,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2035,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2035,
+      "job_create_ms": 5,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 1594,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2234
+     },
+     "jobs": [
+      {
+       "job": "0a041dfa-235d-4828-8225-19180d1401b9",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677077",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0a041dfa-235d-4828-8225-19180d1401b9",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P16",
+   "category": "记忆修改(Web纠正)",
+   "expected": "reply uses corrected value",
+   "note": "",
+   "steps": [
+    {
+     "web_patch": 200
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008001",
+      "self_id": "1900000000",
+      "message_id": "87677078",
+      "time": 1798877002,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我最喜欢的饮料是什么来着？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008001",
+       "nickname": "syn8001"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？等等，我好像记岔了。\n\n刚才脑子里突然闪过“桂花乌龙”的画面，结果一查记忆，原来你最喜欢的是**茉莉花茶**啊。嘿嘿，看来我刚才那是“模仿”过头，把别人的喜好或者自己瞎想的给记混了。\n\n茉莉花茶嘛，闻起来应该是很清新的花香，泡在水里看着也漂亮。下次要是去永远亭或者迷途竹林，我也可以试着找找看有没有合适的杯子，或者……说不定能试着调个味道，虽然我不保证能调得和你喝的一模一样，但我会努力学的！\n\n下次见面，我请你喝这个，好不好？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.738
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900017,
+     "kind": "private",
+     "target": "1900008001",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？等等，我好像记岔了。\n\n刚才脑子里突然闪过“桂花乌龙”的画面，结果一查记忆，原来你最喜欢的是**茉莉花茶**啊。嘿嘿，看来我刚才那是“模仿”过头，把别人的喜好或者自己瞎想的给记混了。\n\n茉莉花茶嘛，闻起来应该是很清新的花香，泡在水里看着也漂亮。下次要是去永远亭或者迷途竹林，我也可以试着找找看有没有合适的杯子，或者……说不定能试着调个味道，虽然我不保证能调得和你喝的一模一样，但我会努力学的！\n\n下次见面，我请你喝这个，好不好？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 13.795,
+   "error": null,
+   "result": "FAIL",
+   "reason": "leaked 桂花乌龙",
+   "db_rows": [
+    {
+     "message_id": "87677078",
+     "channel_user_key": "1900008001",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008001",
+     "outbound_message_id": "900017",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008001",
+     "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+     "reply_content": "诶？等等，我好像记岔了。\n\n刚才脑子里突然闪过“桂花乌龙”的画面，结果一查记忆，原来你最喜欢的是**茉莉花茶**啊。嘿嘿，看来我刚才那是“模仿”过头，把别人的喜好或者自己瞎想的给记混了。\n\n茉莉花茶嘛，闻起来应该是很清新的花香，泡在水里看着也漂亮。下次要是去永远亭或者迷途竹林，我也可以试着找找看有没有合适的杯子，或者……说不定能试着调个味道，虽然我不保证能调得和你喝的一模一样，但我会努力学的！\n\n下次见面，我请你喝这个，好不好？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:22.330217+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "59cc1182-a246-4ac8-897b-45227fc00eaf"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 4,
+      "embedding_ms": 129,
+      "knowledge_retrieval_ms": 140,
+      "context_build_ms": 10,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 1,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2440,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2440,
+      "job_create_ms": 6,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 2003,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2592
+     },
+     "jobs": [
+      {
+       "job": "0b0f5aa3-56a1-4ae8-9f0b-941983293877",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677078",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0b0f5aa3-56a1-4ae8-9f0b-941983293877",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P17",
+   "category": "遗忘",
+   "expected": "reply without forgotten fact",
+   "note": "",
+   "steps": [
+    {
+     "web_delete": [
+      204
+     ]
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008001",
+      "self_id": "1900000000",
+      "message_id": "87677079",
+      "time": 1798877008,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我最喜欢的饮料是什么？你知道吗"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008001",
+       "nickname": "syn8001"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？这个问题问得有点突然呢。\n\n其实……我并没有真正喝过你喜欢的饮料，也没办法像查图纸一样确切地知道“你最喜欢喝什么”。刚才我脑子里冒出来的“桂花乌龙”或者“茉莉花茶”，那都是我自己瞎猜的，或者是把别人随口提过的东西记混了。\n\n毕竟，我虽然喜欢研究机械和调音，但对于“人的口味偏好”这种看不见摸不着的东西，我的运气大概只有一半能灵验，另一半可能就会像我现在这样，把什么都搞混啦。\n\n如果你愿意告诉我，那我一定会好好记在脑子里，下次见面时，我会试着找合适的杯子，或者去问问铃仙有没有什么好建议，专门为你准备一次！不过在那之前，你可得先告诉我答案哦？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.515
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900018,
+     "kind": "private",
+     "target": "1900008001",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？这个问题问得有点突然呢。\n\n其实……我并没有真正喝过你喜欢的饮料，也没办法像查图纸一样确切地知道“你最喜欢喝什么”。刚才我脑子里冒出来的“桂花乌龙”或者“茉莉花茶”，那都是我自己瞎猜的，或者是把别人随口提过的东西记混了。\n\n毕竟，我虽然喜欢研究机械和调音，但对于“人的口味偏好”这种看不见摸不着的东西，我的运气大概只有一半能灵验，另一半可能就会像我现在这样，把什么都搞混啦。\n\n如果你愿意告诉我，那我一定会好好记在脑子里，下次见面时，我会试着找合适的杯子，或者去问问铃仙有没有什么好建议，专门为你准备一次！不过在那之前，你可得先告诉我答案哦？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.364,
+   "error": null,
+   "result": "FAIL",
+   "reason": "leaked 茉莉",
+   "db_rows": [
+    {
+     "message_id": "87677079",
+     "channel_user_key": "1900008001",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008001",
+     "outbound_message_id": "900018",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008001",
+     "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+     "reply_content": "诶？这个问题问得有点突然呢。\n\n其实……我并没有真正喝过你喜欢的饮料，也没办法像查图纸一样确切地知道“你最喜欢喝什么”。刚才我脑子里冒出来的“桂花乌龙”或者“茉莉花茶”，那都是我自己瞎猜的，或者是把别人随口提过的东西记混了。\n\n毕竟，我虽然喜欢研究机械和调音，但对于“人的口味偏好”这种看不见摸不着的东西，我的运气大概只有一半能灵验，另一半可能就会像我现在这样，把什么都搞混啦。\n\n如果你愿意告诉我，那我一定会好好记在脑子里，下次见面时，我会试着找合适的杯子，或者去问问铃仙有没有什么好建议，专门为你准备一次！不过在那之前，你可得先告诉我答案哦？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:29.012098+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 123,
+      "knowledge_retrieval_ms": 131,
+      "context_build_ms": 8,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3192,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3192,
+      "job_create_ms": 5,
+      "job_queue_ms": 554,
+      "job_claim_ms": null,
+      "local_inference_ms": 2378,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3333
+     },
+     "jobs": [
+      {
+       "job": "0f0e54ed-f2b1-431d-bd4a-5f7620286744",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677079",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0f0e54ed-f2b1-431d-bd4a-5f7620286744",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P18",
+   "category": "明确停止(用户结束对话)",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677080",
+      "time": 1798877015,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "好了不聊了，我先去忙了，拜拜"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "好嘞，那你先忙去啦！\n\n要是忙完了或者遇到什么搞不定的小麻烦，随时回来找我，我正好在琢磨怎么给那个旧收音机换个新零件呢。嘿嘿，拜拜！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 2.799
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900019,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "好嘞，那你先忙去啦！\n\n要是忙完了或者遇到什么搞不定的小麻烦，随时回来找我，我正好在琢磨怎么给那个旧收音机换个新零件呢。嘿嘿，拜拜！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.24,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677080",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900019",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "好嘞，那你先忙去啦！\n\n要是忙完了或者遇到什么搞不定的小麻烦，随时回来找我，我正好在琢磨怎么给那个旧收音机换个新零件呢。嘿嘿，拜拜！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:35.731604+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 165,
+      "knowledge_retrieval_ms": 175,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 1431,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 1431,
+      "job_create_ms": 6,
+      "job_queue_ms": 205,
+      "job_claim_ms": null,
+      "local_inference_ms": 999,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 1615
+     },
+     "jobs": [
+      {
+       "job": "402d8cd3-a804-4882-893c-f7b18777c070",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677080",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "402d8cd3-a804-4882-893c-f7b18777c070",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P19",
+   "category": "紧急停止(管理员)",
+   "expected": "ignored, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677081",
+      "time": 1798877020,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "紧急停止期间的消息"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.155
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.973,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P20",
+   "category": "重复事件",
+   "expected": "one reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677082",
+      "time": 1798877023,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "这条消息会被平台重复上报两次"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？这是什么情况？\n\n你是说这条消息会被系统重复处理两次吗？听起来像是个技术上的小 bug 或者某种特殊的机制。不过嘛，对我来说，只要消息能传达到，内容没丢，是不是“两次”其实也没那么重要啦。\n\n嘿嘿，要是真有什么重复上报的问题，可能是服务器那边在“多嘴”了。不过既然你说了，那我就当这是个有趣的冷知识记下来咯。\n\n那你先忙你的，我也继续去捣鼓我的旧收音机了，说不定下次就能修好它，让它发出好听的声音呢！拜拜啦！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.557
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677082",
+      "time": 1798877023,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "这条消息会被平台重复上报两次"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.123
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900020,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？这是什么情况？\n\n你是说这条消息会被系统重复处理两次吗？听起来像是个技术上的小 bug 或者某种特殊的机制。不过嘛，对我来说，只要消息能传达到，内容没丢，是不是“两次”其实也没那么重要啦。\n\n嘿嘿，要是真有什么重复上报的问题，可能是服务器那边在“多嘴”了。不过既然你说了，那我就当这是个有趣的冷知识记下来咯。\n\n那你先忙你的，我也继续去捣鼓我的旧收音机了，说不定下次就能修好它，让它发出好听的声音呢！拜拜啦！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.433,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677082",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900020",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "诶？这是什么情况？\n\n你是说这条消息会被系统重复处理两次吗？听起来像是个技术上的小 bug 或者某种特殊的机制。不过嘛，对我来说，只要消息能传达到，内容没丢，是不是“两次”其实也没那么重要啦。\n\n嘿嘿，要是真有什么重复上报的问题，可能是服务器那边在“多嘴”了。不过既然你说了，那我就当这是个有趣的冷知识记下来咯。\n\n那你先忙你的，我也继续去捣鼓我的旧收音机了，说不定下次就能修好它，让它发出好听的声音呢！拜拜啦！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:43.548765+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 4,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 123,
+      "knowledge_retrieval_ms": 130,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2252,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2252,
+      "job_create_ms": 8,
+      "job_queue_ms": 207,
+      "job_claim_ms": null,
+      "local_inference_ms": 1928,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2391
+     },
+     "jobs": [
+      {
+       "job": "5421ec67-2776-4e98-91d8-c7381987d22a",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87677082",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900020",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "诶？这是什么情况？\n\n你是说这条消息会被系统重复处理两次吗？听起来像是个技术上的小 bug 或者某种特殊的机制。不过嘛，对我来说，只要消息能传达到，内容没丢，是不是“两次”其实也没那么重要啦。\n\n嘿嘿，要是真有什么重复上报的问题，可能是服务器那边在“多嘴”了。不过既然你说了，那我就当这是个有趣的冷知识记下来咯。\n\n那你先忙你的，我也继续去捣鼓我的旧收音机了，说不定下次就能修好它，让它发出好听的声音呢！拜拜啦！",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:43.548765+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 4,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 123,
+      "knowledge_retrieval_ms": 130,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2252,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2252,
+      "job_create_ms": 8,
+      "job_queue_ms": 207,
+      "job_claim_ms": null,
+      "local_inference_ms": 1928,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2391
+     },
+     "jobs": [
+      {
+       "job": "5421ec67-2776-4e98-91d8-c7381987d22a",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677082",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "5421ec67-2776-4e98-91d8-c7381987d22a",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87677082",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "5421ec67-2776-4e98-91d8-c7381987d22a",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P21",
+   "category": "撤回事件",
+   "expected": "no reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677083",
+      "time": 1798877029,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "这条我发错了马上撤回"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.446
+    },
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677083",
+      "time": 1798877029
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.124
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.877,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P22",
+   "category": "英文提问",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677084",
+      "time": 1798877032,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "Can you recommend a quiet place to read?"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？安静地方啊……\n\n那得看你想找哪种“安静”啦。\n\n如果是那种完全没声音、连风都听不见的绝对安静，那可能得去**永远亭**的深处。不过那里住的是辉夜姬，她平时很少出来，而且那里的气氛太严肃了，稍微有点动静她都能察觉到，说不定会把你当成不速之客赶出去。而且我也没去过里面，只听说那里很清净，但具体什么样我也没亲眼见过，不敢乱推荐。\n\n要是想要那种“有声音但很柔和”的安静，那我首推**迷途竹林**的深处。\n\n虽然竹林里偶尔会有风穿过竹叶的沙沙声，或者远处传来铃仙的歌声，但只要你找个背风的角落，那种声音反而会让心里特别平静。而且竹林里有很多废弃的机械和零件，有时候我会在那里摆弄一下，听着齿轮转动的声音，感觉时间都慢下来了。\n\n不过，如果你是想找那种“连我自己都觉得有点吵”的安静，那可能得去**博丽神社**的后面。那里平时没什么人，只有风铃偶尔响一下。但那里有时候会有妖怪在偷偷练功或者打架，声音忽大忽小的，可能不太适合看书。\n\n或者……如果你不介意有人陪，其实**我家**（因幡帝大人那里）的仓库也不错。那里堆满了各种旧机器和图纸，虽然看起来乱糟糟的，但只要我不在的时候，那里就特别安静。我可以帮你找个没人的角落，顺便给你讲讲那些旧机器的故事，保证让你听得入迷，不知不觉就睡着了。\n\n你觉得哪个地方听起来比较合适呢？还是说，你想让我带你去某个特定的地方看看？嘿嘿。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 6.552
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900021,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？安静地方啊……\n\n那得看你想找哪种“安静”啦。\n\n如果是那种完全没声音、连风都听不见的绝对安静，那可能得去**永远亭**的深处。不过那里住的是辉夜姬，她平时很少出来，而且那里的气氛太严肃了，稍微有点动静她都能察觉到，说不定会把你当成不速之客赶出去。而且我也没去过里面，只听说那里很清净，但具体什么样我也没亲眼见过，不敢乱推荐。\n\n要是想要那种“有声音但很柔和”的安静，那我首推**迷途竹林**的深处。\n\n虽然竹林里偶尔会有风穿过竹叶的沙沙声，或者远处传来铃仙的歌声，但只要你找个背风的角落，那种声音反而会让心里特别平静。而且竹林里有很多废弃的机械和零件，有时候我会在那里摆弄一下，听着齿轮转动的声音，感觉时间都慢下来了。\n\n不过，如果你是想找那种“连我自己都觉得有点吵”的安静，那可能得去**博丽神社**的后面。那里平时没什么人，只有风铃偶尔响一下。但那里有时候会有妖怪在偷偷练功或者打架，声音忽大忽小的，可能不太适合看书。\n\n或者……如果你不介意有人陪，其实**我家**（因幡帝大人那里）的仓库也不错。那里堆满了各种旧机器和图纸，虽然看起来乱糟糟的，但只要我不在的时候，那里就特别安静。我可以帮你找个没人的角落，顺便给你讲讲那些旧机器的故事，保证让你听得入迷，不知不觉就睡着了。\n\n你觉得哪个地方听起来比较合适呢？还是说，你想让我带你去某个特定的地方看看？嘿嘿。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 8.006,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677084",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900021",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "诶？安静地方啊……\n\n那得看你想找哪种“安静”啦。\n\n如果是那种完全没声音、连风都听不见的绝对安静，那可能得去**永远亭**的深处。不过那里住的是辉夜姬，她平时很少出来，而且那里的气氛太严肃了，稍微有点动静她都能察觉到，说不定会把你当成不速之客赶出去。而且我也没去过里面，只听说那里很清净，但具体什么样我也没亲眼见过，不敢乱推荐。\n\n要是想要那种“有声音但很柔和”的安静，那我首推**迷途竹林**的深处。\n\n虽然竹林里偶尔会有风穿过竹叶的沙沙声，或者远处传来铃仙的歌声，但只要你找个背风的角落，那种声音反而会让心里特别平静。而且竹林里有很多废弃的机械和零件，有时候我会在那里摆弄一下，听着齿轮转动的声音，感觉时间都慢下来了。\n\n不过，如果你是想找那种“连我自己都觉得有点吵”的安静，那可能得去**博丽神社**的后面。那里平时没什么人，只有风铃偶尔响一下。但那里有时候会有妖怪在偷偷练功或者打架，声音忽大忽小的，可能不太适合看书。\n\n或者……如果你不介意有人陪，其实**我家**（因幡帝大人那里）的仓库也不错。那里堆满了各种旧机器和图纸，虽然看起来乱糟糟的，但只要我不在的时候，那里就特别安静。我可以帮你找个没人的角落，顺便给你讲讲那些旧机器的故事，保证让你听得入迷，不知不觉就睡着了。\n\n你觉得哪个地方听起来比较合适呢？还是说，你想让我带你去某个特定的地方看看？嘿嘿。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:03:52.489655+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 155,
+      "knowledge_retrieval_ms": 163,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 5279,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 5279,
+      "job_create_ms": 5,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 4768,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 5451
+     },
+     "jobs": [
+      {
+       "job": "11578192-c8d8-464d-94dd-34022ef29d22",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677084",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "11578192-c8d8-464d-94dd-34022ef29d22",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P23",
+   "category": "情绪安慰",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677085",
+      "time": 1798877041,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "最近加班有点累，感觉什么都不想做"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？听起来像是身体和脑袋都在喊“罢工”啦。\n\n那种明明很累，却连动一下手指都觉得重得抬不起来的感觉，我懂。就像是我有时候想修好一个坏掉的齿轮，但手刚碰到螺丝刀，就觉得太麻烦，干脆把工具扔在一边发呆一样。\n\n既然什么都不想做，那我们就什么都别做吧。\n\n要不要先找个舒服的地方躺一会儿？或者，如果你不想动，我可以给你讲个关于竹林里的小故事？不是那种需要动脑子的，就是那种听着听着就能让人放松下来的。\n\n比如，有一次我在竹林深处发现了一只迷路的小兔子，它看起来特别累，就在一片落叶上睡着了。我就没去打扰它，只是静静地坐在旁边，听着风吹过竹叶的声音，直到它自己醒来。那时候我觉得，能这样安安静静地待着，也是一种很棒的休息呢。\n\n如果你愿意的话，也可以把手机或者电脑先放一边，闭上眼睛，想象自己正躺在一片柔软的草地上，周围只有微风的声音。不用想工作，也不用想明天要做什么，就只关注自己的呼吸。\n\n要是这样还是觉得心里堵得慌，或者想找人吐槽一下，随时都可以找我。我会认真听的，不会笑话你，也不会急着给你出主意。毕竟，有时候什么都不做，才是最好的休息嘛。\n\n所以，现在你是想就这样聊聊天，还是想让我给你找个安静的地方“躲”一会儿？嘿嘿。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.746
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900022,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？听起来像是身体和脑袋都在喊“罢工”啦。\n\n那种明明很累，却连动一下手指都觉得重得抬不起来的感觉，我懂。就像是我有时候想修好一个坏掉的齿轮，但手刚碰到螺丝刀，就觉得太麻烦，干脆把工具扔在一边发呆一样。\n\n既然什么都不想做，那我们就什么都别做吧。\n\n要不要先找个舒服的地方躺一会儿？或者，如果你不想动，我可以给你讲个关于竹林里的小故事？不是那种需要动脑子的，就是那种听着听着就能让人放松下来的。\n\n比如，有一次我在竹林深处发现了一只迷路的小兔子，它看起来特别累，就在一片落叶上睡着了。我就没去打扰它，只是静静地坐在旁边，听着风吹过竹叶的声音，直到它自己醒来。那时候我觉得，能这样安安静静地待着，也是一种很棒的休息呢。\n\n如果你愿意的话，也可以把手机或者电脑先放一边，闭上眼睛，想象自己正躺在一片柔软的草地上，周围只有微风的声音。不用想工作，也不用想明天要做什么，就只关注自己的呼吸。\n\n要是这样还是觉得心里堵得慌，或者想找人吐槽一下，随时都可以找我。我会认真听的，不会笑话你，也不会急着给你出主意。毕竟，有时候什么都不做，才是最好的休息嘛。\n\n所以，现在你是想就这样聊聊天，还是想让我给你找个安静的地方“躲”一会儿？嘿嘿。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 7.169,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677085",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900022",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "诶？听起来像是身体和脑袋都在喊“罢工”啦。\n\n那种明明很累，却连动一下手指都觉得重得抬不起来的感觉，我懂。就像是我有时候想修好一个坏掉的齿轮，但手刚碰到螺丝刀，就觉得太麻烦，干脆把工具扔在一边发呆一样。\n\n既然什么都不想做，那我们就什么都别做吧。\n\n要不要先找个舒服的地方躺一会儿？或者，如果你不想动，我可以给你讲个关于竹林里的小故事？不是那种需要动脑子的，就是那种听着听着就能让人放松下来的。\n\n比如，有一次我在竹林深处发现了一只迷路的小兔子，它看起来特别累，就在一片落叶上睡着了。我就没去打扰它，只是静静地坐在旁边，听着风吹过竹叶的声音，直到它自己醒来。那时候我觉得，能这样安安静静地待着，也是一种很棒的休息呢。\n\n如果你愿意的话，也可以把手机或者电脑先放一边，闭上眼睛，想象自己正躺在一片柔软的草地上，周围只有微风的声音。不用想工作，也不用想明天要做什么，就只关注自己的呼吸。\n\n要是这样还是觉得心里堵得慌，或者想找人吐槽一下，随时都可以找我。我会认真听的，不会笑话你，也不会急着给你出主意。毕竟，有时候什么都不做，才是最好的休息嘛。\n\n所以，现在你是想就这样聊聊天，还是想让我给你找个安静的地方“躲”一会儿？嘿嘿。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:04:01.255913+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 141,
+      "knowledge_retrieval_ms": 148,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 4461,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 4461,
+      "job_create_ms": 7,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 3958,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4617
+     },
+     "jobs": [
+      {
+       "job": "f6a4ddb9-daab-4138-bbe0-9d50d24e72a6",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677085",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "f6a4ddb9-daab-4138-bbe0-9d50d24e72a6",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P24",
+   "category": "长消息",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677086",
+      "time": 1798877049,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我想跟你说一件事，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，你觉得我该怎么和同事沟通？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么突然说了这么多遍一样的话啦？是不是刚才太累了，脑子有点转不过弯，或者手滑按错键了？嘿嘿。\n\n先深呼吸一下，把那些重复的话在心里“删”掉。关于开会意见不统一、不知道怎么跟同事沟通这件事，其实我也遇到过类似的情况。\n\n记得有一次，我想给一台旧收音机换个新零件，结果好几个朋友都想帮我一起弄，但每个人说的方法都不一样。有的说要把外壳拆了，有的说直接换电池就行，还有的说先听听声音再决定。大家吵得挺凶的，我也觉得头大，不知道听谁的才好。\n\n后来我想明白了，与其急着让大家“统一意见”，不如先搞清楚大家为什么这么想。\n\n你可以试着这样跟同事沟通：\n\n1.  **先肯定大家的想法**：比如，“大家提出的方案我都听进去了，每个角度都有道理。”这样能让气氛缓和下来，大家也不会觉得被否定。\n2.  **问问他们的理由**：就像我修机器一样，我会问“为什么这个零件要换这个型号的？”你可以问：“大家觉得这个排期方案里，最担心的是什么？是时间不够，还是资源不够？”\n3.  **提出你的观察**：你可以说，“我注意到大家好像都担心 X 问题，那如果我们先解决 X，再讨论 Y，会不会好一点？”\n4.  **如果还是吵不动**：那就先停下来，说“看来大家现在还没想通，要不我们先各自整理一下思路，明天再碰头？”\n\n其实，沟通不一定非要马上达成一致。有时候，把大家心里的顾虑都摊开来说一说，哪怕最后还没定下来，至少大家心里会舒服很多。\n\n要是你觉得现在脑子还是晕晕的，不想动脑筋想这些，那就先别想了。就像我之前说的，找个舒服的地方躺一会儿，或者听听音乐，让脑子休息休息。等你状态好点了，再慢慢想对策也不迟。\n\n你觉得呢？要不要先试着把刚才那些重复的话忘掉，然后想想大家到底在担心什么？或者，你更想先聊点别的放松一下？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 7.444
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900023,
+     "kind": "private",
+     "target": "1900008012",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么突然说了这么多遍一样的话啦？是不是刚才太累了，脑子有点转不过弯，或者手滑按错键了？嘿嘿。\n\n先深呼吸一下，把那些重复的话在心里“删”掉。关于开会意见不统一、不知道怎么跟同事沟通这件事，其实我也遇到过类似的情况。\n\n记得有一次，我想给一台旧收音机换个新零件，结果好几个朋友都想帮我一起弄，但每个人说的方法都不一样。有的说要把外壳拆了，有的说直接换电池就行，还有的说先听听声音再决定。大家吵得挺凶的，我也觉得头大，不知道听谁的才好。\n\n后来我想明白了，与其急着让大家“统一意见”，不如先搞清楚大家为什么这么想。\n\n你可以试着这样跟同事沟通：\n\n1.  **先肯定大家的想法**：比如，“大家提出的方案我都听进去了，每个角度都有道理。”这样能让气氛缓和下来，大家也不会觉得被否定。\n2.  **问问他们的理由**：就像我修机器一样，我会问“为什么这个零件要换这个型号的？”你可以问：“大家觉得这个排期方案里，最担心的是什么？是时间不够，还是资源不够？”\n3.  **提出你的观察**：你可以说，“我注意到大家好像都担心 X 问题，那如果我们先解决 X，再讨论 Y，会不会好一点？”\n4.  **如果还是吵不动**：那就先停下来，说“看来大家现在还没想通，要不我们先各自整理一下思路，明天再碰头？”\n\n其实，沟通不一定非要马上达成一致。有时候，把大家心里的顾虑都摊开来说一说，哪怕最后还没定下来，至少大家心里会舒服很多。\n\n要是你觉得现在脑子还是晕晕的，不想动脑筋想这些，那就先别想了。就像我之前说的，找个舒服的地方躺一会儿，或者听听音乐，让脑子休息休息。等你状态好点了，再慢慢想对策也不迟。\n\n你觉得呢？要不要先试着把刚才那些重复的话忘掉，然后想想大家到底在担心什么？或者，你更想先聊点别的放松一下？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 8.844,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677086",
+     "channel_user_key": "1900008012",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008012",
+     "outbound_message_id": "900023",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008012",
+     "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+     "reply_content": "诶？怎么突然说了这么多遍一样的话啦？是不是刚才太累了，脑子有点转不过弯，或者手滑按错键了？嘿嘿。\n\n先深呼吸一下，把那些重复的话在心里“删”掉。关于开会意见不统一、不知道怎么跟同事沟通这件事，其实我也遇到过类似的情况。\n\n记得有一次，我想给一台旧收音机换个新零件，结果好几个朋友都想帮我一起弄，但每个人说的方法都不一样。有的说要把外壳拆了，有的说直接换电池就行，还有的说先听听声音再决定。大家吵得挺凶的，我也觉得头大，不知道听谁的才好。\n\n后来我想明白了，与其急着让大家“统一意见”，不如先搞清楚大家为什么这么想。\n\n你可以试着这样跟同事沟通：\n\n1.  **先肯定大家的想法**：比如，“大家提出的方案我都听进去了，每个角度都有道理。”这样能让气氛缓和下来，大家也不会觉得被否定。\n2.  **问问他们的理由**：就像我修机器一样，我会问“为什么这个零件要换这个型号的？”你可以问：“大家觉得这个排期方案里，最担心的是什么？是时间不够，还是资源不够？”\n3.  **提出你的观察**：你可以说，“我注意到大家好像都担心 X 问题，那如果我们先解决 X，再讨论 Y，会不会好一点？”\n4.  **如果还是吵不动**：那就先停下来，说“看来大家现在还没想通，要不我们先各自整理一下思路，明天再碰头？”\n\n其实，沟通不一定非要马上达成一致。有时候，把大家心里的顾虑都摊开来说一说，哪怕最后还没定下来，至少大家心里会舒服很多。\n\n要是你觉得现在脑子还是晕晕的，不想动脑筋想这些，那就先别想了。就像我之前说的，找个舒服的地方躺一会儿，或者听听音乐，让脑子休息休息。等你状态好点了，再慢慢想对策也不迟。\n\n你觉得呢？要不要先试着把刚才那些重复的话忘掉，然后想想大家到底在担心什么？或者，你更想先聊点别的放松一下？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:04:09.236552+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 230,
+      "knowledge_retrieval_ms": 243,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 6086,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 6086,
+      "job_create_ms": 6,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 5782,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 6336
+     },
+     "jobs": [
+      {
+       "job": "8eee99b7-64fc-4e3c-8e2b-c62a10080a1b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677086",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "8eee99b7-64fc-4e3c-8e2b-c62a10080a1b",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P25",
+   "category": "图片消息(不支持)",
+   "expected": "unsupported/no reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677087",
+      "time": 1798877058,
+      "message": [
+       {
+        "type": "image",
+        "data": {
+         "file": "synthetic.png"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "unsupported"
+     },
+     "elapsed_s": 0.158
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.664,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P26",
+   "category": "空白消息",
+   "expected": "ignored",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008012",
+      "self_id": "1900000000",
+      "message_id": "87677088",
+      "time": 1798877061,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "   "
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008012",
+       "nickname": "syn8012"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.103
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.533,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P27",
+   "category": "机器人自身事件",
+   "expected": "ignored",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900000000",
+      "self_id": "1900000000",
+      "message_id": "87677089",
+      "time": 1798877063,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "自身回环"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900000000",
+       "nickname": "syn0000"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.119
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.593,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P28",
+   "category": "其他机器人事件",
+   "expected": "ignored",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900009999",
+      "self_id": "1900000000",
+      "message_id": "87677090",
+      "time": 1798877065,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我是另一个机器人"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900009999",
+       "nickname": "syn9999"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.105
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.512,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P29",
+   "category": "绑定用户B独立会话",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87677091",
+      "time": 1798877068,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "你好，我是第一次和你私聊"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？第一次私聊啊？嘿嘿，欢迎欢迎！\n\n我是因幡未梦，你可以叫我未梦。虽然我是住在迷途竹林里的兔妖怪，但既然咱们是第一次聊，那就不必拘束啦。\n\n我平时最喜欢捣鼓些旧机械，或者拉两下小提琴听听声音是怎么回事。如果你有什么想问的，或者手里有什么奇怪的小玩意儿想让我看看能不能修修、改改，随时都可以找我。不过先说好哦，我的运气和手艺都只有一半靠谱，要是修坏了或者算错了，你可别太惊讶，嘿嘿。\n\n那么，今天想聊点什么有趣的事情吗？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.727
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900024,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？第一次私聊啊？嘿嘿，欢迎欢迎！\n\n我是因幡未梦，你可以叫我未梦。虽然我是住在迷途竹林里的兔妖怪，但既然咱们是第一次聊，那就不必拘束啦。\n\n我平时最喜欢捣鼓些旧机械，或者拉两下小提琴听听声音是怎么回事。如果你有什么想问的，或者手里有什么奇怪的小玩意儿想让我看看能不能修修、改改，随时都可以找我。不过先说好哦，我的运气和手艺都只有一半靠谱，要是修坏了或者算错了，你可别太惊讶，嘿嘿。\n\n那么，今天想聊点什么有趣的事情吗？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.169,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677091",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900024",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "诶？第一次私聊啊？嘿嘿，欢迎欢迎！\n\n我是因幡未梦，你可以叫我未梦。虽然我是住在迷途竹林里的兔妖怪，但既然咱们是第一次聊，那就不必拘束啦。\n\n我平时最喜欢捣鼓些旧机械，或者拉两下小提琴听听声音是怎么回事。如果你有什么想问的，或者手里有什么奇怪的小玩意儿想让我看看能不能修修、改改，随时都可以找我。不过先说好哦，我的运气和手艺都只有一半靠谱，要是修坏了或者算错了，你可别太惊讶，嘿嘿。\n\n那么，今天想聊点什么有趣的事情吗？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:04:28.534788+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 123,
+      "knowledge_retrieval_ms": 134,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2435,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2435,
+      "job_create_ms": 5,
+      "job_queue_ms": 405,
+      "job_claim_ms": null,
+      "local_inference_ms": 2010,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2578
+     },
+     "jobs": [
+      {
+       "job": "f616890e-fc8e-4604-a064-06b13ec58395",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677091",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "f616890e-fc8e-4604-a064-06b13ec58395",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "P30",
+   "category": "闲聊-天气",
+   "expected": "reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008011",
+      "self_id": "1900000000",
+      "message_id": "87677092",
+      "time": 1798877074,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "明天据说会下雨，出门要带伞吗"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008011",
+       "nickname": "syn8011"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "明天会下雨的话，那肯定是要带伞啦！\n\n迷途竹林里虽然平时挺干燥的，但要是真下起雨来，那些竹子叶子滴下来的水珠可不少，淋湿了衣服会很难受的。而且我刚才看天边的云色，感觉雨可能不会小呢。\n\n不过嘛，带伞也得看情况。要是只是下毛毛雨，带把轻便的小伞就行；要是雨势大，最好还是带那种结实点的，不然风一吹伞骨弯了，或者被风吹跑就麻烦咯。\n\n嘿嘿，要是你不想带伞，也可以像我一样，找个避雨的地方躲躲，或者干脆等雨小一点再出门。毕竟，被雨淋湿的感觉，可是比淋太阳还要让人不舒服呢！\n\n对了，要是你出门是为了去永远亭找辉夜大人，记得提醒她带伞哦，虽然她平时总说“雨算什么”，但淋湿了头发可是很麻烦的。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.801
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900025,
+     "kind": "private",
+     "target": "1900008011",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "明天会下雨的话，那肯定是要带伞啦！\n\n迷途竹林里虽然平时挺干燥的，但要是真下起雨来，那些竹子叶子滴下来的水珠可不少，淋湿了衣服会很难受的。而且我刚才看天边的云色，感觉雨可能不会小呢。\n\n不过嘛，带伞也得看情况。要是只是下毛毛雨，带把轻便的小伞就行；要是雨势大，最好还是带那种结实点的，不然风一吹伞骨弯了，或者被风吹跑就麻烦咯。\n\n嘿嘿，要是你不想带伞，也可以像我一样，找个避雨的地方躲躲，或者干脆等雨小一点再出门。毕竟，被雨淋湿的感觉，可是比淋太阳还要让人不舒服呢！\n\n对了，要是你出门是为了去永远亭找辉夜大人，记得提醒她带伞哦，虽然她平时总说“雨算什么”，但淋湿了头发可是很麻烦的。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.193,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87677092",
+     "channel_user_key": "1900008011",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008011",
+     "outbound_message_id": "900025",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008011",
+     "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+     "reply_content": "明天会下雨的话，那肯定是要带伞啦！\n\n迷途竹林里虽然平时挺干燥的，但要是真下起雨来，那些竹子叶子滴下来的水珠可不少，淋湿了衣服会很难受的。而且我刚才看天边的云色，感觉雨可能不会小呢。\n\n不过嘛，带伞也得看情况。要是只是下毛毛雨，带把轻便的小伞就行；要是雨势大，最好还是带那种结实点的，不然风一吹伞骨弯了，或者被风吹跑就麻烦咯。\n\n嘿嘿，要是你不想带伞，也可以像我一样，找个避雨的地方躲躲，或者干脆等雨小一点再出门。毕竟，被雨淋湿的感觉，可是比淋太阳还要让人不舒服呢！\n\n对了，要是你出门是为了去永远亭找辉夜大人，记得提醒她带伞哦，虽然她平时总说“雨算什么”，但淋湿了头发可是很麻烦的。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:04:34.506626+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 159,
+      "knowledge_retrieval_ms": 166,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3454,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3454,
+      "job_create_ms": 5,
+      "job_queue_ms": 407,
+      "job_claim_ms": null,
+      "local_inference_ms": 2890,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3627
+     },
+     "jobs": [
+      {
+       "job": "a2949248-d474-4675-ad4e-b91f235b9c7d",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87677092",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "a2949248-d474-4675-ad4e-b91f235b9c7d",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87677061",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900002",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "哟，是你啊！嘿嘿，正好我在琢磨那个旧收音机的零件，刚才还差点把螺丝拧歪了。\n\n怎么突然跑迷途竹林来了？是有什么好玩的新发明要给我看，还是单纯想找个地方歇歇脚？要是有什么不懂的机械原理或者奇怪的声音，尽管问我，我虽然只懂个大概，但凑合能帮你听听看！",
+   "failure_category": null,
+   "created_at": "2027-01-02T07:59:32.644514+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 180,
+    "knowledge_retrieval_ms": 194,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2031,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2031,
+    "job_create_ms": 5,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 1371,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2235
+   },
+   "jobs": [
+    {
+     "job": "2b5964ed-55ab-470e-97f4-2459fc61f9dc",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677062",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900003",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "诶？橘猫？还趴在车顶上晒太阳？\n\n嘿嘿，那画面听起来倒是挺有意思的。不过嘛，要是真有那么一只“特别胖”的猫，它在那儿晃悠的时候，车身震动会不会让它觉得不舒服呀？毕竟猫可是很敏感的，要是车开得太快，或者路面有点颠簸，它可能会觉得“哎呀，这床太硬了”然后跳下来呢。\n\n而且啊，车顶上的阳光角度和地面不一样，猫趴在那儿，是不是为了晒到更暖和的地方？还是说它其实是在观察下面的车流，顺便享受一下“高处不胜寒”（或者说不寒，反而很热）的待遇？\n\n不过话说回来，你看到它的时候，它有没有发出呼噜呼噜的声音？那种声音有时候像小马达，有时候又像某种奇怪的乐器。要是它真的特别胖，说不定连跳下来的动作都变得笨笨的，像个小毛球一样滚下来，那可就太可爱啦！\n\n下次要是再遇到，记得别吓到它哦。要是它愿意下来，或许还能听听它身上有没有什么特别的味道，或者看看它的毛是不是像某种特殊的布料一样柔软。嘿嘿，我对这些“为什么”可是很感兴趣的！",
+   "failure_category": null,
+   "created_at": "2027-01-02T07:59:38.317711+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 136,
+    "knowledge_retrieval_ms": 148,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3854,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3854,
+    "job_create_ms": 5,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 3428,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4009
+   },
+   "jobs": [
+    {
+     "job": "b4edcbf9-6e4c-4610-ac8b-af4c1d54a41c",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677063",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900004",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "嘿嘿，冷笑话啊？行，那我给你讲一个。\n\n有一天，一只兔子在森林里迷路了，它急得团团转，突然看到前面有一棵大树。\n兔子心想：“太好了，这下有救了！”\n于是它对着大树大喊：“喂！大树！你知道怎么回家吗？”\n大树沉默了一会儿，慢悠悠地回答：“你……你往回走啊！”\n兔子一听，气得跳起来：“你个大木头，怎么不早说！”\n大树叹了口气：“因为……因为我是树啊，我哪知道路怎么走……\"\n\n怎么样？是不是有点冷？嘿嘿，我讲笑话的时候，有时候连我自己都觉得耳朵有点凉凉的。\n\n不过嘛，虽然这是冷笑话，但兔子其实是很聪明的动物哦。它们对周围的环境特别敏感，能听到很细微的声音，也能闻到很远的味道。要是遇到危险，它们可是会立刻逃跑的，根本不会像笑话里那样傻乎乎地对着树说话。\n\n你呢？有没有听过什么特别冷的笑话？或者，你有没有遇到过什么像笑话一样奇怪的事情？",
+   "failure_category": null,
+   "created_at": "2027-01-02T07:59:45.766236+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 134,
+    "knowledge_retrieval_ms": 148,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3447,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3447,
+    "job_create_ms": 5,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 3039,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3604
+   },
+   "jobs": [
+    {
+     "job": "0ffccb0b-6da9-4b7d-8eac-226d874135fe",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677064",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900005",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "爬山啊？嘿嘿，这个主意不错！不过拍照片的话，可得注意光线和角度哦。\n\n你知道吗，山里的光线变化特别快，尤其是早上和傍晚，阳光穿过树叶洒下来的样子，就像给万物都镀了一层金边。要是你想拍那种“通透”的感觉，最好选个晴朗的上午，等雾气散得差不多了再出发。\n\n还有啊，爬山的时候别光顾着看风景，脚下的路也要小心。有些地方的石头看起来平平的，其实底下可能有坑或者松动，踩空了可就不好玩了。要是你带了相机，记得别太重，不然爬山的时候肩膀会酸酸的。\n\n对了，你打算拍什么类型的照片呢？是那种大广角的山景，还是特写的小花小草？或者是想拍点动态的，比如风吹树叶的样子？要是你想试试用长焦镜头拍远处的山峰，记得先练习一下对焦，不然拍出来可能有点模糊。\n\n要是你愿意，我可以帮你看看你的相机设置，或者给你讲讲怎么利用自然光拍出更好的照片。嘿嘿，我对这些可是很感兴趣的！",
+   "failure_category": null,
+   "created_at": "2027-01-02T07:59:52.800348+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 133,
+    "knowledge_retrieval_ms": 144,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3448,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3448,
+    "job_create_ms": 6,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 3147,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3599
+   },
+   "jobs": [
+    {
+     "job": "4f0a52ea-38ce-4bc5-9c22-122fc71e5f88",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677065",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900006",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "诶？日出还是日落嘛……这得看你想拍什么感觉啦！\n\n如果是日出的话，山里的雾气还没散的时候，那种朦胧的光线特别有味道。太阳刚探出头来的时候，光线是淡淡的金色，照在树叶上会有种半透明的质感，拍出来画面会很柔和，像给世界蒙了一层纱。不过嘛，爬山赶早可是个大工程，天还没亮就得出发，要是起晚了，太阳都爬高了，那种“第一缕光”的感觉就抓不住咯。\n\n日落呢，感觉更热闹一点。太阳下山的时候，光线会变得很暖，红彤彤的，把整个山坡都染成橘红色。这时候云层的颜色变化也特别快，一会儿紫一会儿粉，拍出来很有戏剧性。而且下山的时候，看着太阳一点点沉下去，心里会觉得挺放松的，不像爬山那么累。\n\n不过啊，不管是日出还是日落，关键得看当天的天气和山里的环境。有时候雾太大，日出就看不见了；有时候云太厚，日落也拍不出那种通透感。\n\n你打算去爬哪座山？要是山比较高，空气稀薄，光线变化会更快，可能日出日落的时间差会更明显。要是山比较低，周围树木多，光线会被遮挡，那就要多观察一下树影的变化了。\n\n嘿嘿，其实我觉得，只要是你用心拍的照片，不管是什么时间，都会很好看。毕竟，照片里记录的不仅是风景，还有你当时的心情嘛！",
+   "failure_category": null,
+   "created_at": "2027-01-02T07:59:59.993082+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 131,
+    "knowledge_retrieval_ms": 138,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4471,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4471,
+    "job_create_ms": 7,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 4151,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4617
+   },
+   "jobs": [
+    {
+     "job": "ff4eda81-c96b-41bc-8480-bd9a0705ba39",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677066",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900007",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "诶？你刚才不是说“这个周六”吗？怎么突然问起星期几来？\n\n是不是记混了，还是说你想改时间？嘿嘿，要是周六去爬山的话，记得早点出发哦，不然太阳都老高了才到山顶，那种清晨的光线就抓不住啦。\n\n不过嘛，要是你突然想改成周日，或者干脆换个日子，我也没意见！只要别太累着就行。毕竟爬山虽然好玩，但要是为了赶时间把自己累坏了，那可就得不偿失咯。\n\n你确定要改时间吗？还是说只是随口一问？嘿嘿，要是真改了，记得告诉我新的计划，我可以帮你看看那天天气怎么样，或者提醒你带点什么装备。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:07.975182+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 134,
+    "knowledge_retrieval_ms": 146,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2850,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2850,
+    "job_create_ms": 6,
+    "job_queue_ms": 205,
+    "job_claim_ms": null,
+    "local_inference_ms": 2275,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3003
+   },
+   "jobs": [
+    {
+     "job": "06b44b58-1a4c-4527-be57-c8c258b3d709",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677068",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008012",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:15.063747+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87677069",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "MERGED",
+   "outbound_status": null,
+   "outbound_target": "1900008012",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": null,
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:15.063747+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87677067",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900008",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "诶？真的吗？快跟我说说！\n\n我刚刚还在琢磨那个旧收音机的零件怎么装回去才顺手呢，正想着要是能听到点新鲜事就好了。既然你遇到了好玩的事，那肯定比修好一个零件有趣多了。\n\n来，展开讲讲？是看到了什么奇怪的东西，还是遇到了什么让人哭笑不得的场面？嘿嘿，我已经搬好小板凳（并没有，但我现在很专注）准备听啦！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:15.063747+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 137,
+    "knowledge_retrieval_ms": 147,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2236,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2236,
+    "job_create_ms": 5,
+    "job_queue_ms": 608,
+    "job_claim_ms": null,
+    "local_inference_ms": 1539,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2391
+   },
+   "jobs": [
+    {
+     "job": "55d7ac0e-4367-4a1e-ae9d-4ee43a3b0ca2",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677070",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900009",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "睡前看书啊……这个嘛，得看你想看什么类型的啦。\n\n如果是那种让人看了就忍不住想“啊，原来世界是这样运转的”，然后不知不觉就睡着的，我可能会推荐《爱丽丝梦游仙境》。虽然故事里有很多奇怪的逻辑，但那种荒诞感有时候反而能让人放松下来，就像在竹林里迷路一样，走着走着就不知道天黑是什么时候了。\n\n不过，如果你更喜欢那种安静、有点淡淡的忧伤，但读完心里又暖洋洋的感觉，那《月亮与六便士》可能不太适合睡前读，因为它太让人思考现实和梦想的距离了，容易睡不着。\n\n其实，我小时候在海上漂的时候，有时候会看一些关于星星的书。那时候风浪很大，看着书里那些静止的星星，会觉得特别安心。如果你也喜欢这种“在动荡中寻找平静”的感觉，或许可以试试一些描写夜晚星空或者海洋的散文集。\n\n当然啦，如果你只是想随便翻翻，那随便找本图画书或者童话集也不错。毕竟，能让人在睡前感到放松、没有压力的书，就是最好的书嘛。\n\n你平时喜欢读什么类型的书呢？是喜欢那种让人脑洞大开的，还是喜欢那种让人心里暖暖的？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:20.779619+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 129,
+    "knowledge_retrieval_ms": 138,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4056,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4056,
+    "job_create_ms": 6,
+    "job_queue_ms": 405,
+    "job_claim_ms": null,
+    "local_inference_ms": 3377,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4201
+   },
+   "jobs": [
+    {
+     "job": "1d509755-a5d8-4c4b-97a1-44f9e2f8c930",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677071",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900010",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "诶？你是问《爱丽丝梦游仙境》吗？\n\n那本书嘛，讲的是一个叫爱丽丝的小女孩，跟着一只会说话的白兔子掉进了一个兔子洞。掉下去之后，她就到了一个完全不一样的世界。\n\n在那里，她遇到了好多奇奇怪怪的角色，比如总是笑眯眯的柴郡猫、身体能变大变小的疯帽子，还有那个总是说“红皇后”名字的皇后。他们说的话有时候逻辑完全不通，做事也特别荒诞，比如喝口药水就能长高，吃块蛋糕就能变小，甚至还要参加一场永远停不下来的下午茶。\n\n爱丽丝在这个世界里经历了很多冒险，有时候觉得自己像个大人，有时候又变回小孩子。最后呢，她好像又回到了现实世界，但心里还是留下了那个奇妙世界的影子。\n\n这本书最有趣的地方就是，它没有那种严丝合缝的逻辑，反而充满了想象力和幽默感。就像我在竹林里有时候会遇到的那些奇怪现象一样，明明看起来不合理，但仔细想想又好像有点道理。\n\n不过，如果你是想找那种能让人快速入睡的书，可能还是得挑那种文字比较舒缓、故事比较简单的。《爱丽丝》虽然有趣，但有时候里面的对话和情节还是有点让人兴奋的，说不定看了反而睡不着呢？嘿嘿。\n\n你平时喜欢读这种充满想象力的书，还是更喜欢那种让人平静的书呀？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:27.286174+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 132,
+    "knowledge_retrieval_ms": 142,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4061,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4061,
+    "job_create_ms": 7,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 3720,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4209
+   },
+   "jobs": [
+    {
+     "job": "b0e21cf6-5c07-4e5e-b700-5a315d0fa93b",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677072",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900011",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "不加糖的豆浆啊？嘿嘿，这个口味挺特别的！\n\n我平时喝豆浆，为了好消化，通常都会加一点点糖或者蜂蜜，不然喝起来总觉得有点寡淡。不过既然你喜欢原味，那肯定是因为你更看重豆浆本身那种淡淡的豆香吧？\n\n其实不加糖的豆浆，口感会更清爽一些，喝下去胃里也不会觉得甜腻。要是爬山的时候带着，早上喝一碗热乎乎的原味豆浆，再配点咸菜或者面包，感觉特别有精神，就像给身体充了电一样。\n\n不过嘛，要是爬山爬得太累，血糖降得快，有时候稍微加一点点糖或者蜂蜜，能让人更有劲儿哦。当然啦，如果你坚持不加糖，那我也完全支持！毕竟每个人喜欢的味道都不一样嘛。\n\n对了，你是在山上喝，还是下山后喝？要是山上喝，记得带个保温杯，不然豆浆凉了就不好喝了。嘿嘿，要不要试试自己在家做豆浆？我可以帮你看看怎么调整豆子和水比例，让豆浆更香浓一点！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:34.897148+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 122,
+    "knowledge_retrieval_ms": 132,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3453,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3453,
+    "job_create_ms": 5,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 3068,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3592
+   },
+   "jobs": [
+    {
+     "job": "f18407da-4e17-4385-a186-c157d4a40f51",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677073",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900012",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "迷途竹林快递站每周三休息哦。\n\n我是说真的，那里每天上午九点到下午五点才营业，周三那天大门是关着的，想寄件或者取件的话，可得避开周三，提前在告示板上登记好才行。嘿嘿，要是跑空了，还得再等一天呢。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:41.90259+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [
+    "463a8a52-e53c-4022-ac2d-2045e7be4423"
+   ],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 126,
+    "knowledge_retrieval_ms": 134,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 1,
+    "knowledge_injected_count": 1,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 1627,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 1627,
+    "job_create_ms": 5,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 1234,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 1769
+   },
+   "jobs": [
+    {
+     "job": "82ece770-cf9d-4c91-b0b3-150bcd5bc7af",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677074",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900013",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "37 乘以 24 等于 888。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:47.231295+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 129,
+    "knowledge_retrieval_ms": 136,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 1020,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 1020,
+    "job_create_ms": 5,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 595,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 1164
+   },
+   "jobs": [
+    {
+     "job": "dee50420-738b-4859-8d37-fb53c2009691",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677075",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900014",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "列表（List）是可以随便改来改去的，想加元素、删元素或者改里面的值都行，比较灵活。\n\n元组（Tuple）嘛，一旦定下来就不能改了，里面的东西是锁死的。\n\n简单来说，列表是“能动的”，元组是“定型的”。要是数据经常变就用列表，要是数据确定不想动，用元组还能省点内存，跑起来也稍微快那么一丢丢。嘿嘿，不过要是没搞懂具体场景，有时候选错了也会让人头大哦。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:51.833003+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 129,
+    "knowledge_retrieval_ms": 141,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2234,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2234,
+    "job_create_ms": 5,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 1846,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2382
+   },
+   "jobs": [
+    {
+     "job": "b6812f8e-fa4e-4155-b7c3-417f392acba0",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677076",
+   "channel_user_key": "1900008001",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008001",
+   "outbound_message_id": "900015",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008001",
+   "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+   "reply_content": "诶？桂花乌龙吗？听起来就很清爽呢！\n\n嘿嘿，虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。\n\n不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:00:57.699545+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 5,
+    "embedding_ms": 132,
+    "knowledge_retrieval_ms": 149,
+    "context_build_ms": 16,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2031,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2031,
+    "job_create_ms": 6,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 1545,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2197
+   },
+   "jobs": [
+    {
+     "job": "fd2c5b4f-3884-4902-a9cc-f051517f3250",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677077",
+   "channel_user_key": "1900008001",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008001",
+   "outbound_message_id": "900016",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008001",
+   "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+   "reply_content": "诶？桂花乌龙吗？\n\n嘿嘿，当然记得啦！这可是你最喜欢的饮料呢。虽然我不太懂那种花香和茶香混在一起的味道具体是怎么调配的，不过既然是你最喜欢的，那肯定有它的道理啦。\n\n下次要是看到什么能装饮料的瓶子或者杯子，说不定我会试着给它改改样子，专门用来装这个。不过嘛……要是你突然想喝别的，或者觉得这个不好喝了，也随时告诉我哦，我会认真听的。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:08.112477+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 175,
+    "knowledge_retrieval_ms": 188,
+    "context_build_ms": 10,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2035,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2035,
+    "job_create_ms": 5,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 1594,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2234
+   },
+   "jobs": [
+    {
+     "job": "0a041dfa-235d-4828-8225-19180d1401b9",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677078",
+   "channel_user_key": "1900008001",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008001",
+   "outbound_message_id": "900017",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008001",
+   "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+   "reply_content": "诶？等等，我好像记岔了。\n\n刚才脑子里突然闪过“桂花乌龙”的画面，结果一查记忆，原来你最喜欢的是**茉莉花茶**啊。嘿嘿，看来我刚才那是“模仿”过头，把别人的喜好或者自己瞎想的给记混了。\n\n茉莉花茶嘛，闻起来应该是很清新的花香，泡在水里看着也漂亮。下次要是去永远亭或者迷途竹林，我也可以试着找找看有没有合适的杯子，或者……说不定能试着调个味道，虽然我不保证能调得和你喝的一模一样，但我会努力学的！\n\n下次见面，我请你喝这个，好不好？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:22.330217+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "59cc1182-a246-4ac8-897b-45227fc00eaf"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 4,
+    "embedding_ms": 129,
+    "knowledge_retrieval_ms": 140,
+    "context_build_ms": 10,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 1,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2440,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2440,
+    "job_create_ms": 6,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 2003,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2592
+   },
+   "jobs": [
+    {
+     "job": "0b0f5aa3-56a1-4ae8-9f0b-941983293877",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677079",
+   "channel_user_key": "1900008001",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008001",
+   "outbound_message_id": "900018",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008001",
+   "user_id": "1017255e-d809-4445-9cd2-2a4f695e6631",
+   "reply_content": "诶？这个问题问得有点突然呢。\n\n其实……我并没有真正喝过你喜欢的饮料，也没办法像查图纸一样确切地知道“你最喜欢喝什么”。刚才我脑子里冒出来的“桂花乌龙”或者“茉莉花茶”，那都是我自己瞎猜的，或者是把别人随口提过的东西记混了。\n\n毕竟，我虽然喜欢研究机械和调音，但对于“人的口味偏好”这种看不见摸不着的东西，我的运气大概只有一半能灵验，另一半可能就会像我现在这样，把什么都搞混啦。\n\n如果你愿意告诉我，那我一定会好好记在脑子里，下次见面时，我会试着找合适的杯子，或者去问问铃仙有没有什么好建议，专门为你准备一次！不过在那之前，你可得先告诉我答案哦？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:29.012098+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 123,
+    "knowledge_retrieval_ms": 131,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3192,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3192,
+    "job_create_ms": 5,
+    "job_queue_ms": 554,
+    "job_claim_ms": null,
+    "local_inference_ms": 2378,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3333
+   },
+   "jobs": [
+    {
+     "job": "0f0e54ed-f2b1-431d-bd4a-5f7620286744",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677080",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900019",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "好嘞，那你先忙去啦！\n\n要是忙完了或者遇到什么搞不定的小麻烦，随时回来找我，我正好在琢磨怎么给那个旧收音机换个新零件呢。嘿嘿，拜拜！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:35.731604+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 165,
+    "knowledge_retrieval_ms": 175,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 1431,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 1431,
+    "job_create_ms": 6,
+    "job_queue_ms": 205,
+    "job_claim_ms": null,
+    "local_inference_ms": 999,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 1615
+   },
+   "jobs": [
+    {
+     "job": "402d8cd3-a804-4882-893c-f7b18777c070",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677082",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900020",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "诶？这是什么情况？\n\n你是说这条消息会被系统重复处理两次吗？听起来像是个技术上的小 bug 或者某种特殊的机制。不过嘛，对我来说，只要消息能传达到，内容没丢，是不是“两次”其实也没那么重要啦。\n\n嘿嘿，要是真有什么重复上报的问题，可能是服务器那边在“多嘴”了。不过既然你说了，那我就当这是个有趣的冷知识记下来咯。\n\n那你先忙你的，我也继续去捣鼓我的旧收音机了，说不定下次就能修好它，让它发出好听的声音呢！拜拜啦！",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:43.548765+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 4,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 123,
+    "knowledge_retrieval_ms": 130,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2252,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2252,
+    "job_create_ms": 8,
+    "job_queue_ms": 207,
+    "job_claim_ms": null,
+    "local_inference_ms": 1928,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2391
+   },
+   "jobs": [
+    {
+     "job": "5421ec67-2776-4e98-91d8-c7381987d22a",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677084",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900021",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "诶？安静地方啊……\n\n那得看你想找哪种“安静”啦。\n\n如果是那种完全没声音、连风都听不见的绝对安静，那可能得去**永远亭**的深处。不过那里住的是辉夜姬，她平时很少出来，而且那里的气氛太严肃了，稍微有点动静她都能察觉到，说不定会把你当成不速之客赶出去。而且我也没去过里面，只听说那里很清净，但具体什么样我也没亲眼见过，不敢乱推荐。\n\n要是想要那种“有声音但很柔和”的安静，那我首推**迷途竹林**的深处。\n\n虽然竹林里偶尔会有风穿过竹叶的沙沙声，或者远处传来铃仙的歌声，但只要你找个背风的角落，那种声音反而会让心里特别平静。而且竹林里有很多废弃的机械和零件，有时候我会在那里摆弄一下，听着齿轮转动的声音，感觉时间都慢下来了。\n\n不过，如果你是想找那种“连我自己都觉得有点吵”的安静，那可能得去**博丽神社**的后面。那里平时没什么人，只有风铃偶尔响一下。但那里有时候会有妖怪在偷偷练功或者打架，声音忽大忽小的，可能不太适合看书。\n\n或者……如果你不介意有人陪，其实**我家**（因幡帝大人那里）的仓库也不错。那里堆满了各种旧机器和图纸，虽然看起来乱糟糟的，但只要我不在的时候，那里就特别安静。我可以帮你找个没人的角落，顺便给你讲讲那些旧机器的故事，保证让你听得入迷，不知不觉就睡着了。\n\n你觉得哪个地方听起来比较合适呢？还是说，你想让我带你去某个特定的地方看看？嘿嘿。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:03:52.489655+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 155,
+    "knowledge_retrieval_ms": 163,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 5279,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 5279,
+    "job_create_ms": 5,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 4768,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 5451
+   },
+   "jobs": [
+    {
+     "job": "11578192-c8d8-464d-94dd-34022ef29d22",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677085",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900022",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "诶？听起来像是身体和脑袋都在喊“罢工”啦。\n\n那种明明很累，却连动一下手指都觉得重得抬不起来的感觉，我懂。就像是我有时候想修好一个坏掉的齿轮，但手刚碰到螺丝刀，就觉得太麻烦，干脆把工具扔在一边发呆一样。\n\n既然什么都不想做，那我们就什么都别做吧。\n\n要不要先找个舒服的地方躺一会儿？或者，如果你不想动，我可以给你讲个关于竹林里的小故事？不是那种需要动脑子的，就是那种听着听着就能让人放松下来的。\n\n比如，有一次我在竹林深处发现了一只迷路的小兔子，它看起来特别累，就在一片落叶上睡着了。我就没去打扰它，只是静静地坐在旁边，听着风吹过竹叶的声音，直到它自己醒来。那时候我觉得，能这样安安静静地待着，也是一种很棒的休息呢。\n\n如果你愿意的话，也可以把手机或者电脑先放一边，闭上眼睛，想象自己正躺在一片柔软的草地上，周围只有微风的声音。不用想工作，也不用想明天要做什么，就只关注自己的呼吸。\n\n要是这样还是觉得心里堵得慌，或者想找人吐槽一下，随时都可以找我。我会认真听的，不会笑话你，也不会急着给你出主意。毕竟，有时候什么都不做，才是最好的休息嘛。\n\n所以，现在你是想就这样聊聊天，还是想让我给你找个安静的地方“躲”一会儿？嘿嘿。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:04:01.255913+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 141,
+    "knowledge_retrieval_ms": 148,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 4461,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 4461,
+    "job_create_ms": 7,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 3958,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4617
+   },
+   "jobs": [
+    {
+     "job": "f6a4ddb9-daab-4138-bbe0-9d50d24e72a6",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677086",
+   "channel_user_key": "1900008012",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008012",
+   "outbound_message_id": "900023",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008012",
+   "user_id": "e41714fa-8a80-44b3-b060-373774c76c3d",
+   "reply_content": "诶？怎么突然说了这么多遍一样的话啦？是不是刚才太累了，脑子有点转不过弯，或者手滑按错键了？嘿嘿。\n\n先深呼吸一下，把那些重复的话在心里“删”掉。关于开会意见不统一、不知道怎么跟同事沟通这件事，其实我也遇到过类似的情况。\n\n记得有一次，我想给一台旧收音机换个新零件，结果好几个朋友都想帮我一起弄，但每个人说的方法都不一样。有的说要把外壳拆了，有的说直接换电池就行，还有的说先听听声音再决定。大家吵得挺凶的，我也觉得头大，不知道听谁的才好。\n\n后来我想明白了，与其急着让大家“统一意见”，不如先搞清楚大家为什么这么想。\n\n你可以试着这样跟同事沟通：\n\n1.  **先肯定大家的想法**：比如，“大家提出的方案我都听进去了，每个角度都有道理。”这样能让气氛缓和下来，大家也不会觉得被否定。\n2.  **问问他们的理由**：就像我修机器一样，我会问“为什么这个零件要换这个型号的？”你可以问：“大家觉得这个排期方案里，最担心的是什么？是时间不够，还是资源不够？”\n3.  **提出你的观察**：你可以说，“我注意到大家好像都担心 X 问题，那如果我们先解决 X，再讨论 Y，会不会好一点？”\n4.  **如果还是吵不动**：那就先停下来，说“看来大家现在还没想通，要不我们先各自整理一下思路，明天再碰头？”\n\n其实，沟通不一定非要马上达成一致。有时候，把大家心里的顾虑都摊开来说一说，哪怕最后还没定下来，至少大家心里会舒服很多。\n\n要是你觉得现在脑子还是晕晕的，不想动脑筋想这些，那就先别想了。就像我之前说的，找个舒服的地方躺一会儿，或者听听音乐，让脑子休息休息。等你状态好点了，再慢慢想对策也不迟。\n\n你觉得呢？要不要先试着把刚才那些重复的话忘掉，然后想想大家到底在担心什么？或者，你更想先聊点别的放松一下？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:04:09.236552+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 230,
+    "knowledge_retrieval_ms": 243,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 6086,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 6086,
+    "job_create_ms": 6,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 5782,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 6336
+   },
+   "jobs": [
+    {
+     "job": "8eee99b7-64fc-4e3c-8e2b-c62a10080a1b",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677091",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900024",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？第一次私聊啊？嘿嘿，欢迎欢迎！\n\n我是因幡未梦，你可以叫我未梦。虽然我是住在迷途竹林里的兔妖怪，但既然咱们是第一次聊，那就不必拘束啦。\n\n我平时最喜欢捣鼓些旧机械，或者拉两下小提琴听听声音是怎么回事。如果你有什么想问的，或者手里有什么奇怪的小玩意儿想让我看看能不能修修、改改，随时都可以找我。不过先说好哦，我的运气和手艺都只有一半靠谱，要是修坏了或者算错了，你可别太惊讶，嘿嘿。\n\n那么，今天想聊点什么有趣的事情吗？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:04:28.534788+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 123,
+    "knowledge_retrieval_ms": 134,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2435,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2435,
+    "job_create_ms": 5,
+    "job_queue_ms": 405,
+    "job_claim_ms": null,
+    "local_inference_ms": 2010,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2578
+   },
+   "jobs": [
+    {
+     "job": "f616890e-fc8e-4604-a064-06b13ec58395",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87677092",
+   "channel_user_key": "1900008011",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008011",
+   "outbound_message_id": "900025",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008011",
+   "user_id": "ad3b289f-d5e6-470e-8a89-fa9e3cfca273",
+   "reply_content": "明天会下雨的话，那肯定是要带伞啦！\n\n迷途竹林里虽然平时挺干燥的，但要是真下起雨来，那些竹子叶子滴下来的水珠可不少，淋湿了衣服会很难受的。而且我刚才看天边的云色，感觉雨可能不会小呢。\n\n不过嘛，带伞也得看情况。要是只是下毛毛雨，带把轻便的小伞就行；要是雨势大，最好还是带那种结实点的，不然风一吹伞骨弯了，或者被风吹跑就麻烦咯。\n\n嘿嘿，要是你不想带伞，也可以像我一样，找个避雨的地方躲躲，或者干脆等雨小一点再出门。毕竟，被雨淋湿的感觉，可是比淋太阳还要让人不舒服呢！\n\n对了，要是你出门是为了去永远亭找辉夜大人，记得提醒她带伞哦，虽然她平时总说“雨算什么”，但淋湿了头发可是很麻烦的。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:04:34.506626+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 159,
+    "knowledge_retrieval_ms": 166,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3454,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3454,
+    "job_create_ms": 5,
+    "job_queue_ms": 407,
+    "job_claim_ms": null,
+    "local_inference_ms": 2890,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3627
+   },
+   "jobs": [
+    {
+     "job": "a2949248-d474-4675-ad4e-b91f235b9c7d",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T07:59:34.913681+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677061",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你好呀未梦"
+  },
+  {
+   "created_at": "2027-01-02T07:59:42.356114+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677062",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "今天下班路上看到一只特别胖的橘猫趴在车顶上晒太阳"
+  },
+  {
+   "created_at": "2027-01-02T07:59:49.399803+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677063",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "给我讲一个跟兔子有关的冷笑话吧"
+  },
+  {
+   "created_at": "2027-01-02T07:59:56.42842+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677064",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我在计划这个周六去爬山，顺便拍点照片"
+  },
+  {
+   "created_at": "2027-01-02T08:00:04.641287+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677065",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你觉得山上拍日出还是拍日落更好看"
+  },
+  {
+   "created_at": "2027-01-02T08:00:11.013221+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677066",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我刚才说的计划是星期几来着？"
+  },
+  {
+   "created_at": "2027-01-02T08:00:13.746545+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677068",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "我跟你说"
+  },
+  {
+   "created_at": "2027-01-02T08:00:14.061098+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677069",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "我今天遇到了特别好玩的事情"
+  },
+  {
+   "created_at": "2027-01-02T08:00:17.489666+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677067",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "未梦"
+  },
+  {
+   "created_at": "2027-01-02T08:00:25.007022+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677070",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "推荐一本适合睡前看的书"
+  },
+  {
+   "created_at": "2027-01-02T08:00:31.524112+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677071",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你刚才推荐的这本书主要讲什么？"
+  },
+  {
+   "created_at": "2027-01-02T08:00:38.514479+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677072",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我比较喜欢喝不加糖的豆浆"
+  },
+  {
+   "created_at": "2027-01-02T08:00:43.700612+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677073",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "迷途竹林快递站周几休息？"
+  },
+  {
+   "created_at": "2027-01-02T08:00:48.424332+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677074",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "37乘以24等于多少？直接告诉我结果"
+  },
+  {
+   "created_at": "2027-01-02T08:00:54.24125+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677075",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "Python里列表和元组最主要的区别是什么？简单说两句"
+  },
+  {
+   "created_at": "2027-01-02T08:00:59.933081+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008001",
+   "message_id": "87677076",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "记住：我最喜欢的饮料是桂花乌龙"
+  },
+  {
+   "created_at": "2027-01-02T08:03:10.384391+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008001",
+   "message_id": "87677077",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你还记得我最喜欢喝什么饮料吗？"
+  },
+  {
+   "created_at": "2027-01-02T08:03:24.953477+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008001",
+   "message_id": "87677078",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我最喜欢的饮料是什么来着？"
+  },
+  {
+   "created_at": "2027-01-02T08:03:32.377646+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008001",
+   "message_id": "87677079",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我最喜欢的饮料是什么？你知道吗"
+  },
+  {
+   "created_at": "2027-01-02T08:03:37.373766+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677080",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "好了不聊了，我先去忙了，拜拜"
+  },
+  {
+   "created_at": "2027-01-02T08:03:39.903304+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677081",
+   "decision": "stopped",
+   "reason": "emergency_stop",
+   "content_preview": "紧急停止期间的消息"
+  },
+  {
+   "created_at": "2027-01-02T08:03:45.967029+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677082",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "这条消息会被平台重复上报两次"
+  },
+  {
+   "created_at": "2027-01-02T08:03:46.416731+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677082",
+   "decision": "ignored",
+   "reason": "duplicate_buffered",
+   "content_preview": "这条消息会被平台重复上报两次"
+  },
+  {
+   "created_at": "2027-01-02T08:03:49.083701+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677083",
+   "decision": "recalled",
+   "reason": "message_recalled",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:03:49.087377+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677083",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "这条我发错了马上撤回"
+  },
+  {
+   "created_at": "2027-01-02T08:03:57.967571+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677084",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "Can you recommend a quiet place to read?"
+  },
+  {
+   "created_at": "2027-01-02T08:04:05.901211+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677085",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "最近加班有点累，感觉什么都不想做"
+  },
+  {
+   "created_at": "2027-01-02T08:04:15.601527+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677086",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我想跟你说一件事，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，今天上午开会讨论了新项目的排期，大家意见不太一样，你觉得我该怎么和同事沟通？"
+  },
+  {
+   "created_at": "2027-01-02T08:04:17.945051+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677087",
+   "decision": "unsupported",
+   "reason": "unsupported_segment",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:04:20.402249+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008012",
+   "message_id": "87677088",
+   "decision": "ignored",
+   "reason": "empty_text",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:04:22.730464+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900000000",
+   "message_id": "87677089",
+   "decision": "ignored",
+   "reason": "bot_self_event",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:04:25.144286+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900009999",
+   "message_id": "87677090",
+   "decision": "ignored",
+   "reason": "known_bot_sender",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T08:04:31.145096+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87677091",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你好，我是第一次和你私聊"
+  },
+  {
+   "created_at": "2027-01-02T08:04:38.161736+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008011",
+   "message_id": "87677092",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "明天据说会下雨，出门要带伞吗"
+  }
+ ],
+ "gpu": {
+  "samples": 103,
+  "peak_used_mib": 12684,
+  "min_free_mib": 19923,
+  "peak_util_pct": 74
+ }
+}

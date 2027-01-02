@@ -1,0 +1,118 @@
+{
+  "duration_s": 962.5,
+  "simulated_messages_posted": 435,
+  "posted_by_kind": {
+    "chatter": 170,
+    "mention": 56,
+    "burst": 75,
+    "private": 40,
+    "duplicate": 36,
+    "memory": 17,
+    "self": 7,
+    "recall": 30,
+    "stop": 4
+  },
+  "http_status": {
+    "200": 435
+  },
+  "http_500": 0,
+  "http_503": 0,
+  "ingress_actions": {
+    "ignored": 320,
+    "reply": 115
+  },
+  "ingress_actions_by_kind": {
+    "chatter": {
+      "ignored": 170
+    },
+    "mention": {
+      "reply": 29,
+      "ignored": 27
+    },
+    "burst": {
+      "reply": 19,
+      "ignored": 56
+    },
+    "private": {
+      "reply": 40
+    },
+    "duplicate": {
+      "ignored": 26,
+      "reply": 10
+    },
+    "memory": {
+      "reply": 17
+    },
+    "self": {
+      "ignored": 7
+    },
+    "recall": {
+      "ignored": 30
+    },
+    "stop": {
+      "ignored": 4
+    }
+  },
+  "channel_events": 150,
+  "channel_event_status": {
+    "SENT": 115,
+    "MERGED": 35
+  },
+  "outbound_status": {
+    "sent": 115,
+    "null": 35
+  },
+  "model_triggered_events": 115,
+  "simulated_sends": 115,
+  "sink_records_in_window": 115,
+  "duplicate_raw_events": 0,
+  "duplicate_outbound_ids": 0,
+  "wrong_target_sends": 0,
+  "self_loop_replies": 0,
+  "sent_during_emergency_stop": 0,
+  "emergency_stop": {
+    "t": 487.5,
+    "kind": "emergency_stop",
+    "duration_s": 6.2
+  },
+  "private_sessions_shared_by_users": {},
+  "group_sessions_shared_by_groups": {},
+  "inference_jobs": 115,
+  "inference_job_status": {
+    "local_inference:SUCCEEDED:": 115
+  },
+  "jobs_expired": 0,
+  "jobs_workers": {
+    "r13-09-web-01": 115
+  },
+  "claim_wait_s": {
+    "n": 115,
+    "mean": 1.109,
+    "p50": 0.385,
+    "p95": 4.271,
+    "max": 5.902
+  },
+  "model_run_s": {
+    "n": 115,
+    "mean": 3.85,
+    "p50": 3.436,
+    "p95": 6.875,
+    "max": 7.935
+  },
+  "peak_unclaimed_queue_depth": 2,
+  "reply_client_latency_s": {
+    "n": 115,
+    "mean": 6.517,
+    "p50": 6.175,
+    "p95": 10.01,
+    "max": 11.895
+  },
+  "gpu": {
+    "samples": 316,
+    "peak_used_mib": 12494,
+    "min_free_mib": 20113,
+    "peak_util_pct": 96
+  },
+  "real_qq_platform_sends": 0,
+  "real_qq_note": "ingress/outbound only go to the synthetic OneBot contract container; no NapCat/QQ login exists"
+}

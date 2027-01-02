@@ -1,0 +1,1499 @@
+{
+ "phase": "ch16-recall-race",
+ "started": "2027-01-02T09:21:03.703412+00:00",
+ "finished": "2027-01-02T09:22:01.993600+00:00",
+ "cases": [
+  {
+   "id": "R01",
+   "category": "群聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166371",
+      "time": 1798881665,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.154
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166371",
+      "time": 1798881665,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 先撤回后到达0"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.134
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.038,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R02",
+   "category": "群聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166372",
+      "time": 1798881669,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.134
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166372",
+      "time": 1798881669,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 先撤回后到达1"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.123
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.055,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R03",
+   "category": "群聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166373",
+      "time": 1798881673,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.11
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166373",
+      "time": 1798881673,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 先撤回后到达2"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.153
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.205,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R04",
+   "category": "群聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166374",
+      "time": 1798881678,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.187
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166374",
+      "time": 1798881678,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 先撤回后到达3"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.124
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.109,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R05",
+   "category": "群聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166375",
+      "time": 1798881681,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.073
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166375",
+      "time": 1798881681,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 先撤回后到达4"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.157
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.15,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R06",
+   "category": "私聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166376",
+      "time": 1798881685
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.145
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166376",
+      "time": 1798881685,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "先撤回的私聊0"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.15
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.235,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R07",
+   "category": "私聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166377",
+      "time": 1798881689
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.14
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166377",
+      "time": 1798881689,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "先撤回的私聊1"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.12
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.17,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R08",
+   "category": "私聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166378",
+      "time": 1798881694
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.156
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166378",
+      "time": 1798881694,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "先撤回的私聊2"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.122
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.058,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R09",
+   "category": "私聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166379",
+      "time": 1798881698
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.149
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166379",
+      "time": 1798881698,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "先撤回的私聊3"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.107
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.045,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R10",
+   "category": "私聊撤回先于消息到达",
+   "expected": "no reply, no outbound",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "friend_recall",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166380",
+      "time": 1798881702
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.12
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166380",
+      "time": 1798881702,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "先撤回的私聊4"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.127
+    },
+    {
+     "trace_reasons": [
+      null,
+      null
+     ]
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 3.037,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R11",
+   "category": "正常顺序撤回仍然生效",
+   "expected": "no reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166381",
+      "time": 1798881706,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 正常顺序撤回"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.432
+    },
+    {
+     "event": {
+      "post_type": "notice",
+      "notice_type": "group_recall",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166381",
+      "time": 1798881706,
+      "group_id": "1900000100",
+      "operator_id": "1900008601"
+     },
+     "http": 200,
+     "body": {
+      "action": "ignored"
+     },
+     "elapsed_s": 0.12
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 1.899,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R12",
+   "category": "墓碑不影响后续新消息",
+   "expected": "1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008601",
+      "self_id": "1900000000",
+      "message_id": "88166382",
+      "time": 1798881709,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 撤回测试后正常提问"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008601",
+       "nickname": "syn8601",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？撤回测试？嘿嘿，原来刚才是在做实验啦。\n\n不过嘛，既然现在恢复正常提问了，那我们就当什么都没发生，继续聊点有意思的吧！你是想问关于竹林里的兔子，还是想看看我最近捣鼓的新机械？或者……单纯想找个伴儿拉两下小提琴听听？\n\n只要不是太深奥的难题，我都能试着给你讲讲。毕竟，弄明白东西为什么会那样动、发出那种声音，可是我最喜欢的乐趣呢！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.39
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900252,
+     "kind": "group",
+     "target": "1900000100",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008601"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？撤回测试？嘿嘿，原来刚才是在做实验啦。\n\n不过嘛，既然现在恢复正常提问了，那我们就当什么都没发生，继续聊点有意思的吧！你是想问关于竹林里的兔子，还是想看看我最近捣鼓的新机械？或者……单纯想找个伴儿拉两下小提琴听听？\n\n只要不是太深奥的难题，我都能试着给你讲讲。毕竟，弄明白东西为什么会那样动、发出那种声音，可是我最喜欢的乐趣呢！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 4.937,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "88166382",
+     "channel_user_key": "1900008601",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000100",
+     "outbound_message_id": "900252",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000100:user:1900008601",
+     "user_id": "e6ca82d7-9070-4575-b8f6-665c3af954ff",
+     "reply_content": "诶？撤回测试？嘿嘿，原来刚才是在做实验啦。\n\n不过嘛，既然现在恢复正常提问了，那我们就当什么都没发生，继续聊点有意思的吧！你是想问关于竹林里的兔子，还是想看看我最近捣鼓的新机械？或者……单纯想找个伴儿拉两下小提琴听听？\n\n只要不是太深奥的难题，我都能试着给你讲讲。毕竟，弄明白东西为什么会那样动、发出那种声音，可是我最喜欢的乐趣呢！",
+     "failure_category": null,
+     "created_at": "2027-01-02T09:21:49.742394+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ab75c219-a563-4b7b-a34e-64dc50c55916",
+      "a19ae280-e28f-4608-b712-813484524b50"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 4,
+      "embedding_ms": 168,
+      "knowledge_retrieval_ms": 186,
+      "context_build_ms": 14,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 2,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2041,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2041,
+      "job_create_ms": 9,
+      "job_queue_ms": 207,
+      "job_claim_ms": null,
+      "local_inference_ms": 1741,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2243
+     },
+     "jobs": [
+      {
+       "job": "3db2a32e-a608-47e0-b060-ad488cebc4cc",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "88166382",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "3db2a32e-a608-47e0-b060-ad488cebc4cc",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R13",
+   "category": "墓碑不影响私聊新消息",
+   "expected": "1 reply",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008602",
+      "self_id": "1900000000",
+      "message_id": "88166383",
+      "time": 1798881715,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "撤回测试后正常私聊"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008602",
+       "nickname": "syn8602"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "嘿嘿，收到啦！刚才那波测试算是结束咯，现在咱们就是普通的私聊时间。\n\n我是因幡未梦，你可以叫我未梦。既然不用在那套测试流程里打转，那咱们就轻松点说话吧。\n\n对了，你最近有没有发现什么奇怪的声音或者奇怪的机械结构？我最近正琢磨着怎么给旧零件换个新玩法，顺便想弄明白它们到底是怎么发出那种“咔哒咔哒”声的。如果你手头有什么有趣的玩意儿，或者想聊聊竹林里的兔子们，随时找我哦！",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.025
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900253,
+     "kind": "private",
+     "target": "1900008602",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "嘿嘿，收到啦！刚才那波测试算是结束咯，现在咱们就是普通的私聊时间。\n\n我是因幡未梦，你可以叫我未梦。既然不用在那套测试流程里打转，那咱们就轻松点说话吧。\n\n对了，你最近有没有发现什么奇怪的声音或者奇怪的机械结构？我最近正琢磨着怎么给旧零件换个新玩法，顺便想弄明白它们到底是怎么发出那种“咔哒咔哒”声的。如果你手头有什么有趣的玩意儿，或者想聊聊竹林里的兔子们，随时找我哦！"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 5.573,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "88166383",
+     "channel_user_key": "1900008602",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008602",
+     "outbound_message_id": "900253",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008602",
+     "user_id": "4c151b21-76da-4a39-824d-3a6c494f110b",
+     "reply_content": "嘿嘿，收到啦！刚才那波测试算是结束咯，现在咱们就是普通的私聊时间。\n\n我是因幡未梦，你可以叫我未梦。既然不用在那套测试流程里打转，那咱们就轻松点说话吧。\n\n对了，你最近有没有发现什么奇怪的声音或者奇怪的机械结构？我最近正琢磨着怎么给旧零件换个新玩法，顺便想弄明白它们到底是怎么发出那种“咔哒咔哒”声的。如果你手头有什么有趣的玩意儿，或者想聊聊竹林里的兔子们，随时找我哦！",
+     "failure_category": null,
+     "created_at": "2027-01-02T09:21:55.499811+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 3,
+      "embedding_ms": 167,
+      "knowledge_retrieval_ms": 174,
+      "context_build_ms": 7,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2641,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2641,
+      "job_create_ms": 6,
+      "job_queue_ms": 407,
+      "job_claim_ms": null,
+      "local_inference_ms": 2030,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2824
+     },
+     "jobs": [
+      {
+       "job": "a1b26645-27b6-414c-88c8-432da659b2e2",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "88166383",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "a1b26645-27b6-414c-88c8-432da659b2e2",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "88166382",
+   "channel_user_key": "1900008601",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000100",
+   "outbound_message_id": "900252",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000100:user:1900008601",
+   "user_id": "e6ca82d7-9070-4575-b8f6-665c3af954ff",
+   "reply_content": "诶？撤回测试？嘿嘿，原来刚才是在做实验啦。\n\n不过嘛，既然现在恢复正常提问了，那我们就当什么都没发生，继续聊点有意思的吧！你是想问关于竹林里的兔子，还是想看看我最近捣鼓的新机械？或者……单纯想找个伴儿拉两下小提琴听听？\n\n只要不是太深奥的难题，我都能试着给你讲讲。毕竟，弄明白东西为什么会那样动、发出那种声音，可是我最喜欢的乐趣呢！",
+   "failure_category": null,
+   "created_at": "2027-01-02T09:21:49.742394+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ab75c219-a563-4b7b-a34e-64dc50c55916",
+    "a19ae280-e28f-4608-b712-813484524b50"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 4,
+    "embedding_ms": 168,
+    "knowledge_retrieval_ms": 186,
+    "context_build_ms": 14,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 2,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2041,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2041,
+    "job_create_ms": 9,
+    "job_queue_ms": 207,
+    "job_claim_ms": null,
+    "local_inference_ms": 1741,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2243
+   },
+   "jobs": [
+    {
+     "job": "3db2a32e-a608-47e0-b060-ad488cebc4cc",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "88166383",
+   "channel_user_key": "1900008602",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008602",
+   "outbound_message_id": "900253",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008602",
+   "user_id": "4c151b21-76da-4a39-824d-3a6c494f110b",
+   "reply_content": "嘿嘿，收到啦！刚才那波测试算是结束咯，现在咱们就是普通的私聊时间。\n\n我是因幡未梦，你可以叫我未梦。既然不用在那套测试流程里打转，那咱们就轻松点说话吧。\n\n对了，你最近有没有发现什么奇怪的声音或者奇怪的机械结构？我最近正琢磨着怎么给旧零件换个新玩法，顺便想弄明白它们到底是怎么发出那种“咔哒咔哒”声的。如果你手头有什么有趣的玩意儿，或者想聊聊竹林里的兔子们，随时找我哦！",
+   "failure_category": null,
+   "created_at": "2027-01-02T09:21:55.499811+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 3,
+    "embedding_ms": 167,
+    "knowledge_retrieval_ms": 174,
+    "context_build_ms": 7,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2641,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2641,
+    "job_create_ms": 6,
+    "job_queue_ms": 407,
+    "job_claim_ms": null,
+    "local_inference_ms": 2030,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2824
+   },
+   "jobs": [
+    {
+     "job": "a1b26645-27b6-414c-88c8-432da659b2e2",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T09:21:04.676425+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166371",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:05.041958+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166371",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回后到达0"
+  },
+  {
+   "created_at": "2027-01-02T09:21:08.619157+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166372",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:08.92467+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166372",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回后到达1"
+  },
+  {
+   "created_at": "2027-01-02T09:21:12.417654+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166373",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:12.769334+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166373",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回后到达2"
+  },
+  {
+   "created_at": "2027-01-02T09:21:17.245607+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166374",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:17.606188+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166374",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回后到达3"
+  },
+  {
+   "created_at": "2027-01-02T09:21:21.138014+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166375",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:21.575467+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166375",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回后到达4"
+  },
+  {
+   "created_at": "2027-01-02T09:21:25.14059+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166376",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:25.66142+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166376",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回的私聊0"
+  },
+  {
+   "created_at": "2027-01-02T09:21:29.162479+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166377",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:29.665417+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166377",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回的私聊1"
+  },
+  {
+   "created_at": "2027-01-02T09:21:33.390334+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166378",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:33.680867+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166378",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回的私聊2"
+  },
+  {
+   "created_at": "2027-01-02T09:21:37.254446+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166379",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:37.604396+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166379",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回的私聊3"
+  },
+  {
+   "created_at": "2027-01-02T09:21:42.01707+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "friend_recall",
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166380",
+   "decision": "recalled",
+   "reason": "recall_before_message",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:42.401576+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166380",
+   "decision": "ignored",
+   "reason": "recalled_before_arrival",
+   "content_preview": "先撤回的私聊4"
+  },
+  {
+   "created_at": "2027-01-02T09:21:46.203279+00:00",
+   "post_type": "notice",
+   "message_type": null,
+   "notice_type": "group_recall",
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166381",
+   "decision": "recalled",
+   "reason": "message_recalled",
+   "content_preview": null
+  },
+  {
+   "created_at": "2027-01-02T09:21:46.206651+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166381",
+   "decision": "batched",
+   "reason": "merged_into_batch",
+   "content_preview": "正常顺序撤回"
+  },
+  {
+   "created_at": "2027-01-02T09:21:52.03612+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008601",
+   "message_id": "88166382",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "撤回测试后正常提问"
+  },
+  {
+   "created_at": "2027-01-02T09:21:58.36258+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008602",
+   "message_id": "88166383",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "撤回测试后正常私聊"
+  }
+ ],
+ "gpu": {
+  "samples": 20,
+  "peak_used_mib": 12654,
+  "min_free_mib": 19953,
+  "peak_util_pct": 72
+ }
+}

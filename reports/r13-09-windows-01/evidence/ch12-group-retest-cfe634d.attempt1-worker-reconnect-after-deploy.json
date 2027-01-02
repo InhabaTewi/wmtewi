@@ -1,0 +1,616 @@
+{
+ "phase": "ch12-group-retest-cfe634d",
+ "started": "2027-01-02T08:19:17.062283+00:00",
+ "finished": "2027-01-02T08:19:36.995461+00:00",
+ "cases": [
+  {
+   "id": "G20",
+   "category": "连续多人对话",
+   "expected": "3 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008101",
+      "self_id": "1900000000",
+      "message_id": "87795718",
+      "time": 1798877958,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 我想学做饭，从哪道菜开始"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008101",
+       "nickname": "syn8101",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.475
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008102",
+      "self_id": "1900000000",
+      "message_id": "87795719",
+      "time": 1798877958,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 晚上吃什么好"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008102",
+       "nickname": "syn8102",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.473
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87795720",
+      "time": 1798877958,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 有什么适合雨天的活动"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.367
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 8.263,
+   "error": null,
+   "result": "FAIL",
+   "reason": "replies 0!=3; outbound 0!=3; targets []!=['1900000102', '1900000102', '1900000102']",
+   "db_rows": [
+    {
+     "message_id": "87795718",
+     "channel_user_key": "1900008101",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900000102",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000102:user:1900008101",
+     "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:19.089809+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87795719",
+     "channel_user_key": "1900008102",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900000102",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000102:user:1900008102",
+     "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:19.286472+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87795720",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900000102",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000102:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:19.482072+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "G46",
+   "category": "多群+私聊并发不串线",
+   "expected": "3 replies to own targets",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87795739",
+      "time": 1798877967,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 一群的问题：周末去哪"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.426
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87795740",
+      "time": 1798877967,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 三群的问题：晚饭吃啥"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.391
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008013",
+      "self_id": "1900000000",
+      "message_id": "87795741",
+      "time": 1798877967,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "私聊的问题：今天几号"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008013",
+       "nickname": "syn8013"
+      }
+     },
+     "http": 503,
+     "body": {
+      "detail": "Local inference job timed out"
+     },
+     "elapsed_s": 6.359
+    }
+   ],
+   "outbound": [],
+   "reply_count": 0,
+   "outbound_count": 0,
+   "duration_s": 8.023,
+   "error": null,
+   "result": "FAIL",
+   "reason": "replies 0!=3; outbound 0!=3; targets []!=['1900000100', '1900000102', '1900008013']",
+   "db_rows": [
+    {
+     "message_id": "87795739",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900000100",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000100:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:28.182569+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87795740",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900000102",
+     "outbound_message_id": null,
+     "trigger_reason": "mention",
+     "model_provider": null,
+     "chat_session_id": "qq:group:1900000102:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:28.265984+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    },
+    {
+     "message_id": "87795741",
+     "channel_user_key": "1900008013",
+     "group_id": null,
+     "message_type": "private",
+     "status": "FAILED",
+     "outbound_status": null,
+     "outbound_target": "1900008013",
+     "outbound_message_id": null,
+     "trigger_reason": "private",
+     "model_provider": null,
+     "chat_session_id": "qq:private:1900008013",
+     "user_id": "1fba1e85-9fc7-45e1-8eae-c3ea169cc0b7",
+     "reply_content": null,
+     "failure_category": "generation_failed",
+     "created_at": "2027-01-02T08:19:28.378185+00:00",
+     "model_id": null,
+     "provider": null,
+     "memory_ids": null,
+     "knowledge_ids": null,
+     "timing": null,
+     "jobs": null
+    }
+   ],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87795718",
+   "channel_user_key": "1900008101",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900000102",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000102:user:1900008101",
+   "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:19.089809+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87795719",
+   "channel_user_key": "1900008102",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900000102",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000102:user:1900008102",
+   "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:19.286472+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87795720",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900000102",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000102:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:19.482072+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87795739",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900000100",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000100:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:28.182569+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87795740",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900000102",
+   "outbound_message_id": null,
+   "trigger_reason": "mention",
+   "model_provider": null,
+   "chat_session_id": "qq:group:1900000102:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:28.265984+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  },
+  {
+   "message_id": "87795741",
+   "channel_user_key": "1900008013",
+   "group_id": null,
+   "message_type": "private",
+   "status": "FAILED",
+   "outbound_status": null,
+   "outbound_target": "1900008013",
+   "outbound_message_id": null,
+   "trigger_reason": "private",
+   "model_provider": null,
+   "chat_session_id": "qq:private:1900008013",
+   "user_id": "1fba1e85-9fc7-45e1-8eae-c3ea169cc0b7",
+   "reply_content": null,
+   "failure_category": "generation_failed",
+   "created_at": "2027-01-02T08:19:28.378185+00:00",
+   "model_id": null,
+   "provider": null,
+   "memory_ids": null,
+   "knowledge_ids": null,
+   "timing": null,
+   "jobs": null
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T08:19:24.411603+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008101",
+   "message_id": "87795718",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "我想学做饭，从哪道菜开始"
+  },
+  {
+   "created_at": "2027-01-02T08:19:24.612691+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008102",
+   "message_id": "87795719",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "晚上吃什么好"
+  },
+  {
+   "created_at": "2027-01-02T08:19:24.75611+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008103",
+   "message_id": "87795720",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "有什么适合雨天的活动"
+  },
+  {
+   "created_at": "2027-01-02T08:19:33.454379+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008103",
+   "message_id": "87795739",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "一群的问题：周末去哪"
+  },
+  {
+   "created_at": "2027-01-02T08:19:33.540153+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008103",
+   "message_id": "87795740",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "三群的问题：晚饭吃啥"
+  },
+  {
+   "created_at": "2027-01-02T08:19:33.653426+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008013",
+   "message_id": "87795741",
+   "decision": "failed",
+   "reason": "provider_unavailable",
+   "content_preview": "私聊的问题：今天几号"
+  }
+ ],
+ "gpu": {
+  "samples": 7,
+  "peak_used_mib": 12585,
+  "min_free_mib": 20022,
+  "peak_util_pct": 5
+ }
+}

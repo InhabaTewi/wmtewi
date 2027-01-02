@@ -1,0 +1,902 @@
+{
+ "phase": "ch11r-memory-retest",
+ "started": "2027-01-02T08:08:58.512953+00:00",
+ "finished": "2027-01-02T08:09:52.163539+00:00",
+ "cases": [
+  {
+   "id": "R14",
+   "category": "显式记忆(无确定性规则)进入审核候选",
+   "expected": "unconfirmed candidate, not injected",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87733851",
+      "time": 1798877340,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "记住：我最喜欢的水果是荔枝"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？荔枝啊！原来是这样，我刚才又记岔了，真是抱歉。\n\n荔枝那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚），下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.123
+    },
+    {
+     "found": true,
+     "memory": {
+      "id": "e2f2e74a-6ade-4520-b679-929103ab2132",
+      "type": "stable_fact",
+      "subject_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+      "object_id": null,
+      "persona_id": "inaba",
+      "session_id": "qq:private:1900008002",
+      "content": "我最喜欢的水果是荔枝",
+      "scope": "personal",
+      "importance": 0.7,
+      "confidence": 0.5,
+      "confirmed": false,
+      "source_event_id": "92040249-c0f2-47a7-aa2b-6ee9a7022b21",
+      "source_message_id": "bf33692a-ce88-4cae-88e5-46dfade44bdd",
+      "source_runtime_mode": "local",
+      "valid_from": null,
+      "valid_to": null,
+      "version": 1,
+      "supersedes_id": null
+     },
+     "waited_s": 0.1
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900030,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？荔枝啊！原来是这样，我刚才又记岔了，真是抱歉。\n\n荔枝那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚），下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.807,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87733851",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900030",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "诶？荔枝啊！原来是这样，我刚才又记岔了，真是抱歉。\n\n荔枝那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚），下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:09:00.372941+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 131,
+      "knowledge_retrieval_ms": 139,
+      "context_build_ms": 9,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2839,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2839,
+      "job_create_ms": 6,
+      "job_queue_ms": 203,
+      "job_claim_ms": null,
+      "local_inference_ms": 2557,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2989
+     },
+     "jobs": [
+      {
+       "job": "ffa67777-3640-4e0e-9a17-f11d5e987574",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87733851",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "ffa67777-3640-4e0e-9a17-f11d5e987574",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R15",
+   "category": "Web确认候选后跨会话召回",
+   "expected": "fresh Web session mentions 荔枝; QQ trace injects memory",
+   "note": "",
+   "steps": [
+    {
+     "web_confirm": 200
+    },
+    {
+     "web_session": "d63ba8fc-ebeb-401f-bd01-8568a6170a2f",
+     "http": 200,
+     "body": {
+      "action": "web_reply",
+      "message": "{\"session_id\": \"d63ba8fc-ebeb-401f-bd01-8568a6170a2f\", \"user_message\": {\"id\": \"8a9d60b4-41ae-47eb-b95a-c3c903acc3da\", \"role\": \"user\", \"content\": \"我最喜欢的水果是什么？\", \"trace_id\": \"3957cae3-e47c-425d-af0c-83d247c336cb\", \"created_at\": \"2027-01-02T08:09:15.209434Z\", \"knowledge_sources\": [], \"inference\": null}, \"assistant_message\": {\"id\": \"679a45a5-cb74-4119-bdb4-1e6c34d892f2\", \"role\": \"assistant\", \"content\": \"诶？你是在考我吗？\\n\\n我最喜欢的水果是荔枝啦。剥开红红的外壳，里面白嫩嫩的果肉，咬一口甜甜的，汁水还会顺着嘴角流下来呢。\\n\\n不过，如果是那种还没熟透、酸得让人倒牙的，我可就不太想碰了。嘿嘿，你最喜欢吃什么水果呀？\", \"trace_id\": \"3957cae3-e47c-425d-af0c-83d247c336cb\", \"created_at\": \"2027-01-02T08:09:15.209435Z\", \"knowledge_sources\": [], \"inference\": {\"model_mode\": \"LOCAL_ONLY\", \"external_analysis\": false, \"external_degraded\": false, \"routing_category\": \"UNKNOWN\", \"routing_reason\": \"local_only\", \"memory_injected_count\": 1, \"knowledge_injected_count\": 0, \"provider\": \"gpu-pool\", \"final_model\": \"qwen-test\"}}, \"trace_id\": \"3957cae3-e47c-425d-af0c-83d247c336cb\", \"provider\": \"gpu-pool\", \"runtime_mode\": \"local\"}"
+     }
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87733852",
+      "time": 1798877356,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "我最喜欢的水果是什么来着？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？让我看看……\n\n根据刚才的记录，你最喜欢的水果是**荔枝**呀。\n\n那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记牢了，下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.004,
+     "memory_ids": [
+      [
+       "e2f2e74a-6ade-4520-b679-929103ab2132"
+      ]
+     ]
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900031,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？让我看看……\n\n根据刚才的记录，你最喜欢的水果是**荔枝**呀。\n\n那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记牢了，下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 14.622,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87733852",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900031",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "诶？让我看看……\n\n根据刚才的记录，你最喜欢的水果是**荔枝**呀。\n\n那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记牢了，下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:09:16.674288+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "e2f2e74a-6ade-4520-b679-929103ab2132"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 3,
+      "memory_retrieval_ms": 3,
+      "embedding_ms": 171,
+      "knowledge_retrieval_ms": 179,
+      "context_build_ms": 11,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 1,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2645,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2645,
+      "job_create_ms": 7,
+      "job_queue_ms": 206,
+      "job_claim_ms": null,
+      "local_inference_ms": 2413,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2836
+     },
+     "jobs": [
+      {
+       "job": "a2473300-7bba-4943-8e3e-16d0f7a83920",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87733852",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "a2473300-7bba-4943-8e3e-16d0f7a83920",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R16",
+   "category": "Web修改记忆后新会话及QQ使用新值",
+   "expected": "芒果 in both; no 荔枝 in fresh Web session",
+   "note": "QQ reply may still mention 荔枝 from its own short-term history; recorded, not asserted",
+   "steps": [
+    {
+     "web_patch": 200
+    },
+    {
+     "web_session": "977f2c07-74bd-49c9-91b7-c9444ba71743",
+     "http": 200,
+     "body": {
+      "action": "web_reply",
+      "message": "{\"session_id\": \"977f2c07-74bd-49c9-91b7-c9444ba71743\", \"user_message\": {\"id\": \"b66ea08c-0196-4273-abaa-d5b42c0749bb\", \"role\": \"user\", \"content\": \"我最喜欢的水果是什么？\", \"trace_id\": \"81fa5c03-453b-407e-a0fc-431625a26e72\", \"created_at\": \"2027-01-02T08:09:30.386297Z\", \"knowledge_sources\": [], \"inference\": null}, \"assistant_message\": {\"id\": \"082cccc2-300d-406d-9e1b-e7fe6c1b876c\", \"role\": \"assistant\", \"content\": \"诶？你是在考我吗？\\n\\n我最喜欢的水果是芒果啦！甜甜的，软软的，剥开皮就能吃到里面的果肉，感觉特别棒。\\n\\n怎么突然问这个？难道你也想尝尝？嘿嘿，要是有的话，我可以帮你一起剥哦！\", \"trace_id\": \"81fa5c03-453b-407e-a0fc-431625a26e72\", \"created_at\": \"2027-01-02T08:09:30.386298Z\", \"knowledge_sources\": [], \"inference\": {\"model_mode\": \"LOCAL_ONLY\", \"external_analysis\": false, \"external_degraded\": false, \"routing_category\": \"UNKNOWN\", \"routing_reason\": \"local_only\", \"memory_injected_count\": 1, \"knowledge_injected_count\": 0, \"provider\": \"gpu-pool\", \"final_model\": \"qwen-test\"}}, \"trace_id\": \"81fa5c03-453b-407e-a0fc-431625a26e72\", \"provider\": \"gpu-pool\", \"runtime_mode\": \"local\"}"
+     }
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87733853",
+      "time": 1798877371,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "那我现在最喜欢的水果是什么？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？等等，让我再仔细看看……\n\n刚才那一瞬间我脑子里又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.369,
+     "memory_ids": [
+      [
+       "ede8245c-0040-4a2b-8dcd-71396238bfa3"
+      ]
+     ]
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900032,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？等等，让我再仔细看看……\n\n刚才那一瞬间我脑子里又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 14.646,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87733853",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900032",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "诶？等等，让我再仔细看看……\n\n刚才那一瞬间我脑子里又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:09:31.803699+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ede8245c-0040-4a2b-8dcd-71396238bfa3"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 3,
+      "embedding_ms": 142,
+      "knowledge_retrieval_ms": 150,
+      "context_build_ms": 10,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 1,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3047,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3047,
+      "job_create_ms": 6,
+      "job_queue_ms": 204,
+      "job_claim_ms": null,
+      "local_inference_ms": 2614,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 3208
+     },
+     "jobs": [
+      {
+       "job": "0a91a8db-6080-4502-a98a-1bb4b4c8be50",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87733853",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "0a91a8db-6080-4502-a98a-1bb4b4c8be50",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R17",
+   "category": "遗忘后新会话不召回且QQ不注入",
+   "expected": "no fruit in fresh Web session; QQ memory_ids empty",
+   "note": "QQ same-session history residue recorded in qq_history_residue",
+   "steps": [
+    {
+     "web_delete": [
+      204
+     ],
+     "remaining": 0
+    },
+    {
+     "web_session": "d24b517e-dc25-45aa-a4a9-8d8566dfcc71",
+     "http": 200,
+     "body": {
+      "action": "web_reply",
+      "message": "{\"session_id\": \"d24b517e-dc25-45aa-a4a9-8d8566dfcc71\", \"user_message\": {\"id\": \"8179f1ed-4f9e-4c6a-a6bf-36837c88283f\", \"role\": \"user\", \"content\": \"我最喜欢的水果是什么？\", \"trace_id\": \"b2fe7f25-1950-478e-86ec-cd0dc8743f30\", \"created_at\": \"2027-01-02T08:09:43.788560Z\", \"knowledge_sources\": [], \"inference\": null}, \"assistant_message\": {\"id\": \"f070409c-f4fb-4f9a-a6c6-45de501a6bb6\", \"role\": \"assistant\", \"content\": \"诶？这个我可猜不出来啦。\\n\\n虽然我也挺爱吃水果的，比如甜甜的苹果或者脆脆的梨，但每个人的口味都不一样嘛。你平时是喜欢酸一点还是甜一点的？或者有没有哪种水果是你特别讨厌的？\\n\\n要是你愿意告诉我，我倒是可以试着去弄点回来，顺便看看能不能用我的手艺，给它们做个什么新花样，比如做成果酱或者小点心之类的。嘿嘿，不过要是猜错了，你可别笑话我哦。\", \"trace_id\": \"b2fe7f25-1950-478e-86ec-cd0dc8743f30\", \"created_at\": \"2027-01-02T08:09:43.788561Z\", \"knowledge_sources\": [], \"inference\": {\"model_mode\": \"LOCAL_ONLY\", \"external_analysis\": false, \"external_degraded\": false, \"routing_category\": \"UNKNOWN\", \"routing_reason\": \"local_only\", \"memory_injected_count\": 0, \"knowledge_injected_count\": 0, \"provider\": \"gpu-pool\", \"final_model\": \"qwen-test\"}}, \"trace_id\": \"b2fe7f25-1950-478e-86ec-cd0dc8743f30\", \"provider\": \"gpu-pool\", \"runtime_mode\": \"local\"}"
+     }
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87733854",
+      "time": 1798877384,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "你还记得我最喜欢的水果吗？"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？让我再仔细想想……\n\n刚才那一瞬间，我脑子里好像又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 4.116,
+     "memory_ids": [
+      []
+     ]
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900033,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？让我再仔细想想……\n\n刚才那一瞬间，我脑子里好像又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 12.405,
+   "error": null,
+   "qq_history_residue": [
+    "芒果",
+    "荔枝"
+   ],
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87733854",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900033",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "诶？让我再仔细想想……\n\n刚才那一瞬间，我脑子里好像又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:09:45.195067+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 123,
+      "knowledge_retrieval_ms": 130,
+      "context_build_ms": 9,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2846,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2846,
+      "job_create_ms": 5,
+      "job_queue_ms": 206,
+      "job_claim_ms": null,
+      "local_inference_ms": 2605,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2987
+     },
+     "jobs": [
+      {
+       "job": "89bcb288-a1d7-430e-b556-f6f733345d45",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87733854",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "89bcb288-a1d7-430e-b556-f6f733345d45",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87733851",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900030",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？荔枝啊！原来是这样，我刚才又记岔了，真是抱歉。\n\n荔枝那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚），下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:09:00.372941+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 131,
+    "knowledge_retrieval_ms": 139,
+    "context_build_ms": 9,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2839,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2839,
+    "job_create_ms": 6,
+    "job_queue_ms": 203,
+    "job_claim_ms": null,
+    "local_inference_ms": 2557,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2989
+   },
+   "jobs": [
+    {
+     "job": "ffa67777-3640-4e0e-9a17-f11d5e987574",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87733852",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900031",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？让我看看……\n\n根据刚才的记录，你最喜欢的水果是**荔枝**呀。\n\n那种红彤彤的壳，剥开里面是白白嫩嫩的果肉，咬一口甜甜的汁水就爆出来了，确实很让人喜欢呢。嘿嘿，这次我记牢了，下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带点新鲜的回来。\n\n不过话说回来，荔枝虽然好吃，但吃多了容易“上火”哦。要是你吃太多觉得喉咙不舒服，可别怪我没提醒你。嘿嘿，下次要是想尝尝，记得适量一点，或者让我帮你看看有没有什么办法能稍微降降温？\n\n对了，除了荔枝，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:09:16.674288+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "e2f2e74a-6ade-4520-b679-929103ab2132"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 3,
+    "embedding_ms": 171,
+    "knowledge_retrieval_ms": 179,
+    "context_build_ms": 11,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 1,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2645,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2645,
+    "job_create_ms": 7,
+    "job_queue_ms": 206,
+    "job_claim_ms": null,
+    "local_inference_ms": 2413,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2836
+   },
+   "jobs": [
+    {
+     "job": "a2473300-7bba-4943-8e3e-16d0f7a83920",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87733853",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900032",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？等等，让我再仔细看看……\n\n刚才那一瞬间我脑子里又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:09:31.803699+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ede8245c-0040-4a2b-8dcd-71396238bfa3"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 3,
+    "embedding_ms": 142,
+    "knowledge_retrieval_ms": 150,
+    "context_build_ms": 10,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 1,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3047,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3047,
+    "job_create_ms": 6,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 2614,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3208
+   },
+   "jobs": [
+    {
+     "job": "0a91a8db-6080-4502-a98a-1bb4b4c8be50",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87733854",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900033",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？让我再仔细想想……\n\n刚才那一瞬间，我脑子里好像又闪过“杨桃”或者“荔枝”的念头，差点又记岔了。不过，既然系统里明确写着“我最喜欢的水果是芒果”，那肯定就是**芒果**啦！\n\n芒果啊，金灿灿的，闻起来香香的，吃起来软糯又甜，确实是很棒的水果呢。看来我刚才那“一半的运气”又差点让我把芒果说成别的了，嘿嘿。\n\n既然确认是芒果，那下次要是去集市，我可得盯着点，看看能不能给你带个熟得刚刚好、没有坏点的回来。毕竟修东西我可能只有一半的把握，但记住你喜欢的东西，我可是会努力记牢的！\n\n对了，除了芒果，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:09:45.195067+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 123,
+    "knowledge_retrieval_ms": 130,
+    "context_build_ms": 9,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2846,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2846,
+    "job_create_ms": 5,
+    "job_queue_ms": 206,
+    "job_claim_ms": null,
+    "local_inference_ms": 2605,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2987
+   },
+   "jobs": [
+    {
+     "job": "89bcb288-a1d7-430e-b556-f6f733345d45",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T08:09:03.400977+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87733851",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "记住：我最喜欢的水果是荔枝"
+  },
+  {
+   "created_at": "2027-01-02T08:09:19.546273+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87733852",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我最喜欢的水果是什么来着？"
+  },
+  {
+   "created_at": "2027-01-02T08:09:35.043293+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87733853",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "那我现在最喜欢的水果是什么？"
+  },
+  {
+   "created_at": "2027-01-02T08:09:48.216525+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87733854",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你还记得我最喜欢的水果吗？"
+  }
+ ],
+ "gpu": {
+  "samples": 18,
+  "peak_used_mib": 12689,
+  "min_free_mib": 19918,
+  "peak_util_pct": 73
+ }
+}

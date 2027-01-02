@@ -1,0 +1,533 @@
+{
+ "phase": "ch11r-memory-retest",
+ "started": "2027-01-02T08:07:43.408914+00:00",
+ "finished": "2027-01-02T08:08:36.697318+00:00",
+ "cases": [
+  {
+   "id": "R14",
+   "category": "显式记忆(无确定性规则)进入审核候选",
+   "expected": "unconfirmed candidate, not injected",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008002",
+      "self_id": "1900000000",
+      "message_id": "87726341",
+      "time": 1798877265,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "记住：我最喜欢的水果是山竹"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008002",
+       "nickname": "syn8002"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "山竹啊？嘿嘿，听起来是个很特别的水果呢！紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。\n\n不过嘛，我平时在竹林里更多是跟兔子们打交道，或者研究些机械零件，对水果的喜好了解得不多。既然你最喜欢这个，那下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。\n\n对了，除了山竹，你还喜欢什么其他的东西吗？比如音乐或者小发明之类的？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 3.731
+    },
+    {
+     "found": true,
+     "memory": {
+      "id": "4624bf71-acd7-445d-96da-ec7b011206ae",
+      "type": "stable_fact",
+      "subject_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+      "object_id": null,
+      "persona_id": "inaba",
+      "session_id": "qq:private:1900008002",
+      "content": "我最喜欢的水果是山竹",
+      "scope": "personal",
+      "importance": 0.7,
+      "confidence": 0.5,
+      "confirmed": false,
+      "source_event_id": "fa6a1b2d-f86c-4e4c-baf9-7be1909f4d71",
+      "source_message_id": "6e5d6422-87fa-4233-807e-d0781113a50e",
+      "source_runtime_mode": "local",
+      "valid_from": null,
+      "valid_to": null,
+      "version": 1,
+      "supersedes_id": null
+     },
+     "waited_s": 0.2
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900026,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "山竹啊？嘿嘿，听起来是个很特别的水果呢！紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。\n\n不过嘛，我平时在竹林里更多是跟兔子们打交道，或者研究些机械零件，对水果的喜好了解得不多。既然你最喜欢这个，那下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。\n\n对了，除了山竹，你还喜欢什么其他的东西吗？比如音乐或者小发明之类的？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 1,
+   "outbound_count": 1,
+   "duration_s": 6.475,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87726341",
+     "channel_user_key": "1900008002",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008002",
+     "outbound_message_id": "900026",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008002",
+     "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+     "reply_content": "山竹啊？嘿嘿，听起来是个很特别的水果呢！紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。\n\n不过嘛，我平时在竹林里更多是跟兔子们打交道，或者研究些机械零件，对水果的喜好了解得不多。既然你最喜欢这个，那下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。\n\n对了，除了山竹，你还喜欢什么其他的东西吗？比如音乐或者小发明之类的？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:07:45.36827+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 4,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 128,
+      "knowledge_retrieval_ms": 138,
+      "context_build_ms": 9,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 2440,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 2440,
+      "job_create_ms": 6,
+      "job_queue_ms": 609,
+      "job_claim_ms": null,
+      "local_inference_ms": 1852,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 2589
+     },
+     "jobs": [
+      {
+       "job": "efbfe572-f2b1-4861-8221-a97258e10b6f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87726341",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "efbfe572-f2b1-4861-8221-a97258e10b6f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R15",
+   "category": "Web确认候选后跨会话召回",
+   "expected": "fresh Web session mentions 山竹; QQ trace injects memory",
+   "note": "",
+   "steps": [],
+   "outbound": [
+    {
+     "message_id": 900027,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "山竹啊！嘿嘿，我刚才才跟你说过呢。\n\n紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。这可是你最喜欢的水果哦，我都记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚）。\n\n下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。怎么样，是不是想立刻吃一个？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 0,
+   "outbound_count": 1,
+   "duration_s": 14.598,
+   "error": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "result": "FAIL",
+   "reason": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R16",
+   "category": "Web修改记忆后新会话及QQ使用新值",
+   "expected": "杨桃 in both; no 山竹 in fresh Web session",
+   "note": "QQ reply may still mention 山竹 from its own short-term history; recorded, not asserted",
+   "steps": [],
+   "outbound": [
+    {
+     "message_id": 900028,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？等等，我刚才好像记岔了？\n\n刚才脑子里突然蹦出“山竹”来，结果一查记忆，原来你最喜欢的是**杨桃**啊。嘿嘿，看来我刚才那“一半的运气”又没帮上忙，差点把杨桃说成山竹了。\n\n杨桃啊，切开来像星星一样，酸酸甜甜的，确实挺特别的。既然确认是你最喜欢的水果，那下次要是去集市，我可得盯着点，看看能不能给你带个新鲜的回来。\n\n抱歉抱歉，下次我一定先好好核对一下再回答，免得又闹笑话啦。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 0,
+   "outbound_count": 1,
+   "duration_s": 14.255,
+   "error": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "result": "FAIL",
+   "reason": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "R17",
+   "category": "遗忘后新会话不召回且QQ不注入",
+   "expected": "no fruit in fresh Web session; QQ memory_ids empty",
+   "note": "QQ same-session history residue recorded in qq_history_residue",
+   "steps": [],
+   "outbound": [
+    {
+     "message_id": 900029,
+     "kind": "private",
+     "target": "1900008002",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？让我想想……\n\n刚才那一瞬间，我脑子里好像闪过“山竹”的念头，但仔细一核对，不对不对。你最喜欢的水果其实是**杨桃**呀。\n\n那种切开来像星星一样的水果，酸酸甜甜的，确实挺特别的。看来我刚才那“一半的运气”又没帮上忙，差点把杨桃说成山竹了，害你白担心一下。\n\n嘿嘿，既然确认是杨桃，那下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带个新鲜的回来尝尝。抱歉啦，下次我一定先好好核对一下再回答，免得又闹笑话。\n\n对了，除了杨桃，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 0,
+   "outbound_count": 1,
+   "duration_s": 12.619,
+   "error": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "result": "FAIL",
+   "reason": "RuntimeError: remote failed rc=3: ERROR:  COALESCE could not convert type jsonb to json\nLINE 1: ...lesce(json_agg(coalesce(it.payload->'memory_ids', '[]'::json...\n                                                             ^\n",
+   "db_rows": [],
+   "model_evidence": [],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87726341",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900026",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "山竹啊？嘿嘿，听起来是个很特别的水果呢！紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。\n\n不过嘛，我平时在竹林里更多是跟兔子们打交道，或者研究些机械零件，对水果的喜好了解得不多。既然你最喜欢这个，那下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。\n\n对了，除了山竹，你还喜欢什么其他的东西吗？比如音乐或者小发明之类的？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:07:45.36827+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 4,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 128,
+    "knowledge_retrieval_ms": 138,
+    "context_build_ms": 9,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2440,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2440,
+    "job_create_ms": 6,
+    "job_queue_ms": 609,
+    "job_claim_ms": null,
+    "local_inference_ms": 1852,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2589
+   },
+   "jobs": [
+    {
+     "job": "efbfe572-f2b1-4861-8221-a97258e10b6f",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87726342",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900027",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "山竹啊！嘿嘿，我刚才才跟你说过呢。\n\n紫紫的外壳，剥开里面是白白胖胖的果肉，感觉吃起来一定很清爽。这可是你最喜欢的水果哦，我都记在小本本上了（虽然我现在没带本子，但脑子里记得很清楚）。\n\n下次要是去集市或者蓬莱山辉夜那里，我可得记着给你带点尝尝，或者问问有没有什么特别的做法。怎么样，是不是想立刻吃一个？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:08:01.649483+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "4624bf71-acd7-445d-96da-ec7b011206ae"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 4,
+    "embedding_ms": 124,
+    "knowledge_retrieval_ms": 134,
+    "context_build_ms": 12,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 1,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2236,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2236,
+    "job_create_ms": 5,
+    "job_queue_ms": 610,
+    "job_claim_ms": null,
+    "local_inference_ms": 1526,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2384
+   },
+   "jobs": [
+    {
+     "job": "3c59b568-1eba-4ccb-a714-e29b6fc8fa07",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87726343",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900028",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？等等，我刚才好像记岔了？\n\n刚才脑子里突然蹦出“山竹”来，结果一查记忆，原来你最喜欢的是**杨桃**啊。嘿嘿，看来我刚才那“一半的运气”又没帮上忙，差点把杨桃说成山竹了。\n\n杨桃啊，切开来像星星一样，酸酸甜甜的，确实挺特别的。既然确认是你最喜欢的水果，那下次要是去集市，我可得盯着点，看看能不能给你带个新鲜的回来。\n\n抱歉抱歉，下次我一定先好好核对一下再回答，免得又闹笑话啦。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:08:16.714785+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "8cd705fa-4762-443f-8e72-79f12e6ec9c1"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 3,
+    "embedding_ms": 127,
+    "knowledge_retrieval_ms": 135,
+    "context_build_ms": 9,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 1,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 2234,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 2234,
+    "job_create_ms": 5,
+    "job_queue_ms": 204,
+    "job_claim_ms": null,
+    "local_inference_ms": 1984,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 2380
+   },
+   "jobs": [
+    {
+     "job": "3612c18b-11a6-4c65-9ea2-2f3bbc49be42",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87726344",
+   "channel_user_key": "1900008002",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008002",
+   "outbound_message_id": "900029",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008002",
+   "user_id": "aefd74a7-6c30-4802-bc01-dfa96b1733e9",
+   "reply_content": "诶？让我想想……\n\n刚才那一瞬间，我脑子里好像闪过“山竹”的念头，但仔细一核对，不对不对。你最喜欢的水果其实是**杨桃**呀。\n\n那种切开来像星星一样的水果，酸酸甜甜的，确实挺特别的。看来我刚才那“一半的运气”又没帮上忙，差点把杨桃说成山竹了，害你白担心一下。\n\n嘿嘿，既然确认是杨桃，那下次要是去集市或者蓬莱山辉夜那里，我可得盯着点，看看能不能给你带个新鲜的回来尝尝。抱歉啦，下次我一定先好好核对一下再回答，免得又闹笑话。\n\n对了，除了杨桃，你还喜欢吃什么别的吗？或者有什么想让我帮忙修修、改改的小玩意儿？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:08:29.589717+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 158,
+    "knowledge_retrieval_ms": 165,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3052,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3052,
+    "job_create_ms": 8,
+    "job_queue_ms": 611,
+    "job_claim_ms": null,
+    "local_inference_ms": 2373,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 3227
+   },
+   "jobs": [
+    {
+     "job": "b7e9df53-28d3-4f22-8633-7073055c9709",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T08:07:47.992268+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87726341",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "记住：我最喜欢的水果是山竹"
+  },
+  {
+   "created_at": "2027-01-02T08:08:04.070077+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87726342",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "我最喜欢的水果是什么来着？"
+  },
+  {
+   "created_at": "2027-01-02T08:08:19.125195+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87726343",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "那我现在最喜欢的水果是什么？"
+  },
+  {
+   "created_at": "2027-01-02T08:08:32.855394+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008002",
+   "message_id": "87726344",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "你还记得我最喜欢的水果吗？"
+  }
+ ],
+ "gpu": {
+  "samples": 18,
+  "peak_used_mib": 12693,
+  "min_free_mib": 19914,
+  "peak_util_pct": 94
+ }
+}

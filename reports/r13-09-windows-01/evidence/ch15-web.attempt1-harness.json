@@ -1,0 +1,269 @@
+{
+  "phase": "ch15-web",
+  "started": "2027-01-02T08:56:33.190280+00:00",
+  "finished": "2027-01-02T08:56:54.695953+00:00",
+  "browser": "chromium-1243 headless",
+  "web": "http://127.0.0.1:25347/tewi/",
+  "counts": {
+    "PASS": 30,
+    "FAIL": 2
+  },
+  "cases": [
+    {
+      "id": "W01",
+      "title": "管理员登录",
+      "result": "PASS",
+      "detail": "",
+      "duration_s": 0.57,
+      "screenshot": "W01.png"
+    },
+    {
+      "id": "W02",
+      "title": "普通用户无QQ管理入口",
+      "result": "PASS",
+      "detail": "no 对话实验室 nav for user c",
+      "duration_s": 1.48,
+      "screenshot": "W02.png"
+    },
+    {
+      "id": "W03",
+      "title": "普通用户直达链接与API权限",
+      "result": "PASS",
+      "detail": "direct hash shows no QQ panel; admin policy API -> 403",
+      "duration_s": 0.53,
+      "screenshot": "W03.png"
+    },
+    {
+      "id": "W04",
+      "title": "QQ管理入口",
+      "result": "PASS",
+      "detail": "",
+      "duration_s": 1.12,
+      "screenshot": "W04.png"
+    },
+    {
+      "id": "W05",
+      "title": "机器人状态",
+      "result": "PASS",
+      "detail": "入站=已启用 推理=允许",
+      "duration_s": 0.07,
+      "screenshot": "W05.png"
+    },
+    {
+      "id": "W06",
+      "title": "NapCat状态",
+      "result": "PASS",
+      "detail": "NapCat=NapCat 未部署; 真实QQ登录=否; QR start disabled without authorization",
+      "duration_s": 0.05,
+      "screenshot": "W06.png"
+    },
+    {
+      "id": "W07",
+      "title": "外发目标为合成契约",
+      "result": "PASS",
+      "detail": "合成契约捕获（不连接真实 QQ）",
+      "duration_s": 0.05,
+      "screenshot": "W07.png"
+    },
+    {
+      "id": "W08",
+      "title": "私聊配置(模型模式)",
+      "result": "PASS",
+      "detail": "有效模型模式：LOCAL_ONLY · 群聊：开启 · 外发：开启",
+      "duration_s": 0.06,
+      "screenshot": "W08.png"
+    },
+    {
+      "id": "W09",
+      "title": "群聊配置",
+      "result": "PASS",
+      "detail": "有效模型模式：LOCAL_ONLY · 群聊：开启 · 外发：开启",
+      "duration_s": 0.06,
+      "screenshot": "W09.png"
+    },
+    {
+      "id": "W10",
+      "title": "群组独立策略",
+      "result": "PASS",
+      "detail": "G1=mention_or_keyword G2=mention",
+      "duration_s": 0.08,
+      "screenshot": "W10.png"
+    },
+    {
+      "id": "W11",
+      "title": "白名单(脱敏展示)",
+      "result": "PASS",
+      "detail": "当前白名单：190***01，190***02，190***03，190***04 · 黑名单：无",
+      "duration_s": 0.05,
+      "screenshot": "W11.png"
+    },
+    {
+      "id": "W12",
+      "title": "黑名单",
+      "result": "PASS",
+      "detail": "{'user_blocklist_masked': ['190***06'], 'reply_mode': 'mention_or_keyword', 'cooldown_seconds': 0}",
+      "duration_s": 0.24,
+      "screenshot": "W12.png"
+    },
+    {
+      "id": "W13",
+      "title": "回复模式",
+      "result": "PASS",
+      "detail": "G3 mention -> restored mention_or_keyword",
+      "duration_s": 0.47,
+      "screenshot": "W13.png"
+    },
+    {
+      "id": "W14",
+      "title": "冷却时间",
+      "result": "PASS",
+      "detail": "G3 cooldown 5 -> restored 0",
+      "duration_s": 0.41,
+      "screenshot": "W14.png"
+    },
+    {
+      "id": "W15",
+      "title": "消息合并窗口",
+      "result": "PASS",
+      "detail": "1200 -> restored 1000",
+      "duration_s": 0.39,
+      "screenshot": "W15.png"
+    },
+    {
+      "id": "W16",
+      "title": "每分钟限制",
+      "result": "PASS",
+      "detail": "29 -> restored 30",
+      "duration_s": 1.17,
+      "screenshot": "W16.png"
+    },
+    {
+      "id": "W17",
+      "title": "每日限制",
+      "result": "PASS",
+      "detail": "2999 -> restored 3000",
+      "duration_s": 1.14,
+      "screenshot": "W17.png"
+    },
+    {
+      "id": "W18",
+      "title": "QQ身份绑定",
+      "result": "PASS",
+      "detail": "channel ack=ignored; 已绑定 ***8009。绑定仅关联稳定 QQ 身份，不会开放个人记忆或知识库。",
+      "duration_s": 2.56,
+      "screenshot": "W18.png"
+    },
+    {
+      "id": "W19",
+      "title": "解除绑定",
+      "result": "PASS",
+      "detail": "未绑定。绑定仅关联稳定 QQ 身份，不会开放个人记忆或知识库。",
+      "duration_s": 0.22,
+      "screenshot": "W19.png"
+    },
+    {
+      "id": "W20",
+      "title": "聊天记录",
+      "result": "PASS",
+      "detail": "100 masked events; first=group · ***8001 · SENT · sent · · 触发 mention · 模型 gpu-pool · 诶？零食？ 这种私人的口味偏好，我这边可没有记录哦。虽然我",
+      "duration_s": 0.62,
+      "screenshot": "W20.png"
+    },
+    {
+      "id": "W21",
+      "title": "事件轨迹",
+      "result": "PASS",
+      "detail": "50 traces; sample=16:56:41 · private · 私聊 · ***8009 · ignored · binding_command",
+      "duration_s": 1.27,
+      "screenshot": "W21.png"
+    },
+    {
+      "id": "W22",
+      "title": "模型来源",
+      "result": "PASS",
+      "detail": "events show 模型 gpu-pool",
+      "duration_s": 0.05,
+      "screenshot": "W22.png"
+    },
+    {
+      "id": "W23",
+      "title": "忽略原因",
+      "result": "PASS",
+      "detail": "32 traces; sample=16:56:41 · private · 私聊 · ***8009 · ignored · binding_command",
+      "duration_s": 1.28,
+      "screenshot": "W23.png"
+    },
+    {
+      "id": "W24",
+      "title": "失败原因",
+      "result": "PASS",
+      "detail": "8 traces; sample=16:19:33 · private · 私聊 · ***8013 · failed · provider_unavailable · 私聊的问题：今天几号",
+      "duration_s": 1.28,
+      "screenshot": "W24.png"
+    },
+    {
+      "id": "W25",
+      "title": "模拟出站结果",
+      "result": "PASS",
+      "detail": "events show outbound sent to the synthetic contract sink",
+      "duration_s": 0.05,
+      "screenshot": "W25.png"
+    },
+    {
+      "id": "W26",
+      "title": "紧急停止",
+      "result": "FAIL",
+      "detail": "Error: Locator.check: Clicking the checkbox did not change its state\nCall log:\n  - waiting for get_by_label(\"QQ 安全策略\").locator(\"label\").filter(has_text=\"紧急停止\").locator(\"input[type=checkbox]\")\n    - locator resolved to <input type=\"checkbox\"/>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n    - click action done\n    - waiting for scheduled navigations to finish\n    - navigations have finished\n",
+      "duration_s": 0.14,
+      "screenshot": "W26.png"
+    },
+    {
+      "id": "W27",
+      "title": "停止状态持久化",
+      "result": "PASS",
+      "detail": "checked after reload and in Core policy",
+      "duration_s": 0.73,
+      "screenshot": "W27.png"
+    },
+    {
+      "id": "W28",
+      "title": "重新启用模拟服务",
+      "result": "FAIL",
+      "detail": "Error: Locator.uncheck: Clicking the checkbox did not change its state\nCall log:\n  - waiting for get_by_label(\"QQ 安全策略\").locator(\"label\").filter(has_text=\"紧急停止\").locator(\"input[type=checkbox]\")\n    - locator resolved to <input checked type=\"checkbox\"/>\n  - attempting click action\n    - waiting for element to be visible, enabled and stable\n    - element is visible, enabled and stable\n    - scrolling into view if needed\n    - done scrolling\n    - performing click action\n    - click action done\n    - waiting for scheduled navigations to finish\n    - navigations have finished\n",
+      "duration_s": 0.06,
+      "screenshot": "W28.png"
+    },
+    {
+      "id": "W29",
+      "title": "合成私聊测试",
+      "result": "PASS",
+      "detail": "reply · 回复 允许进入处理 · 模型触发 false · 记忆范围 qq-private-session · valid_event_no_model_or_outbound",
+      "duration_s": 0.11,
+      "screenshot": "W29.png"
+    },
+    {
+      "id": "W30",
+      "title": "合成群聊测试",
+      "result": "PASS",
+      "detail": "reply · 回复 允许进入处理 · 模型触发 false · 记忆范围 qq-private-session · valid_event_no_model_or_outbound",
+      "duration_s": 0.07,
+      "screenshot": "W30.png"
+    },
+    {
+      "id": "W31",
+      "title": "刷新恢复",
+      "result": "PASS",
+      "detail": "http://127.0.0.1:25347/tewi/#/dialogue-lab/qq",
+      "duration_s": 0.92,
+      "screenshot": "W31.png"
+    },
+    {
+      "id": "W32",
+      "title": "移动端基础布局",
+      "result": "PASS",
+      "detail": "390x844 horizontal overflow=0px",
+      "duration_s": 2.42,
+      "screenshot": "W32.png"
+    }
+  ]
+}

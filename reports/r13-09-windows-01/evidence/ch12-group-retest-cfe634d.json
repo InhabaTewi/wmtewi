@@ -1,0 +1,1218 @@
+{
+ "phase": "ch12-group-retest-cfe634d",
+ "started": "2027-01-02T08:21:06.130785+00:00",
+ "finished": "2027-01-02T08:21:35.785331+00:00",
+ "cases": [
+  {
+   "id": "G20",
+   "category": "连续多人对话",
+   "expected": "3 replies",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008101",
+      "self_id": "1900000000",
+      "message_id": "87806628",
+      "time": 1798878067,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 我想学做饭，从哪道菜开始"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008101",
+       "nickname": "syn8101",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么又问起这个啦？看来刚才那个话题让你心动了嘛。\n\n既然想学做饭，那肯定得从**煎蛋**或者**煮面条**这种“基础款”开始呀。\n\n就像我修机械一样，得先搞懂最基础的零件怎么运作。煎蛋的话，重点在于控制火候和观察状态。把油热了，蛋液倒进去，看着它从透明变成半透明，最后凝固成金黄的样子，这个过程其实特别有意思，能让人明白“受热”到底是怎么改变食物的。要是火候没掌握好，蛋就老了或者没熟，就像我模仿别人的本事，只学了一半，经常还得重来。\n\n煮面条就更简单了，水开了下面，计时，捞出来拌点酱油或者汤头，热乎乎的一碗下肚，那种满足感可是骗不了人的。比起那些花里胡哨的大菜，这种简单的食物反而更能让人静下心来观察食材的变化。\n\n你要是愿意，下次我可以教你怎么调个简单的酱汁，或者怎么把旧锅铲擦得亮晶晶的，说不定还能顺便给你展示一下我最近改良的小灶台呢。\n\n怎么样，要不要先试试煎个蛋？嘿嘿，要是失败了，你可别笑话我哦。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.107
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008102",
+      "self_id": "1900000000",
+      "message_id": "87806629",
+      "time": 1798878067,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 晚上吃什么好"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008102",
+       "nickname": "syn8102",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？怎么又问这个啦？刚才不是聊过猫的名字吗？\n\n不过既然肚子饿了，那我们就认真想想。在竹林里，晚上要是没东西吃，我通常只能靠运气抓几只兔子，或者去河边碰碰运气看有没有鱼。但我的运气嘛……嘿嘿，大概只灵一半，上次我想着能抓到一只肥美的，结果只抓到了一只瘦巴巴的，还差点被海怪追（虽然那是很久以前的事了）。\n\n既然是在幻想乡，而且你看起来像是个会照顾自己的人，不如试试简单的？\n\n比如，如果你会做饭，我们可以弄点热乎乎的汤，暖暖胃。要是你擅长修东西，能不能把那个坏掉的收音机修好，顺便用它的零件做个简易的烤架？虽然我不太会做复杂的料理，但我可以试着模仿一下蓬莱山辉夜做的点心，不过上次我学做的时候，面粉撒得到处都是，只做出了个半成品，所以这个方案风险有点大，你可别嫌弃。\n\n或者，你要是想吃得简单点，我们可以试试把旧零件拆了改改，做个简易的烤架，把捡来的蘑菇或者鱼干烤一下。虽然可能有点焦，但味道应该不错，而且还能顺便锻炼一下动手能力。\n\n你平时喜欢吃什么口味的？是喜欢热乎乎的汤，还是干脆利落的炒菜？要是你有现成的食材，也可以告诉我，我帮你想想怎么搭配。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 9.226
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87806630",
+      "time": 1798878067,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 有什么适合雨天的活动"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？下雨天啊……嘿嘿，这种天气最适合窝在屋里，听着雨声发呆，或者动手捣鼓点东西啦。\n\n要是想动动手，我可以推荐几个：\n*   **修修补补**：正好趁这机会，把之前那个总是发出奇怪噪音的旧收音机再拆开看看。虽然我只会模仿一半，但把零件换个位置，说不定能听到不一样的声音呢。\n*   **调音练习**：拉小提琴也是个不错的选择。不过雨天的空气湿度大，琴弦可能会变得有点滑，拉起来手感不太一样，正好用来练习控制力度。\n*   **看图纸**：如果不想太累，就翻翻那些还没画完的机械图纸。想象着它们动起来的样子，比直接动手更有意思哦。\n\n要是想出去走走……虽然我不太推荐在雨里乱跑，毕竟运气只灵一半，容易踩到水坑或者被淋成落汤鸡，但如果是去迷途竹林深处看看，倒也别有一番风味。竹林里的雾气会让竹叶发出沙沙的声音，像某种天然的乐器。不过得小心别迷路了，毕竟我对竹林的熟悉程度，也就相当于对幻想乡地图的熟悉程度——大概吧。\n\n要是实在无聊，也可以听听雨声，或者和铃仙聊聊她最近又在捣鼓什么奇怪的药水。反正只要不是去淋雨，下雨天也有下雨天的乐趣嘛！\n\n你们那边下雨了吗？有没有什么特别想做的活动？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 13.267
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900063,
+     "kind": "group",
+     "target": "1900000102",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008101"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么又问起这个啦？看来刚才那个话题让你心动了嘛。\n\n既然想学做饭，那肯定得从**煎蛋**或者**煮面条**这种“基础款”开始呀。\n\n就像我修机械一样，得先搞懂最基础的零件怎么运作。煎蛋的话，重点在于控制火候和观察状态。把油热了，蛋液倒进去，看着它从透明变成半透明，最后凝固成金黄的样子，这个过程其实特别有意思，能让人明白“受热”到底是怎么改变食物的。要是火候没掌握好，蛋就老了或者没熟，就像我模仿别人的本事，只学了一半，经常还得重来。\n\n煮面条就更简单了，水开了下面，计时，捞出来拌点酱油或者汤头，热乎乎的一碗下肚，那种满足感可是骗不了人的。比起那些花里胡哨的大菜，这种简单的食物反而更能让人静下心来观察食材的变化。\n\n你要是愿意，下次我可以教你怎么调个简单的酱汁，或者怎么把旧锅铲擦得亮晶晶的，说不定还能顺便给你展示一下我最近改良的小灶台呢。\n\n怎么样，要不要先试试煎个蛋？嘿嘿，要是失败了，你可别笑话我哦。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900064,
+     "kind": "group",
+     "target": "1900000102",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008102"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？怎么又问这个啦？刚才不是聊过猫的名字吗？\n\n不过既然肚子饿了，那我们就认真想想。在竹林里，晚上要是没东西吃，我通常只能靠运气抓几只兔子，或者去河边碰碰运气看有没有鱼。但我的运气嘛……嘿嘿，大概只灵一半，上次我想着能抓到一只肥美的，结果只抓到了一只瘦巴巴的，还差点被海怪追（虽然那是很久以前的事了）。\n\n既然是在幻想乡，而且你看起来像是个会照顾自己的人，不如试试简单的？\n\n比如，如果你会做饭，我们可以弄点热乎乎的汤，暖暖胃。要是你擅长修东西，能不能把那个坏掉的收音机修好，顺便用它的零件做个简易的烤架？虽然我不太会做复杂的料理，但我可以试着模仿一下蓬莱山辉夜做的点心，不过上次我学做的时候，面粉撒得到处都是，只做出了个半成品，所以这个方案风险有点大，你可别嫌弃。\n\n或者，你要是想吃得简单点，我们可以试试把旧零件拆了改改，做个简易的烤架，把捡来的蘑菇或者鱼干烤一下。虽然可能有点焦，但味道应该不错，而且还能顺便锻炼一下动手能力。\n\n你平时喜欢吃什么口味的？是喜欢热乎乎的汤，还是干脆利落的炒菜？要是你有现成的食材，也可以告诉我，我帮你想想怎么搭配。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900065,
+     "kind": "group",
+     "target": "1900000102",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008103"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？下雨天啊……嘿嘿，这种天气最适合窝在屋里，听着雨声发呆，或者动手捣鼓点东西啦。\n\n要是想动动手，我可以推荐几个：\n*   **修修补补**：正好趁这机会，把之前那个总是发出奇怪噪音的旧收音机再拆开看看。虽然我只会模仿一半，但把零件换个位置，说不定能听到不一样的声音呢。\n*   **调音练习**：拉小提琴也是个不错的选择。不过雨天的空气湿度大，琴弦可能会变得有点滑，拉起来手感不太一样，正好用来练习控制力度。\n*   **看图纸**：如果不想太累，就翻翻那些还没画完的机械图纸。想象着它们动起来的样子，比直接动手更有意思哦。\n\n要是想出去走走……虽然我不太推荐在雨里乱跑，毕竟运气只灵一半，容易踩到水坑或者被淋成落汤鸡，但如果是去迷途竹林深处看看，倒也别有一番风味。竹林里的雾气会让竹叶发出沙沙的声音，像某种天然的乐器。不过得小心别迷路了，毕竟我对竹林的熟悉程度，也就相当于对幻想乡地图的熟悉程度——大概吧。\n\n要是实在无聊，也可以听听雨声，或者和铃仙聊聊她最近又在捣鼓什么奇怪的药水。反正只要不是去淋雨，下雨天也有下雨天的乐趣嘛！\n\n你们那边下雨了吗？有没有什么特别想做的活动？"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 3,
+   "outbound_count": 3,
+   "duration_s": 15.125,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87806628",
+     "channel_user_key": "1900008101",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000102",
+     "outbound_message_id": "900063",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000102:user:1900008101",
+     "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+     "reply_content": "诶？怎么又问起这个啦？看来刚才那个话题让你心动了嘛。\n\n既然想学做饭，那肯定得从**煎蛋**或者**煮面条**这种“基础款”开始呀。\n\n就像我修机械一样，得先搞懂最基础的零件怎么运作。煎蛋的话，重点在于控制火候和观察状态。把油热了，蛋液倒进去，看着它从透明变成半透明，最后凝固成金黄的样子，这个过程其实特别有意思，能让人明白“受热”到底是怎么改变食物的。要是火候没掌握好，蛋就老了或者没熟，就像我模仿别人的本事，只学了一半，经常还得重来。\n\n煮面条就更简单了，水开了下面，计时，捞出来拌点酱油或者汤头，热乎乎的一碗下肚，那种满足感可是骗不了人的。比起那些花里胡哨的大菜，这种简单的食物反而更能让人静下心来观察食材的变化。\n\n你要是愿意，下次我可以教你怎么调个简单的酱汁，或者怎么把旧锅铲擦得亮晶晶的，说不定还能顺便给你展示一下我最近改良的小灶台呢。\n\n怎么样，要不要先试试煎个蛋？嘿嘿，要是失败了，你可别笑话我哦。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:08.081469+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 1,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 130,
+      "knowledge_retrieval_ms": 136,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3859,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3859,
+      "job_create_ms": 5,
+      "job_queue_ms": 205,
+      "job_claim_ms": null,
+      "local_inference_ms": 3602,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4003
+     },
+     "jobs": [
+      {
+       "job": "22af54ee-a12d-4dbb-a368-a9a5993290eb",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87806629",
+     "channel_user_key": "1900008102",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000102",
+     "outbound_message_id": "900064",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000102:user:1900008102",
+     "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+     "reply_content": "诶？怎么又问这个啦？刚才不是聊过猫的名字吗？\n\n不过既然肚子饿了，那我们就认真想想。在竹林里，晚上要是没东西吃，我通常只能靠运气抓几只兔子，或者去河边碰碰运气看有没有鱼。但我的运气嘛……嘿嘿，大概只灵一半，上次我想着能抓到一只肥美的，结果只抓到了一只瘦巴巴的，还差点被海怪追（虽然那是很久以前的事了）。\n\n既然是在幻想乡，而且你看起来像是个会照顾自己的人，不如试试简单的？\n\n比如，如果你会做饭，我们可以弄点热乎乎的汤，暖暖胃。要是你擅长修东西，能不能把那个坏掉的收音机修好，顺便用它的零件做个简易的烤架？虽然我不太会做复杂的料理，但我可以试着模仿一下蓬莱山辉夜做的点心，不过上次我学做的时候，面粉撒得到处都是，只做出了个半成品，所以这个方案风险有点大，你可别嫌弃。\n\n或者，你要是想吃得简单点，我们可以试试把旧零件拆了改改，做个简易的烤架，把捡来的蘑菇或者鱼干烤一下。虽然可能有点焦，但味道应该不错，而且还能顺便锻炼一下动手能力。\n\n你平时喜欢吃什么口味的？是喜欢热乎乎的汤，还是干脆利落的炒菜？要是你有现成的食材，也可以告诉我，我帮你想想怎么搭配。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:08.309699+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 18,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 166,
+      "knowledge_retrieval_ms": 177,
+      "context_build_ms": 8,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 7915,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 7915,
+      "job_create_ms": 7,
+      "job_queue_ms": 3642,
+      "job_claim_ms": null,
+      "local_inference_ms": 4012,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 8102
+     },
+     "jobs": [
+      {
+       "job": "7f49e7ab-93f8-4950-a092-62a6fa310d1f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87806630",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000102",
+     "outbound_message_id": "900065",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000102:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": "诶？下雨天啊……嘿嘿，这种天气最适合窝在屋里，听着雨声发呆，或者动手捣鼓点东西啦。\n\n要是想动动手，我可以推荐几个：\n*   **修修补补**：正好趁这机会，把之前那个总是发出奇怪噪音的旧收音机再拆开看看。虽然我只会模仿一半，但把零件换个位置，说不定能听到不一样的声音呢。\n*   **调音练习**：拉小提琴也是个不错的选择。不过雨天的空气湿度大，琴弦可能会变得有点滑，拉起来手感不太一样，正好用来练习控制力度。\n*   **看图纸**：如果不想太累，就翻翻那些还没画完的机械图纸。想象着它们动起来的样子，比直接动手更有意思哦。\n\n要是想出去走走……虽然我不太推荐在雨里乱跑，毕竟运气只灵一半，容易踩到水坑或者被淋成落汤鸡，但如果是去迷途竹林深处看看，倒也别有一番风味。竹林里的雾气会让竹叶发出沙沙的声音，像某种天然的乐器。不过得小心别迷路了，毕竟我对竹林的熟悉程度，也就相当于对幻想乡地图的熟悉程度——大概吧。\n\n要是实在无聊，也可以听听雨声，或者和铃仙聊聊她最近又在捣鼓什么奇怪的药水。反正只要不是去淋雨，下雨天也有下雨天的乐趣嘛！\n\n你们那边下雨了吗？有没有什么特别想做的活动？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:08.51109+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 156,
+      "knowledge_retrieval_ms": 163,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 11962,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 11962,
+      "job_create_ms": 7,
+      "job_queue_ms": 7704,
+      "job_claim_ms": null,
+      "local_inference_ms": 4099,
+      "local_result_commit_ms": null,
+      "job_queue_extended": 1,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 12136
+     },
+     "jobs": [
+      {
+       "job": "c8b629b8-89b5-48a7-abc5-7965249aa112",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87806628",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "22af54ee-a12d-4dbb-a368-a9a5993290eb",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87806629",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "7f49e7ab-93f8-4950-a092-62a6fa310d1f",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87806630",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "c8b629b8-89b5-48a7-abc5-7965249aa112",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  },
+  {
+   "id": "G46",
+   "category": "多群+私聊并发不串线",
+   "expected": "3 replies to own targets",
+   "note": "",
+   "steps": [
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000100",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87806649",
+      "time": 1798878083,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 一群的问题：周末去哪"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？又是问周末去哪啊？看来你真的很想找个地方放松一下呢。\n\n既然是在幻想乡，那选择可就多了去了。不过我得先说明一下，我住在迷途竹林，对那边的地形最熟。\n\n如果你想去**永远亭**找辉夜大人喝茶，或者去**博丽神社**找博丽灵梦聊聊天，那我可以陪你走一段路。竹林里虽然安静，但偶尔也有点无聊，要是能有个伴儿，顺便看看有没有什么奇怪的机械或者乐器零件可以捡来修修，那就更棒了。\n\n要是想去**魔法森林**找铃仙，那得小心点，那边有时候会有点迷路的兔子，虽然我也算半个专家，但运气只有一半灵，不能保证一定能顺利找到。\n\n或者，我们干脆就在竹林里待着？我可以给你讲讲我小时候随徐福出海的那些惊险故事（虽然只记得大概），或者试着拉一段小提琴给你听……虽然拉得不太好，但说不定能给你一点灵感。\n\n你比较想去哪里呢？或者有什么特别想做的事？只要不是太危险的地方，我都愿意陪你去看看。嘿嘿。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 5.15
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "group",
+      "sub_type": "normal",
+      "group_id": "1900000102",
+      "user_id": "1900008103",
+      "self_id": "1900000000",
+      "message_id": "87806650",
+      "time": 1798878083,
+      "message": [
+       {
+        "type": "at",
+        "data": {
+         "qq": "1900000000"
+        }
+       },
+       {
+        "type": "text",
+        "data": {
+         "text": " 三群的问题：晚饭吃啥"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008103",
+       "nickname": "syn8103",
+       "card": "",
+       "role": "member"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？晚饭又是个难题啦。\n\n既然是在三群问，那肯定不是让我一个人决定吧？不过嘛，要是非要我推荐的话……\n\n我觉得**热腾腾的汤面**或者**炖菜**挺不错的。毕竟如果是下雨天或者天气凉的时候，喝点热乎的汤，感觉整个人都暖和起来了。要是能配上刚烤好的面包或者小点心，那就更完美了。\n\n不过，我也不是那种能变出美食的妖怪哦。要是你们想自己动手，我可以帮忙看看食谱，或者……嘿嘿，要是你们有那种坏掉的旧锅碗瓢盆，我可以试着帮你们修修，说不定还能让它们焕发第二春呢！\n\n你们今晚打算吃什么呀？要是有什么想吃的，也可以告诉我，虽然我不能直接变出来，但我们可以一起想想办法，或者干脆点个外卖（如果幻想乡也有外卖的话）？",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 7.82
+    },
+    {
+     "event": {
+      "post_type": "message",
+      "message_type": "private",
+      "sub_type": "friend",
+      "user_id": "1900008013",
+      "self_id": "1900000000",
+      "message_id": "87806651",
+      "time": 1798878083,
+      "message": [
+       {
+        "type": "text",
+        "data": {
+         "text": "私聊的问题：今天几号"
+        }
+       }
+      ],
+      "sender": {
+       "user_id": "1900008013",
+       "nickname": "syn8013"
+      }
+     },
+     "http": 200,
+     "body": {
+      "action": "reply",
+      "message": "诶？今天几号啊……\n\n我脑子里现在正想着怎么给那个旧收音机换个零件，或者琢磨一下铃仙刚才说的那个奇怪的声音是怎么回事，一时半会儿还真没把日历翻出来看。\n\n不过，既然你问了，我就去查一下。毕竟这种基础信息要是记错了，以后修东西或者跟辉夜她们对时间的时候可要出乱子的。稍等一下哦，我去确认下。",
+      "outbound": {
+       "enabled": true,
+       "status": "sent"
+      }
+     },
+     "elapsed_s": 9.264
+    }
+   ],
+   "outbound": [
+    {
+     "message_id": 900066,
+     "kind": "group",
+     "target": "1900000100",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008103"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？又是问周末去哪啊？看来你真的很想找个地方放松一下呢。\n\n既然是在幻想乡，那选择可就多了去了。不过我得先说明一下，我住在迷途竹林，对那边的地形最熟。\n\n如果你想去**永远亭**找辉夜大人喝茶，或者去**博丽神社**找博丽灵梦聊聊天，那我可以陪你走一段路。竹林里虽然安静，但偶尔也有点无聊，要是能有个伴儿，顺便看看有没有什么奇怪的机械或者乐器零件可以捡来修修，那就更棒了。\n\n要是想去**魔法森林**找铃仙，那得小心点，那边有时候会有点迷路的兔子，虽然我也算半个专家，但运气只有一半灵，不能保证一定能顺利找到。\n\n或者，我们干脆就在竹林里待着？我可以给你讲讲我小时候随徐福出海的那些惊险故事（虽然只记得大概），或者试着拉一段小提琴给你听……虽然拉得不太好，但说不定能给你一点灵感。\n\n你比较想去哪里呢？或者有什么特别想做的事？只要不是太危险的地方，我都愿意陪你去看看。嘿嘿。"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900067,
+     "kind": "group",
+     "target": "1900000102",
+     "segments": [
+      {
+       "type": "at",
+       "data": {
+        "qq": "1900008103"
+       }
+      },
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？晚饭又是个难题啦。\n\n既然是在三群问，那肯定不是让我一个人决定吧？不过嘛，要是非要我推荐的话……\n\n我觉得**热腾腾的汤面**或者**炖菜**挺不错的。毕竟如果是下雨天或者天气凉的时候，喝点热乎的汤，感觉整个人都暖和起来了。要是能配上刚烤好的面包或者小点心，那就更完美了。\n\n不过，我也不是那种能变出美食的妖怪哦。要是你们想自己动手，我可以帮忙看看食谱，或者……嘿嘿，要是你们有那种坏掉的旧锅碗瓢盆，我可以试着帮你们修修，说不定还能让它们焕发第二春呢！\n\n你们今晚打算吃什么呀？要是有什么想吃的，也可以告诉我，虽然我不能直接变出来，但我们可以一起想想办法，或者干脆点个外卖（如果幻想乡也有外卖的话）？"
+       }
+      }
+     ]
+    },
+    {
+     "message_id": 900068,
+     "kind": "private",
+     "target": "1900008013",
+     "segments": [
+      {
+       "type": "text",
+       "data": {
+        "text": "诶？今天几号啊……\n\n我脑子里现在正想着怎么给那个旧收音机换个零件，或者琢磨一下铃仙刚才说的那个奇怪的声音是怎么回事，一时半会儿还真没把日历翻出来看。\n\n不过，既然你问了，我就去查一下。毕竟这种基础信息要是记错了，以后修东西或者跟辉夜她们对时间的时候可要出乱子的。稍等一下哦，我去确认下。"
+       }
+      }
+     ]
+    }
+   ],
+   "reply_count": 3,
+   "outbound_count": 3,
+   "duration_s": 10.921,
+   "error": null,
+   "result": "PASS",
+   "reason": "",
+   "db_rows": [
+    {
+     "message_id": "87806649",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000100",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000100",
+     "outbound_message_id": "900066",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000100:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": "诶？又是问周末去哪啊？看来你真的很想找个地方放松一下呢。\n\n既然是在幻想乡，那选择可就多了去了。不过我得先说明一下，我住在迷途竹林，对那边的地形最熟。\n\n如果你想去**永远亭**找辉夜大人喝茶，或者去**博丽神社**找博丽灵梦聊聊天，那我可以陪你走一段路。竹林里虽然安静，但偶尔也有点无聊，要是能有个伴儿，顺便看看有没有什么奇怪的机械或者乐器零件可以捡来修修，那就更棒了。\n\n要是想去**魔法森林**找铃仙，那得小心点，那边有时候会有点迷路的兔子，虽然我也算半个专家，但运气只有一半灵，不能保证一定能顺利找到。\n\n或者，我们干脆就在竹林里待着？我可以给你讲讲我小时候随徐福出海的那些惊险故事（虽然只记得大概），或者试着拉一段小提琴给你听……虽然拉得不太好，但说不定能给你一点灵感。\n\n你比较想去哪里呢？或者有什么特别想做的事？只要不是太危险的地方，我都愿意陪你去看看。嘿嘿。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:24.042648+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [
+      "ab75c219-a563-4b7b-a34e-64dc50c55916",
+      "a19ae280-e28f-4608-b712-813484524b50"
+     ],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 3,
+      "memory_retrieval_ms": 2,
+      "embedding_ms": 128,
+      "knowledge_retrieval_ms": 139,
+      "context_build_ms": 8,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 2,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 3871,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 3871,
+      "job_create_ms": 18,
+      "job_queue_ms": 406,
+      "job_claim_ms": null,
+      "local_inference_ms": 3321,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 4020
+     },
+     "jobs": [
+      {
+       "job": "683a8684-aead-474f-b849-dde43994b107",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87806650",
+     "channel_user_key": "1900008103",
+     "group_id": "1900000102",
+     "message_type": "group",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900000102",
+     "outbound_message_id": "900067",
+     "trigger_reason": "mention",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:group:1900000102:user:1900008103",
+     "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+     "reply_content": "诶？晚饭又是个难题啦。\n\n既然是在三群问，那肯定不是让我一个人决定吧？不过嘛，要是非要我推荐的话……\n\n我觉得**热腾腾的汤面**或者**炖菜**挺不错的。毕竟如果是下雨天或者天气凉的时候，喝点热乎的汤，感觉整个人都暖和起来了。要是能配上刚烤好的面包或者小点心，那就更完美了。\n\n不过，我也不是那种能变出美食的妖怪哦。要是你们想自己动手，我可以帮忙看看食谱，或者……嘿嘿，要是你们有那种坏掉的旧锅碗瓢盆，我可以试着帮你们修修，说不定还能让它们焕发第二春呢！\n\n你们今晚打算吃什么呀？要是有什么想吃的，也可以告诉我，虽然我不能直接变出来，但我们可以一起想想办法，或者干脆点个外卖（如果幻想乡也有外卖的话）？",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:24.168775+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 2,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 199,
+      "knowledge_retrieval_ms": 206,
+      "context_build_ms": 6,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 6482,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 6482,
+      "job_create_ms": 6,
+      "job_queue_ms": 3843,
+      "job_claim_ms": null,
+      "local_inference_ms": 2605,
+      "local_result_commit_ms": null,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 6697
+     },
+     "jobs": [
+      {
+       "job": "11b88491-308a-46b4-8eda-ab1248404615",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    },
+    {
+     "message_id": "87806651",
+     "channel_user_key": "1900008013",
+     "group_id": null,
+     "message_type": "private",
+     "status": "SENT",
+     "outbound_status": "sent",
+     "outbound_target": "1900008013",
+     "outbound_message_id": "900068",
+     "trigger_reason": "private",
+     "model_provider": "gpu-pool",
+     "chat_session_id": "qq:private:1900008013",
+     "user_id": "1fba1e85-9fc7-45e1-8eae-c3ea169cc0b7",
+     "reply_content": "诶？今天几号啊……\n\n我脑子里现在正想着怎么给那个旧收音机换个零件，或者琢磨一下铃仙刚才说的那个奇怪的声音是怎么回事，一时半会儿还真没把日历翻出来看。\n\n不过，既然你问了，我就去查一下。毕竟这种基础信息要是记错了，以后修东西或者跟辉夜她们对时间的时候可要出乱子的。稍等一下哦，我去确认下。",
+     "failure_category": null,
+     "created_at": "2027-01-02T08:21:24.213025+00:00",
+     "model_id": "qwen-test",
+     "provider": "gpu-pool",
+     "memory_ids": [],
+     "knowledge_ids": [],
+     "timing": {
+      "local_worker_selection_ms": 3,
+      "memory_retrieval_ms": 1,
+      "embedding_ms": 241,
+      "knowledge_retrieval_ms": 247,
+      "context_build_ms": 5,
+      "knowledge_retrieved_count": 0,
+      "knowledge_injected_count": 0,
+      "memory_injected_count": 0,
+      "primary_provider": "gpu-pool",
+      "primary_duration_ms": 7905,
+      "fallback_attempted": false,
+      "final_provider": "gpu-pool",
+      "total_provider_ms": 7905,
+      "job_create_ms": 10,
+      "job_queue_ms": 6477,
+      "job_claim_ms": null,
+      "local_inference_ms": 1442,
+      "local_result_commit_ms": null,
+      "job_queue_extended": 1,
+      "model_mode": "LOCAL_ONLY",
+      "external_analysis": false,
+      "total_chat_ms": 8160
+     },
+     "jobs": [
+      {
+       "job": "5b9667c0-12ef-4d15-97e1-98eb12565aff",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ]
+    }
+   ],
+   "model_evidence": [
+    {
+     "message_id": "87806649",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "683a8684-aead-474f-b849-dde43994b107",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87806650",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "11b88491-308a-46b4-8eda-ab1248404615",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    },
+    {
+     "message_id": "87806651",
+     "provider": "gpu-pool",
+     "model_id": "qwen-test",
+     "jobs": [
+      {
+       "job": "5b9667c0-12ef-4d15-97e1-98eb12565aff",
+       "status": "SUCCEEDED",
+       "worker": "r13-09-web-01",
+       "model": "qwen-test",
+       "type": "local_inference"
+      }
+     ],
+     "status": "SENT"
+    }
+   ],
+   "all_replies_real_qwen": true
+  }
+ ],
+ "db_channel_events": [
+  {
+   "message_id": "87806628",
+   "channel_user_key": "1900008101",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000102",
+   "outbound_message_id": "900063",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000102:user:1900008101",
+   "user_id": "3391e2a4-6351-49c8-921f-9d26962b8d79",
+   "reply_content": "诶？怎么又问起这个啦？看来刚才那个话题让你心动了嘛。\n\n既然想学做饭，那肯定得从**煎蛋**或者**煮面条**这种“基础款”开始呀。\n\n就像我修机械一样，得先搞懂最基础的零件怎么运作。煎蛋的话，重点在于控制火候和观察状态。把油热了，蛋液倒进去，看着它从透明变成半透明，最后凝固成金黄的样子，这个过程其实特别有意思，能让人明白“受热”到底是怎么改变食物的。要是火候没掌握好，蛋就老了或者没熟，就像我模仿别人的本事，只学了一半，经常还得重来。\n\n煮面条就更简单了，水开了下面，计时，捞出来拌点酱油或者汤头，热乎乎的一碗下肚，那种满足感可是骗不了人的。比起那些花里胡哨的大菜，这种简单的食物反而更能让人静下心来观察食材的变化。\n\n你要是愿意，下次我可以教你怎么调个简单的酱汁，或者怎么把旧锅铲擦得亮晶晶的，说不定还能顺便给你展示一下我最近改良的小灶台呢。\n\n怎么样，要不要先试试煎个蛋？嘿嘿，要是失败了，你可别笑话我哦。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:08.081469+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 1,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 130,
+    "knowledge_retrieval_ms": 136,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3859,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3859,
+    "job_create_ms": 5,
+    "job_queue_ms": 205,
+    "job_claim_ms": null,
+    "local_inference_ms": 3602,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4003
+   },
+   "jobs": [
+    {
+     "job": "22af54ee-a12d-4dbb-a368-a9a5993290eb",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87806629",
+   "channel_user_key": "1900008102",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000102",
+   "outbound_message_id": "900064",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000102:user:1900008102",
+   "user_id": "e6fa5866-4ef8-4ba6-b528-a6d3f00e5afb",
+   "reply_content": "诶？怎么又问这个啦？刚才不是聊过猫的名字吗？\n\n不过既然肚子饿了，那我们就认真想想。在竹林里，晚上要是没东西吃，我通常只能靠运气抓几只兔子，或者去河边碰碰运气看有没有鱼。但我的运气嘛……嘿嘿，大概只灵一半，上次我想着能抓到一只肥美的，结果只抓到了一只瘦巴巴的，还差点被海怪追（虽然那是很久以前的事了）。\n\n既然是在幻想乡，而且你看起来像是个会照顾自己的人，不如试试简单的？\n\n比如，如果你会做饭，我们可以弄点热乎乎的汤，暖暖胃。要是你擅长修东西，能不能把那个坏掉的收音机修好，顺便用它的零件做个简易的烤架？虽然我不太会做复杂的料理，但我可以试着模仿一下蓬莱山辉夜做的点心，不过上次我学做的时候，面粉撒得到处都是，只做出了个半成品，所以这个方案风险有点大，你可别嫌弃。\n\n或者，你要是想吃得简单点，我们可以试试把旧零件拆了改改，做个简易的烤架，把捡来的蘑菇或者鱼干烤一下。虽然可能有点焦，但味道应该不错，而且还能顺便锻炼一下动手能力。\n\n你平时喜欢吃什么口味的？是喜欢热乎乎的汤，还是干脆利落的炒菜？要是你有现成的食材，也可以告诉我，我帮你想想怎么搭配。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:08.309699+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 18,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 166,
+    "knowledge_retrieval_ms": 177,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 7915,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 7915,
+    "job_create_ms": 7,
+    "job_queue_ms": 3642,
+    "job_claim_ms": null,
+    "local_inference_ms": 4012,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 8102
+   },
+   "jobs": [
+    {
+     "job": "7f49e7ab-93f8-4950-a092-62a6fa310d1f",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87806630",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000102",
+   "outbound_message_id": "900065",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000102:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": "诶？下雨天啊……嘿嘿，这种天气最适合窝在屋里，听着雨声发呆，或者动手捣鼓点东西啦。\n\n要是想动动手，我可以推荐几个：\n*   **修修补补**：正好趁这机会，把之前那个总是发出奇怪噪音的旧收音机再拆开看看。虽然我只会模仿一半，但把零件换个位置，说不定能听到不一样的声音呢。\n*   **调音练习**：拉小提琴也是个不错的选择。不过雨天的空气湿度大，琴弦可能会变得有点滑，拉起来手感不太一样，正好用来练习控制力度。\n*   **看图纸**：如果不想太累，就翻翻那些还没画完的机械图纸。想象着它们动起来的样子，比直接动手更有意思哦。\n\n要是想出去走走……虽然我不太推荐在雨里乱跑，毕竟运气只灵一半，容易踩到水坑或者被淋成落汤鸡，但如果是去迷途竹林深处看看，倒也别有一番风味。竹林里的雾气会让竹叶发出沙沙的声音，像某种天然的乐器。不过得小心别迷路了，毕竟我对竹林的熟悉程度，也就相当于对幻想乡地图的熟悉程度——大概吧。\n\n要是实在无聊，也可以听听雨声，或者和铃仙聊聊她最近又在捣鼓什么奇怪的药水。反正只要不是去淋雨，下雨天也有下雨天的乐趣嘛！\n\n你们那边下雨了吗？有没有什么特别想做的活动？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:08.51109+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 156,
+    "knowledge_retrieval_ms": 163,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 11962,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 11962,
+    "job_create_ms": 7,
+    "job_queue_ms": 7704,
+    "job_claim_ms": null,
+    "local_inference_ms": 4099,
+    "local_result_commit_ms": null,
+    "job_queue_extended": 1,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 12136
+   },
+   "jobs": [
+    {
+     "job": "c8b629b8-89b5-48a7-abc5-7965249aa112",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87806649",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000100",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000100",
+   "outbound_message_id": "900066",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000100:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": "诶？又是问周末去哪啊？看来你真的很想找个地方放松一下呢。\n\n既然是在幻想乡，那选择可就多了去了。不过我得先说明一下，我住在迷途竹林，对那边的地形最熟。\n\n如果你想去**永远亭**找辉夜大人喝茶，或者去**博丽神社**找博丽灵梦聊聊天，那我可以陪你走一段路。竹林里虽然安静，但偶尔也有点无聊，要是能有个伴儿，顺便看看有没有什么奇怪的机械或者乐器零件可以捡来修修，那就更棒了。\n\n要是想去**魔法森林**找铃仙，那得小心点，那边有时候会有点迷路的兔子，虽然我也算半个专家，但运气只有一半灵，不能保证一定能顺利找到。\n\n或者，我们干脆就在竹林里待着？我可以给你讲讲我小时候随徐福出海的那些惊险故事（虽然只记得大概），或者试着拉一段小提琴给你听……虽然拉得不太好，但说不定能给你一点灵感。\n\n你比较想去哪里呢？或者有什么特别想做的事？只要不是太危险的地方，我都愿意陪你去看看。嘿嘿。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:24.042648+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [
+    "ab75c219-a563-4b7b-a34e-64dc50c55916",
+    "a19ae280-e28f-4608-b712-813484524b50"
+   ],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 2,
+    "embedding_ms": 128,
+    "knowledge_retrieval_ms": 139,
+    "context_build_ms": 8,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 2,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 3871,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 3871,
+    "job_create_ms": 18,
+    "job_queue_ms": 406,
+    "job_claim_ms": null,
+    "local_inference_ms": 3321,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 4020
+   },
+   "jobs": [
+    {
+     "job": "683a8684-aead-474f-b849-dde43994b107",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87806650",
+   "channel_user_key": "1900008103",
+   "group_id": "1900000102",
+   "message_type": "group",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900000102",
+   "outbound_message_id": "900067",
+   "trigger_reason": "mention",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:group:1900000102:user:1900008103",
+   "user_id": "26a424a9-d214-4835-aa11-057702ac9dd9",
+   "reply_content": "诶？晚饭又是个难题啦。\n\n既然是在三群问，那肯定不是让我一个人决定吧？不过嘛，要是非要我推荐的话……\n\n我觉得**热腾腾的汤面**或者**炖菜**挺不错的。毕竟如果是下雨天或者天气凉的时候，喝点热乎的汤，感觉整个人都暖和起来了。要是能配上刚烤好的面包或者小点心，那就更完美了。\n\n不过，我也不是那种能变出美食的妖怪哦。要是你们想自己动手，我可以帮忙看看食谱，或者……嘿嘿，要是你们有那种坏掉的旧锅碗瓢盆，我可以试着帮你们修修，说不定还能让它们焕发第二春呢！\n\n你们今晚打算吃什么呀？要是有什么想吃的，也可以告诉我，虽然我不能直接变出来，但我们可以一起想想办法，或者干脆点个外卖（如果幻想乡也有外卖的话）？",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:24.168775+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 2,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 199,
+    "knowledge_retrieval_ms": 206,
+    "context_build_ms": 6,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 6482,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 6482,
+    "job_create_ms": 6,
+    "job_queue_ms": 3843,
+    "job_claim_ms": null,
+    "local_inference_ms": 2605,
+    "local_result_commit_ms": null,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 6697
+   },
+   "jobs": [
+    {
+     "job": "11b88491-308a-46b4-8eda-ab1248404615",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  },
+  {
+   "message_id": "87806651",
+   "channel_user_key": "1900008013",
+   "group_id": null,
+   "message_type": "private",
+   "status": "SENT",
+   "outbound_status": "sent",
+   "outbound_target": "1900008013",
+   "outbound_message_id": "900068",
+   "trigger_reason": "private",
+   "model_provider": "gpu-pool",
+   "chat_session_id": "qq:private:1900008013",
+   "user_id": "1fba1e85-9fc7-45e1-8eae-c3ea169cc0b7",
+   "reply_content": "诶？今天几号啊……\n\n我脑子里现在正想着怎么给那个旧收音机换个零件，或者琢磨一下铃仙刚才说的那个奇怪的声音是怎么回事，一时半会儿还真没把日历翻出来看。\n\n不过，既然你问了，我就去查一下。毕竟这种基础信息要是记错了，以后修东西或者跟辉夜她们对时间的时候可要出乱子的。稍等一下哦，我去确认下。",
+   "failure_category": null,
+   "created_at": "2027-01-02T08:21:24.213025+00:00",
+   "model_id": "qwen-test",
+   "provider": "gpu-pool",
+   "memory_ids": [],
+   "knowledge_ids": [],
+   "timing": {
+    "local_worker_selection_ms": 3,
+    "memory_retrieval_ms": 1,
+    "embedding_ms": 241,
+    "knowledge_retrieval_ms": 247,
+    "context_build_ms": 5,
+    "knowledge_retrieved_count": 0,
+    "knowledge_injected_count": 0,
+    "memory_injected_count": 0,
+    "primary_provider": "gpu-pool",
+    "primary_duration_ms": 7905,
+    "fallback_attempted": false,
+    "final_provider": "gpu-pool",
+    "total_provider_ms": 7905,
+    "job_create_ms": 10,
+    "job_queue_ms": 6477,
+    "job_claim_ms": null,
+    "local_inference_ms": 1442,
+    "local_result_commit_ms": null,
+    "job_queue_extended": 1,
+    "model_mode": "LOCAL_ONLY",
+    "external_analysis": false,
+    "total_chat_ms": 8160
+   },
+   "jobs": [
+    {
+     "job": "5b9667c0-12ef-4d15-97e1-98eb12565aff",
+     "status": "SUCCEEDED",
+     "worker": "r13-09-web-01",
+     "model": "qwen-test",
+     "type": "local_inference"
+    }
+   ]
+  }
+ ],
+ "db_traces": [
+  {
+   "created_at": "2027-01-02T08:21:12.121984+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008101",
+   "message_id": "87806628",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "我想学做饭，从哪道菜开始"
+  },
+  {
+   "created_at": "2027-01-02T08:21:16.438808+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008102",
+   "message_id": "87806629",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "晚上吃什么好"
+  },
+  {
+   "created_at": "2027-01-02T08:21:20.678396+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008103",
+   "message_id": "87806630",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "有什么适合雨天的活动"
+  },
+  {
+   "created_at": "2027-01-02T08:21:28.094975+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000100",
+   "channel_user_key": "1900008103",
+   "message_id": "87806649",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "一群的问题：周末去哪"
+  },
+  {
+   "created_at": "2027-01-02T08:21:30.897985+00:00",
+   "post_type": "message",
+   "message_type": "group",
+   "notice_type": null,
+   "group_id": "1900000102",
+   "channel_user_key": "1900008103",
+   "message_id": "87806650",
+   "decision": "replied",
+   "reason": "mention",
+   "content_preview": "三群的问题：晚饭吃啥"
+  },
+  {
+   "created_at": "2027-01-02T08:21:32.400664+00:00",
+   "post_type": "message",
+   "message_type": "private",
+   "notice_type": null,
+   "group_id": null,
+   "channel_user_key": "1900008013",
+   "message_id": "87806651",
+   "decision": "replied",
+   "reason": "private",
+   "content_preview": "私聊的问题：今天几号"
+  }
+ ],
+ "gpu": {
+  "samples": 10,
+  "peak_used_mib": 12583,
+  "min_free_mib": 20024,
+  "peak_util_pct": 83
+ }
+}

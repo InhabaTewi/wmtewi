@@ -1,0 +1,31 @@
+{
+    "napcat_docker_github":  404,
+    "ghcr_napcatappimagebuild":  {
+                                     "bytes":  432221531,
+                                     "revision":  "b7fdf5c7bc0d1727ca0cff8e611b6705df6f8bce",
+                                     "cmd":  "/app/napcat.AppImage --appimage-extract-and-run",
+                                     "source_label":  "https://github.com/NapNeko/NapCatAppImageBuild",
+                                     "source_api":  404,
+                                     "created":  "2026-10-30T07:10:47Z",
+                                     "layers":  5,
+                                     "index":  "sha256:8ac310e73713b7b8bb6f2e0699254eaa86067a75f1e3b1cbd7ec04b6fba22842",
+                                     "amd64":  "sha256:43aaffbb5ef9258c993e952b8de8ae1dedff6f0494eea578e04b13298c91bcee",
+                                     "licenses_label":  "",
+                                     "latest_tags_sample":  "20260118-amd64",
+                                     "arm64":  "sha256:95b850acfb2a73372e3651d564cd57fbbbab5fe2f21567f9b81cca9eb955501a"
+                                 },
+    "dockerhub_repo_mlikiowa_napcat_docker":  404,
+    "dockerhub_namespace_mlikiowa_public_repos":  0,
+    "dockerhub_registry_tags":  "UNAUTHORIZED (repository not public/absent)",
+    "napcatqq":  {
+                     "license_api":  "none (current tree only README; historical custom Limited Redistribution License)",
+                     "releases":  0,
+                     "archived":  false,
+                     "last_commit":  "105f38e docs: ending",
+                     "tags":  0,
+                     "api":  200,
+                     "pushed":  "2026-11-12T03:26:19Z"
+                 },
+    "observed":  "2027-01-02T14:48+08:00",
+    "ghcr_napneko_napcat_docker_token":  403
+}
