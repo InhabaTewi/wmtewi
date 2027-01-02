@@ -5,6 +5,7 @@ import asyncio
 import json
 from pathlib import Path
 import subprocess
+from urllib.parse import urlsplit
 
 import httpx
 from openpyxl import load_workbook
@@ -134,6 +135,41 @@ async def batch_case(client, ws, row):
     return values[-2]
 
 
+async def dedup_case(client, ws, row, index):
+    user = f"190000{4000 + index}"
+    event = {
+        "post_type": "message", "message_type": "private", "user_id": user,
+        "self_id": "1900000000", "message_id": str(14000 + index), "message": "original " + "x" * 257,
+    }
+    replay_event = {**event, "message": f"replayed variant {index}"}
+    if index % 2:
+        responses = await asyncio.gather(*(
+            client.post("/channels/qq/onebot/events", json=item) for item in (event, replay_event)
+        ))
+    else:
+        responses = [await client.post("/channels/qq/onebot/events", json=item) for item in (event, replay_event)]
+    records = observed(event, include_turns=True)
+    replies = [response.json() for response in responses]
+    outbound_statuses = [reply.get("outbound", {}).get("status") for reply in replies]
+    one_turn = len(records) == 1 and records[0]["turns"] in ([event["message"]], [replay_event["message"]])
+    passed = (
+        all(response.status_code == 200 for response in responses)
+        and outbound_statuses.count("disabled") == 1
+        and all(status in {"disabled", "skipped_duplicate", None} for status in outbound_statuses)
+        and one_turn and records[0]["status"] == "GENERATED"
+    )
+    values = (
+        json.dumps([event, replay_event]), f"R1 isolated candidate; {'overlapping' if index % 2 else 'sequential'} callbacks",
+        "Same event key produces exactly one persisted user turn", str(records),
+        str(one_turn).lower(), str("disabled" in outbound_statuses).lower(),
+        "qq-private-session", "none", "PASS" if passed else "FAIL",
+        "" if passed else f"unexpected callbacks: {replies}",
+    )
+    for column, value in enumerate(values, start=3):
+        ws.cell(row, column).value = value
+    return values[-2]
+
+
 async def run(base, token, workbook):
     wb = load_workbook(workbook)
     ws = wb["200项验收"]
@@ -174,6 +210,12 @@ async def run(base, token, workbook):
                 result = await batch_case(client, ws, rows["BATCH-001"])
                 counts[result] += 1
                 print("BATCH-001", result, flush=True)
+            for index in range(20):
+                identifier = f"DEDUP-{index + 1:03}"
+                if ws.cell(rows[identifier], 11).value != "PASS":
+                    result = await dedup_case(client, ws, rows[identifier], index)
+                    counts[result] += 1
+                    print(identifier, result, flush=True)
     finally:
         temporary = workbook.with_suffix(".tmp.xlsx")
         wb.save(temporary)
@@ -188,5 +230,8 @@ if __name__ == "__main__":
     parser.add_argument("--state", type=Path, default=Path("/proj/wm/r13-09-r1-runtime"))
     parser.add_argument("workbook", type=Path)
     args = parser.parse_args()
+    address = urlsplit(args.base)
+    if (address.scheme, address.netloc, address.path) != ("http", "127.0.0.1:25247", "/tewi"):
+        parser.error("acceptance may only target the isolated R1 loopback listener")
     config = dict(line.split("=", 1) for line in (args.state / "core.env").read_text().splitlines())
     raise SystemExit(asyncio.run(run(args.base, config["QQ_CHANNEL_TOKEN"], args.workbook)))

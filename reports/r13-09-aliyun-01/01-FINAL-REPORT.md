@@ -1,5 +1,15 @@
 # R13-09 QQ 集成阶段报告
 
+## R1 增量
+
+- 独立 Web：`http://127.0.0.1:25247/tewi/`；实际 Chromium 登录返回 HTTP 200 并进入「对话」页面。Core 和 Web 构建版本为 `ce4a4dd6af50d1aeb129a91288d00b9e3b3f29a0`；Core 通过 Unix socket 接入 Web，Core、合成契约服务、PostgreSQL 在独立的无互联网出口 Podman 网络中。
+- 独立 PostgreSQL 的 `alembic_version` 为 `20270104_0044`。仅初始化合成角色与候选管理员，未导入生产数据。R13-07 的 Core 健康与 Web 均仍返回 HTTP 200。
+- 单进程短消息合并已启用（1000 ms 窗口，最长 3000 ms，最多 5 条）。实际候选验证了三条原始 ID 均入库、正文按到达顺序只生成一个用户回合、尾消息重放不触发第二次处理。待合并缓冲区不跨进程或重启恢复。
+- 工作簿本轮实际验收：91 `PASS`、0 `FAIL`、109 `NOT_RUN`（私聊 30、群聊 40、去重 20、合并 1）。契约服务为合成 HTTP 服务，不是 NapCat，且没有真实出站路径；出站账本无 `sent` 记录，合成服务也未收到发送调用。
+- NapCat 未启动：原项目无可核对的发布，历史官方部署仓库返回 404，Docker Hub 注册表及认证端点连接超时。未用第三方镜像或关闭 TLS。
+
+以下为上一轮历史记录，不代表 R1 当前结果。
+
 ## 结论
 
 状态：`NOT_READY_FOR_QQ_MODEL_INTEGRATION`。R13-09 功能分支基于 `7b4b6542ceec9e0423befe413ca75b0ba8239c89`，分支名为 `feature/wmtewi-r13-09-qq-integration`。本轮没有修改 R13-07/R13-08 运行服务。
