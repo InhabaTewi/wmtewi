@@ -449,7 +449,72 @@ export type QQRuntimePolicy = {
   emergency_stop: boolean
   daily_reply_limit: number
   per_minute_reply_limit: number
+  batch_window_ms: number
+  batch_max_wait_ms: number
+  batch_max_items: number
+  inference_enabled: boolean
   updated_at: string
+}
+
+export type QQReplyMode = 'off' | 'mention' | 'mention_or_keyword' | 'all'
+
+export type QQGroupPolicy = {
+  group_id: string
+  group_id_masked: string
+  allowlisted_by_deployment: boolean
+  configured: boolean
+  enabled: boolean
+  reply_mode: QQReplyMode
+  nickname_keywords: string[]
+  cooldown_seconds: number
+  per_minute_limit: number
+  user_allowlist_masked: string[]
+  user_blocklist_masked: string[]
+  admin_bypass_cooldown: boolean
+  updated_at: string | null
+}
+
+export type QQGroupPolicyWrite = {
+  enabled: boolean
+  reply_mode: QQReplyMode
+  nickname_keywords: string[]
+  cooldown_seconds: number
+  per_minute_limit: number
+  user_allowlist: string[]
+  user_blocklist: string[]
+  admin_bypass_cooldown: boolean
+}
+
+export type QQEventTrace = {
+  trace_id: string
+  created_at: string
+  post_type: string
+  message_type: string | null
+  notice_type: string | null
+  group_id_masked: string | null
+  user_id_masked: string | null
+  message_id: string | null
+  decision: string
+  reason: string
+  content_preview: string | null
+  channel_event_id: string | null
+}
+
+export type QQTransportStatus = {
+  inbound_enabled: boolean
+  outbound_sink: 'disabled' | 'contract_capture' | 'onebot_unverified' | 'unreachable'
+  real_qq_login: false
+  napcat_state: 'not_deployed' | 'broker_unhealthy' | 'broker_healthy'
+  inference_enabled: boolean
+  emergency_stop: boolean
+  buffered_messages: number
+  recoverable_messages: number
+}
+
+export type QQBufferRecovery = {
+  recovered_batches: number
+  recovered_messages: number
+  discarded_messages: number
 }
 
 export type QQChannelEvent = {
@@ -461,6 +526,9 @@ export type QQChannelEvent = {
   status: string
   outbound_status: string | null
   failure_category: string | null
+  trigger_reason?: string | null
+  model_provider?: string | null
+  reply_preview?: string | null
   created_at: string
 }
 
@@ -939,8 +1007,25 @@ export class ApiClient {
   getQQRuntimePolicy(): Promise<QQRuntimePolicy> {
     return this.request('/admin/dialogue-lab/qq-channel/policy')
   }
-  updateQQRuntimePolicy(value: Partial<Omit<QQRuntimePolicy, 'effective_chat_mode' | 'effective_group_chat_enabled' | 'effective_external_analysis_enabled' | 'effective_outbound_enabled' | 'updated_at'>> & { confirm_phrase: string; request_id: string }): Promise<QQRuntimePolicy> {
+  updateQQRuntimePolicy(value: Partial<Omit<QQRuntimePolicy, 'effective_chat_mode' | 'effective_group_chat_enabled' | 'effective_external_analysis_enabled' | 'effective_outbound_enabled' | 'inference_enabled' | 'updated_at'>> & { confirm_phrase: string; request_id: string }): Promise<QQRuntimePolicy> {
     return this.request('/admin/dialogue-lab/qq-channel/policy', { method: 'PATCH', body: value })
+  }
+  listQQGroupPolicies(): Promise<QQGroupPolicy[]> {
+    return this.request('/admin/dialogue-lab/qq-channel/groups')
+  }
+  putQQGroupPolicy(groupId: string, value: QQGroupPolicyWrite & { confirm_phrase: string; request_id: string }): Promise<QQGroupPolicy> {
+    return this.request(`/admin/dialogue-lab/qq-channel/groups/${encodeURIComponent(groupId)}`, { method: 'PUT', body: value })
+  }
+  listQQEventTraces(limit = 100, decision?: string): Promise<QQEventTrace[]> {
+    const query = new URLSearchParams({ limit: String(limit) })
+    if (decision) query.set('decision', decision)
+    return this.request(`/admin/dialogue-lab/qq-channel/traces?${query}`)
+  }
+  getQQTransportStatus(): Promise<QQTransportStatus> {
+    return this.request('/admin/dialogue-lab/qq-channel/transport')
+  }
+  recoverQQBuffered(): Promise<QQBufferRecovery> {
+    return this.request('/admin/dialogue-lab/qq-channel/recover-buffered', { method: 'POST' })
   }
   listQQChannelEvents(limit = 100): Promise<QQChannelEvent[]> {
     return this.request(`/admin/dialogue-lab/qq-channel/events?limit=${limit}`)

@@ -9,8 +9,10 @@ from pydantic import BaseModel, Field
 app = FastAPI()
 calls: Counter[str] = Counter()
 prompts: list[str] = []
+outbound: list[dict] = []
 next_failure: str | None = None
 failure_count = 0
+next_message_id = 900000
 
 
 class Segment(BaseModel):
@@ -40,7 +42,30 @@ def send(kind: Literal["private", "group"], body: Send):
     ):
         raise HTTPException(422, "invalid OneBot segments")
     calls[f"send_{kind}"] += 1
-    return {"status": "ok", "retcode": 0, "data": {"message_id": calls[f"send_{kind}"]}}
+    global next_message_id
+    next_message_id += 1
+    outbound.append({
+        "message_id": next_message_id,
+        "kind": kind,
+        "target": target,
+        "segments": [segment.model_dump() for segment in body.message],
+    })
+    del outbound[:-2000]
+    return {"status": "ok", "retcode": 0, "data": {"message_id": next_message_id}}
+
+
+@app.get("/synthetic/outbound")
+def captured_outbound(since: int = 0):
+    """Captured synthetic sends; nothing here ever reaches a real QQ account."""
+    return {"outbound": [item for item in outbound if item["message_id"] > since]}
+
+
+@app.post("/synthetic/reset")
+def reset():
+    calls.clear()
+    prompts.clear()
+    outbound.clear()
+    return {"reset": True}
 
 
 @app.get("/v1/models")

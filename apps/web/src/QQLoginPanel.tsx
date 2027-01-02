@@ -3,6 +3,7 @@ import type {
   ApiClient, CharacterCard, QQBindingChallengeStatus, QQChannelEvent, QQLoginAction,
   QQLoginStatus, QQRuntimePolicy, QQSimulation,
 } from './api'
+import { QQOperationsPanel } from './QQOperationsPanel'
 
 const CONFIRMATIONS: Record<QQLoginAction, string> = {
   start: 'START QQ LOGIN RUNTIME',
@@ -269,7 +270,7 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
         <label><input type="checkbox" checked={policy.group_chat_enabled} disabled={policyBusy} onChange={event => void savePolicy({ group_chat_enabled: event.target.checked })} />启用群聊（需环境开关、群白名单及 @机器人）</label>
         <label><input type="checkbox" checked={policy.external_analysis_enabled} disabled={policyBusy} onChange={event => void savePolicy({ external_analysis_enabled: event.target.checked })} />允许外部分析（仍需环境授权与模型预算）</label>
         <label><input type="checkbox" checked={policy.outbound_enabled} disabled={policyBusy} onChange={event => void savePolicy({ outbound_enabled: event.target.checked })} />允许外发（仍需环境授权和 NapCat 配置）</label>
-        <label><input type="checkbox" checked={policy.emergency_stop} disabled={policyBusy} onChange={event => void savePolicy({ emergency_stop: event.target.checked })} />外发紧急停止</label>
+        <label><input type="checkbox" checked={policy.emergency_stop} disabled={policyBusy} onChange={event => void savePolicy({ emergency_stop: event.target.checked })} />紧急停止（阻止新推理与外发）</label>
         <label>每日回复上限
           <input type="number" min={1} max={5000} value={policy.daily_reply_limit} disabled={policyBusy} onChange={event => setPolicy({ ...policy, daily_reply_limit: Number(event.target.value) })} />
         </label>
@@ -279,6 +280,7 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
         <button type="button" disabled={policyBusy} onClick={() => void savePolicy({ daily_reply_limit: policy.daily_reply_limit, per_minute_reply_limit: policy.per_minute_reply_limit })}>保存回复限额</button>
       </> : <p>安全策略加载中。</p>}
     </section>
+    <QQOperationsPanel api={api} policy={policy} onPolicy={setPolicy} />
     <section className="qq-safety-controls" aria-label="QQ 身份绑定">
       <h3>Web 与 QQ 身份绑定</h3>
       <p>{binding?.is_bound ? `已绑定 ${binding.qq_subject_masked ?? ''}` : '未绑定'}。绑定仅关联稳定 QQ 身份，不会开放个人记忆或知识库。</p>
@@ -297,7 +299,7 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
     </section>
     <section className="qq-safety-controls" aria-label="QQ 消息事件">
       <h3>近期消息事件（脱敏）</h3>
-      {events.map(item => <p key={item.event_id}>{item.message_type ?? '未知'} · {item.user_id_masked} · {item.status} · {item.outbound_status ?? '未外发'} · {item.failure_category ?? ''}</p>)}
+      {events.map(item => <p key={item.event_id}>{item.message_type ?? '未知'} · {item.user_id_masked} · {item.status} · {item.outbound_status ?? '未外发'} · {item.failure_category ?? ''}{item.trigger_reason ? ` · 触发 ${item.trigger_reason}` : ''}{item.model_provider ? ` · 模型 ${item.model_provider}` : ''}{item.reply_preview ? ` · ${item.reply_preview}` : ''}</p>)}
       {events.length === 0 && <p>暂无 QQ 消息事件。</p>}
     </section>
   </section>
