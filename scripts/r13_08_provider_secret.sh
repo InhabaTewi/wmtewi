@@ -23,5 +23,5 @@ if [[ ! $key =~ ^[[:graph:]]{1,4096}$ ]]; then
 fi
 printf '%s' "$key" | podman secret create "$name" - >/dev/null
 unset key
-printf 'Created %s. Add to the isolated R13-08 Core create command:\n' "$name"
-printf '  --secret %s,type=env,target=WMTEWI_EXTERNAL_KEY_%s\n' "$name" "$1"
+printf 'Created %s. To attach it, add this option to the isolated R13-08 candidate deploy command:\n' "$name"
+printf '  --provider-secret-ref %s\n' "$1"

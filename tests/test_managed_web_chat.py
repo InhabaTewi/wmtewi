@@ -181,6 +181,39 @@ def test_managed_web_api_selects_document_by_id_and_model_by_session(stack):
     assert client.post(path, headers=a, json={"content": "Revoked grant", "routing": external}).status_code == 403
 
 
+def test_restricted_model_requires_explicit_user_allowlist(stack):
+    _, passwords, _, received, _, _ = stack
+    client = TestClient(main.app)
+    a, b = login(client, passwords), login(client, passwords, "synth-b")
+    admin = login(client, passwords, "synth-admin")
+    owner = client.get("/me", headers=a).json()["id"]
+    catalog = client.get("/admin/model-routing", headers=admin).json()
+    config = {**catalog["models"][0]["config"], "allowed_user_ids": [owner]}
+    url = "/admin/model-routing/models/restricted-model"
+    assert client.put(url, headers=admin, json={**config, "default_for": ["EXTERNAL_ONLY"]}).status_code == 422
+    config["default_for"] = []
+    assert client.put(url, headers=admin, json=config).status_code == 200
+    models_a = client.get("/user/model-routing", headers=a).json()["models"]
+    restricted = next(row for row in models_a if row["id"] == "restricted-model")
+    assert "allowed_user_ids" not in restricted
+    assert {row["id"] for row in client.get("/user/model-routing", headers=b).json()["models"]} == {"contract-model"}
+
+    def generate(headers):
+        sid = client.post("/user/sessions", headers=headers, json={}).json()["id"]
+        return client.post(f"/user/sessions/{sid}/messages", headers=headers, json={
+            "content": "Synthetic test", "routing": {"mode": "EXTERNAL_ONLY", "model": "restricted-model"},
+            "consent_once": ["question"], "consent_revision": restricted["target_revision"],
+        })
+
+    assert generate(b).status_code == 503
+    assert not received
+    assert generate(a).status_code == 200
+    assert len(received) == 1
+    assert client.put(url, headers=admin, json={**config, "allowed_user_ids": []}).status_code == 200
+    assert generate(a).status_code == 503
+    assert len(received) == 1
+
+
 def test_selected_file_requires_its_own_consent_not_chunk_consent(stack):
     _, passwords, _, received, docs, _ = stack
     client = TestClient(main.app)

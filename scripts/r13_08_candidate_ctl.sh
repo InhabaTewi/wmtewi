@@ -12,6 +12,7 @@ Usage:
 Actions: status, verify-backup, build, deploy, rollback
 Options:
   --restore-container NAME     Exact preserved R13-08 Core container for rollback
+  --provider-secret-ref REF    Attach an existing R13-08 Podman provider secret (repeatable; deploy only)
   --dry-run                    Validate and print intended actions without changing state
 EOF
 }
@@ -37,6 +38,7 @@ DRY_RUN=0
 PROMOTE_PREVIOUS=""
 ROLLBACK_CURRENT=""
 ACTIVE_RUNTIME_DIR=""
+PROVIDER_SECRET_REFS=()
 
 while (($#)); do
     case "$1" in
@@ -44,6 +46,13 @@ while (($#)); do
         --config) (($# >= 2)) || die "--config requires a value"; CONFIG="$2"; shift 2 ;;
         --backup-dir) (($# >= 2)) || die "--backup-dir requires a value"; BACKUP_DIR="$2"; shift 2 ;;
         --restore-container) (($# >= 2)) || die "--restore-container requires a value"; RESTORE_CONTAINER="$2"; shift 2 ;;
+        --provider-secret-ref)
+            (($# >= 2)) || die "--provider-secret-ref requires a reference"
+            [[ "$2" =~ ^[A-Z][A-Z0-9_]{0,48}$ && "$2" != CONTRACT ]] || die "invalid scoped provider secret reference"
+            for ref in "${PROVIDER_SECRET_REFS[@]}"; do
+                [[ "$ref" != "$2" ]] || die "duplicate provider secret reference"
+            done
+            PROVIDER_SECRET_REFS+=("$2"); shift 2 ;;
         --dry-run) DRY_RUN=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown option: $1" ;;
@@ -94,6 +103,12 @@ TLS_SOURCE="$(dirname "$CONFIG")/tls/contract-trust.pem"
 
 source "$(dirname "$0")/r13_08_runtime_env.sh"
 r13_08_require_private_env "$CONFIG"
+if ((${#PROVIDER_SECRET_REFS[@]})); then
+    [[ "$ACTION" == deploy ]] || die "provider secret references are only valid for deploy"
+    for ref in "${PROVIDER_SECRET_REFS[@]}"; do
+        podman secret exists "wmtewi-r13-08-provider-$ref" || die "scoped Podman provider secret is missing: $ref"
+    done
+fi
 trap 'control_exit $?' EXIT
 
 control_exit() {
@@ -229,6 +244,9 @@ write_runtime_env() {
         key=${line%%=*}
         value=${line#*=}
         [[ "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || die "invalid Core environment key"
+        if [[ "$key" == WMTEWI_EXTERNAL_KEY_* && "$key" != WMTEWI_EXTERNAL_KEY_CONTRACT ]]; then
+            die "use --provider-secret-ref for external provider secrets"
+        fi
         if [[ "$key" =~ (_TOKEN|_SECRET|_API_KEY|_PASSWORD)$ ||
               "$key" == DATABASE_URL || "$key" == WMTEWI_EXTERNAL_KEY_CONTRACT ]]; then
             secret_name="wmtewi-r13-08-${REVISION:0:8}-${key,,}-${stamp}"
@@ -242,6 +260,9 @@ write_runtime_env() {
             printf '%s\n' "$line" >> "$destination"
         fi
     done < "$source_file"
+    for ref in "${PROVIDER_SECRET_REFS[@]}"; do
+        secret_args+=(--secret "wmtewi-r13-08-provider-$ref,type=env,target=WMTEWI_EXTERNAL_KEY_$ref")
+    done
     RUNTIME_SECRETS=("${secret_args[@]}")
 }
 

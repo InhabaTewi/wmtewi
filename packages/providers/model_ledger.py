@@ -34,14 +34,16 @@ class ExternalTarget:
         return target_digest(self.provider, self.model)
 
 
-def available_target(session: Session, model_id: str | None, mode: ExternalMode) -> ExternalTarget:
+def available_target(session: Session, model_id: str | None, mode: ExternalMode,
+                     *, owner: UUID | None = None) -> ExternalTarget:
     choices = session.execute(select(ManagedModel, ManagedProvider).join(ManagedProvider).where(
         ManagedModel.id == model_id,
     ) if model_id else select(ManagedModel, ManagedProvider).join(ManagedProvider)).all()
     for row, provider_row in choices:
         model = ModelInput.model_validate(row.config)
         provider = ProviderInput.model_validate(provider_row.config)
-        if model.enabled and provider.enabled and mode in model.modes and (model_id or mode in model.default_for):
+        if (model.enabled and provider.enabled and model.permits_user(owner) and mode in model.modes
+                and (model_id or mode in model.default_for)):
             return ExternalTarget(row.id, provider, model)
     raise ModelRoutingError("model_unavailable", "所选外部模型不可用")
 
@@ -118,7 +120,7 @@ def reserve(
         session.scalar(select(ManagedProvider.id).where(ManagedProvider.id == model.provider).with_for_update())
         if active_user is None or not active_user.is_active:
             raise ModelRoutingError("account_inactive", "账号不可用", 403)
-        active = available_target(session, target.model_id, mode)
+        active = available_target(session, target.model_id, mode, owner=owner)
         if active != target:
             raise ModelRoutingError("model_changed", "模型配置已变更，请重新选择", 409)
         if "question" not in scopes or not scopes.issubset(granted_scopes(session, active, owner, sid, mode, once)):

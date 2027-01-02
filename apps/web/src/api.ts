@@ -121,7 +121,7 @@ export type ManagedProviderConfig = {
 }
 export type ManagedModelConfig = {
   provider: string; remote_model: string; alias: string; enabled: boolean; modes: string[]
-  default_for: string[]; allowed_scopes: string[]; max_input_tokens: number; max_output_tokens: number
+  default_for: string[]; allowed_user_ids?: string[] | null; allowed_scopes: string[]; max_input_tokens: number; max_output_tokens: number
   daily_calls: number; user_daily_calls: number; daily_cost_micros: number | null
   user_daily_cost_micros: number | null; request_cost_micros: number | null
   price: { currency: string; version: string; input_micros_per_million: number; output_micros_per_million: number } | null

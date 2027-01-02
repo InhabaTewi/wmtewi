@@ -50,7 +50,7 @@ class ManagedChatRouter(ProviderRouter):
         if self.decision.candidate:
             try:
                 with factory() as session:
-                    target = available_target(session, options.model, self.external_mode)
+                    target = available_target(session, options.model, self.external_mode, owner=owner)
                     if once is not None and consent_revision != target.digest:
                         raise ModelRoutingError("target_changed", "外部接收方已变更，请重新确认授权", 409)
                     self.scopes = granted_scopes(session, target, owner, session_id, self.external_mode, once)
@@ -83,7 +83,7 @@ class ManagedChatRouter(ProviderRouter):
             owner = session.get(User, self.owner)
             if owner is None or not owner.is_active:
                 raise ModelRoutingError("account_inactive", "账号不可用", 403)
-            active = available_target(session, target.model_id, self.external_mode)
+            active = available_target(session, target.model_id, self.external_mode, owner=self.owner)
             if active != target or not self.scopes.issubset(granted_scopes(
                 session, active, self.owner, self.session_id, self.external_mode, self.once,
             )):

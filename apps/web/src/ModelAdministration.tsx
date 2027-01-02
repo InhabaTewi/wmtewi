@@ -8,7 +8,7 @@ const providerTemplate = {
 }
 const modelTemplate = {
   provider: '', remote_model: '', alias: '', enabled: false, modes: ['EXTERNAL_ONLY', 'HYBRID_AGENT'],
-  default_for: [], allowed_scopes: ['question'], response_format: 'json_object', token_parameter: 'max_tokens',
+  default_for: [], allowed_user_ids: [], allowed_scopes: ['question'], response_format: 'json_object', token_parameter: 'max_tokens',
   streaming: false, tools: false, vision: false, max_input_tokens: 8000, max_output_tokens: 1024,
   daily_calls: 30, user_daily_calls: 10, daily_cost_micros: null, user_daily_cost_micros: null,
   request_cost_micros: null, price: null,
@@ -65,6 +65,7 @@ export function ModelAdministration({ api }: { api: ApiClient }) {
   return <section className="personal-workspace">
     <h2>外部模型管理</h2>
     <p>端点必须获部署方批准。只填写 Secret 引用名，不在页面输入密钥。价格和限额以百万 token 单价、微货币单位记录。</p>
+    <p>测试模型请在 allowed_user_ids 填写指定测试用户的 UUID。空数组不开放给任何用户；null 不限制用户。</p>
     {catalog && <>
       <details>
         <summary>跨模型每日预算</summary>

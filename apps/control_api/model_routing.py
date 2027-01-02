@@ -70,7 +70,7 @@ def catalog(user: Current, session: Database) -> dict:
     for row, provider_row in session.execute(select(ManagedModel, ManagedProvider).join(ManagedProvider)):
         config = ModelInput.model_validate(row.config)
         provider = ProviderInput.model_validate(provider_row.config)
-        if not (config.enabled and provider.enabled and config.modes):
+        if not (config.enabled and provider.enabled and config.modes and config.permits_user(user.id)):
             continue
         count = session.scalar(select(func.count()).select_from(calls).where(
             calls.owner_id == user.id, calls.model_id == row.id, calls.started_at >= day,
@@ -123,7 +123,7 @@ def consent_preview(body: ConsentInput, user: Current, session: Database, sid: s
     if sid:
         _owned(session, user, sid)
     try:
-        target = available_target(session, body.model, body.mode)
+        target = available_target(session, body.model, body.mode, owner=user.id)
     except ModelRoutingError as exc:
         raise HTTPException(exc.http_status or 503, str(exc)) from exc
     return {"scopes": sorted(granted_scopes(session, target, user.id, sid or "", body.mode, None))}
@@ -146,7 +146,7 @@ def set_consent(body: ConsentInput, user: Current, session: Database, sid: str |
         session.commit()
         return {"scopes": []}
     try:
-        target = available_target(session, body.model, body.mode)
+        target = available_target(session, body.model, body.mode, owner=user.id)
     except ModelRoutingError as exc:
         raise HTTPException(exc.http_status or 503, str(exc)) from exc
     if "question" not in body.scopes or not body.scopes.issubset(target.model.allowed_scopes):
@@ -214,6 +214,8 @@ def put_model(model_id: ModelKey, body: ModelInput, _: Admin, session: Database)
     _enabled()
     if not body.default_for.issubset(body.modes) or (body.default_for and not body.enabled):
         raise HTTPException(422, "默认模型必须启用并允许对应模式")
+    if body.allowed_user_ids is not None and body.default_for:
+        raise HTTPException(422, "限定用户的模型不能设为全局默认")
     if "question" not in body.allowed_scopes:
         raise HTTPException(422, "模型必须允许单独授权当前问题")
     if body.price is None and any(limit is not None for limit in (

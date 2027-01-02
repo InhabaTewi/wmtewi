@@ -1,4 +1,5 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -63,6 +64,7 @@ class ModelInput(BaseModel):
     alias: str = Field(min_length=1, max_length=100)
     enabled: bool = False
     default_for: set[ExternalMode] = Field(default_factory=set)
+    allowed_user_ids: set[UUID] | None = Field(default=None, max_length=100)
     modes: set[ExternalMode] = Field(default_factory=set)
     allowed_scopes: ScopeSet = Field(default_factory=lambda: {"question"})
     response_format: Literal["json_object", "prompt"] = "json_object"
@@ -78,3 +80,6 @@ class ModelInput(BaseModel):
     user_daily_cost_micros: int | None = Field(default=None, ge=0, le=10**12)
     request_cost_micros: int | None = Field(default=None, ge=0, le=10**12)
     price: Price | None = None
+
+    def permits_user(self, owner: UUID | None) -> bool:
+        return self.allowed_user_ids is None or owner in self.allowed_user_ids
