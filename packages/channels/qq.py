@@ -506,12 +506,14 @@ def cancel_onebot_recalled_event(session: Session, event: OneBotEvent) -> bool:
         or event.notice_type not in {"group_recall", "friend_recall"}
         or event.self_id is None
         or event.message_id is None
+        or event.user_id is None
     ):
         return False
     statement = select(ChannelEvent).where(
         ChannelEvent.channel == "qq",
         ChannelEvent.bot_id == str(event.self_id),
         ChannelEvent.message_id == str(event.message_id),
+        ChannelEvent.channel_user_key == str(event.user_id),
         ChannelEvent.status.in_(("PENDING", "PROCESSING", "GENERATED")),
     )
     if event.notice_type == "group_recall":

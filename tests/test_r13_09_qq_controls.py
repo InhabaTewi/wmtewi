@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from packages.channels.qq import QQChannelService, QQRateLimitError
+from packages.channels.qq import QQChannelService, QQRateLimitError, cancel_onebot_recalled_event
 from packages.channels.qq_identity import (
     QQBindingError,
     accept_qq_binding_code,
@@ -21,6 +21,7 @@ from packages.persistence.models import (
 )
 from packages.schemas.channel import ChannelMessage
 from packages.schemas.qq_management import QQRuntimePolicyPatch
+from packages.schemas.qq import OneBotEvent
 from packages.providers.router import ProviderRouter
 
 
@@ -37,6 +38,36 @@ def _user(session: Session, *, admin: bool = False) -> User:
     session.add(user)
     session.flush()
     return user
+
+
+@pytest.mark.parametrize("group", [None, "1900000100"])
+def test_qq_recall_scopes_colliding_message_ids_to_sender(session, group):
+    entries = []
+    for sender in ("1900001001", "1900001002"):
+        scope = f"group:{group}:user:{sender}" if group else f"private:{sender}"
+        owner = _user(session)
+        session.add(SessionRecord(
+            id=f"qq:{scope}", channel="qq", user_id=str(owner.id),
+            owner_user_id=owner.id, channel_user_key=sender,
+        ))
+        session.flush()
+        entry = ChannelEvent(
+            channel="qq", raw_event_id=f"bot:1900000000:{scope}:message:1",
+            bot_id="1900000000", group_id=group, message_id="1",
+            channel_user_key=sender, channel_session_key=scope, status="GENERATED",
+            user_id=owner.id, chat_session_id=f"qq:{scope}",
+        )
+        session.add(entry)
+        entries.append(entry)
+    session.commit()
+    recall = OneBotEvent(
+        post_type="notice", notice_type="group_recall" if group else "friend_recall",
+        self_id="1900000000", message_id="1", group_id=group, user_id="1900001002",
+    )
+    assert cancel_onebot_recalled_event(session, recall)
+    assert [entry.status for entry in entries] == ["GENERATED", "CANCELLED"]
+    assert not cancel_onebot_recalled_event(session, recall.model_copy(update={"user_id": None}))
+    assert entries[0].status == "GENERATED"
 
 
 def test_qq_binding_requires_proof_on_both_channels_and_revokes(session):

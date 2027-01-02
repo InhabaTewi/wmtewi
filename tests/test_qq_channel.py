@@ -551,7 +551,7 @@ async def test_recall_during_generation_cancels_before_outbound(tmp_path, monkey
                 recall_session,
                 OneBotEvent(
                     post_type="notice", notice_type="friend_recall",
-                    self_id="100", message_id="44",
+                    self_id="100", message_id="44", user_id="12345",
                 ),
             )
         assert cancelled is True
