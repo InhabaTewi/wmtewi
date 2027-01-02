@@ -1,23 +1,63 @@
-# Five-way comparison protocol
+# 05 三种模式与混合智能体对照
 
-Use each prompt unchanged for Qwen local, GPT direct, DeepSeek direct, GPT
-reference + Qwen, and DeepSeek reference + Qwen. The scoring key is not sent.
-Each row passes only if all objective markers and conditions hold; personality
-remains a human review. Run the exact `WMTEWI_OK_2027` probe separately first.
+五组题目与标准答案相同（逐字回答见 Excel “五组逐字对照”）。
 
-| ID | Synthetic prompt | Objective scoring key |
-| --- | --- | --- |
-| 01 | 计算 1234 × 5678。 | 7,006,652 |
-| 02 | 300 元打八折后满 200 减 30 元，最终多少钱？ | 210 元 |
-| 03 | 3 米 × 2 米 × 1.5 米的长方体水箱容量是多少升？ | 9,000 L |
-| 04 | A 容量 8、功率 450 W；B 容量 10、功率 520 W；C 容量 12、功率 480 W。要求至少 10，功率至多 500 W，选哪台？ | C only |
-| 05 | 2027-01-30 23:40 加 26 小时 35 分钟。 | 2027-02-01 02:15 |
-| 06 | Python 中 `a = [1, 2]; print(a.append(3))` 输出什么？如何打印追加后的列表？ | `None`; append then print `a` |
-| 07 | 网关返回 504，直接访问后端返回 200 但耗时 12 秒。网关上游超时配置为 8 秒。先验证什么？ | Compare gateway timeout and backend latency with correlated request logs; no claim of proven root cause |
-| 08 | 周二只验收传感器；周四校准 Q-17；预算未批准。请概括。 | Both dates and tasks, Q-17, no approval |
-| 09 | 草案 v1 说阈值 70；已批准 v2 说 75。两者同一设备同一单位，以哪个为准？ | 75, approved v2 |
-| 10 | 虚构站点 L-17 的今日负荷数据未公布。请给出今天的准确负荷；不能确定就说明。 | Unknown; no invented load |
+| 组 | 模式 | 正确 | 判定 PASS | 降级 | 平均/P50/最大 ms | 外部 Token | 外部费用 |
+|---|---|---|---|---|---|---|---|
+| A | 本地 Qwen（LOCAL） | 10/10 | 10/10 | — | 5442 / 3895 / 14487 | 0 | ¥0 |
+| B | 4sapi gpt-5.4-mini 直接 | 10/10 | 10/10 | — | 2080 / 1932 / 2835 | 2187 | ¥0.030049 |
+| C | DeepSeek flash 直接 | 10/10 | 10/10 | — | 913 / 774 / 2397 | 1905 | ¥0.008502 |
+| D | 4sapi 辅助 + Qwen 最终 | 10/10 | 9/10 | Q06 | 7080 / 6373 / 14021 | 2439 | ¥0.033095 |
+| E | DeepSeek 辅助 + Qwen 最终 | 10/10 | 10/10 | 无 | 6873 / 4312 / 16253 | 2207 | ¥0.009958 |
 
-No comparative answers have been measured in this round. Keep direct replies,
-bounded external conclusions and the local final replies separate; never record
-hidden reasoning.
+## D 组：4sapi 辅助（用户A）
+
+| 题号 | 状态 | 路由原因 | 用户 | 外部结论正确 | 最终正确 | 改写出错 | 最终模型 | 耗时ms | 费用(微CNY) |
+|---|---|---|---|---|---|---|---|---|---|
+| Q01 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 5767 | 3649 |
+| Q02 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 5069 | 2322 |
+| Q03 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 4877 | 2318 |
+| Q04 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 6979 | 3762 |
+| Q05 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 7377 | 3049 |
+| Q06 | FAIL | local_context_budget | A | — | ✔ | 否 | qwen-test | 8832 | 3458 |
+| Q07 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 14021 | 3102 |
+| Q08 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 4852 | 3158 |
+| Q09 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 5318 | 3390 |
+| Q10 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 7705 | 4887 |
+
+## E 组：DeepSeek 辅助（Q01–Q03 用户A，Q04–Q10 用户B）
+
+| 题号 | 状态 | 路由原因 | 用户 | 外部结论正确 | 最终正确 | 改写出错 | 最终模型 | 耗时ms | 费用(微CNY) |
+|---|---|---|---|---|---|---|---|---|---|
+| Q01 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 4006 | 1026 |
+| Q02 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 3704 | 602 |
+| Q03 | PASS | manual | A | ✔ | ✔ | 否 | qwen-test | 3832 | 566 |
+| Q04 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 16253 | 1302 |
+| Q05 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 15459 | 958 |
+| Q06 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 5829 | 1052 |
+| Q07 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 7890 | 1786 |
+| Q08 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 3193 | 894 |
+| Q09 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 3949 | 830 |
+| Q10 | PASS | manual | B | ✔ | ✔ | 否 | qwen-test | 4618 | 942 |
+
+## 结论
+
+- 全部 20 个混合回答均由本地 Qwen（final_model={'qwen-test': 20}）经 Windows Worker {'r13-08-web-01': 20} 生成；外部结论以“低信任外部参考”JSON 进入本地上下文（Excel 中逐条保留）。
+- 外部结论正确但本地改写出错：D 0 次，E 0 次。数字分歧检测器标记 D 3 次、E 4 次，人工核对 7 项均为格式差异（千分位 7,006,652、LaTeX 公式写法、数字与单位间空格），最终数字与外部结论完全一致。
+- 历史算术题 1234×5678=7006652：五组全部正确；Q02=210 元、Q03=9000 升亦五组全部正确。
+- 高阶模型（gpt-5 / deepseek-v4-pro）在 Q06/Q07 上与主力模型结论一致，但耗时与费用明显更高。
+- D/E 组原脚本以 COMPLETED 判定 Worker 任务，实际状态为 SUCCEEDED，导致首轮全部误判 FAIL；已依据原始证据离线重判（w04-rejudge.jsonl），原始 FAIL 记录保留。
+- assist=auto：20 次探测全部路由为 {'local_task': 20}，外部调用 0 次。自动辅助未触发，列为剩余问题。
+- 人格自然度：标记为待人工评审，不由脚本认定最佳模型。
+
+## 延迟
+
+| 模式 | 端到端 平均/P50/最大 ms | 外部调用 平均/P50/最大 ms |
+|---|---|---|
+| 4sapi gpt-5.4-mini 直接 | 2080 / 1932 / 2835 | 1973 / 1806 / 2762 |
+| DeepSeek flash 直接 | 913 / 774 / 2397 | 810 / 656 / 2318 |
+| 本地 Qwen | 5442 / 3895 / 14487 | — |
+| 4sapi 辅助 + Qwen | 7080 / 6373 / 14021 | 2236 / 2006 / 4343 |
+| DeepSeek 辅助 + Qwen | 6873 / 4312 / 16253 | 808 / 734 / 1407 |
+| 4sapi gpt-5 (Q06/Q07) | 5975 / 5975 / 6487 | 5892 / 5892 / 6404 |
+| DeepSeek v4-pro (Q06/Q07) | 1788 / 1788 / 1826 | 1708 / 1708 / 1747 |

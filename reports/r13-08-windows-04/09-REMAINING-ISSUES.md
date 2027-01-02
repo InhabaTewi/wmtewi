@@ -1,10 +1,15 @@
-# Remaining issues
+# 09 剩余问题
 
-- Replace the chat-exposed credentials with new limited-scope credentials.
-- Verify exact 4sapi account origin, group rate, CNY-effective model prices,
-  balance and account model list. Verify DeepSeek balance, currency and list.
-- Deploy the guarded code to the isolated candidate and prove both providers
-  generate using the Core. Complete direct tests before any GPU handoff.
-- Provider protocol compatibility, five-way response/quality comparison,
-  private-data consent, actual charges, and end-to-end browser acceptance are
-  unverified. No production or QQ work is authorized by this result.
+| 编号 | 级别 | 问题 | 建议 |
+|---|---|---|---|
+| R1 | 中 | assist=auto 对复杂题全部判为 local_task，自动辅助实际从未触发；目前需用户手动选择“辅助”。 | R13-09 前可调阈值/分类器，或在 UI 提示手动辅助 |
+| R2 | 中 | 长外部参考可能被 local_context_budget 丢弃（D-Q06），此时仍计费但未被利用。 | 外发前按本地预算限制参考长度，或预算不足时不发起外部调用 |
+| R3 | 中 | Windows GPU 驱动出现 nvlddmkm 事件153（含无 WMTEWI 负载时）。孤儿进程已修复，但驱动 TDR 本身仍可能导致单次 503。 | 更新驱动/排查其他 GPU 占用程序；保留 Worker 自动恢复 |
+| R4 | 低 | DeepSeek 余额只显示到分，无法逐笔对账；本地账本按峰时价计，实际按空闲价（周六）扣费约一半。 | 价格版本增加时段；以本地账本为准 |
+| R5 | 低 | 人格自然度仅做了脚本外的人工评审标记，未做正式盲评。 | R13-09 或人格阶段人工评审 |
+| R6 | 低 | f9001f5 孤儿进程修复只在 joint 运行目录临时应用验证过，已撤销；正式候选 Worker 需随下一次部署带上该提交。 | 下一次 Windows Worker 部署时切换到包含 f9001f5 的版本 |
+| R7 | 提醒 | 两把临时 Key 已从项目环境清理，但仍在供应商平台有效。 | 用户在 4sapi 与 DeepSeek 控制台撤销/删除 |
+
+## 本轮修复
+
+- f9001f5：`r12c_model_service._stop_owned` 在优雅停止失败后强制结束仍存活进程（新增 `_kill_owned`）；`gpu_pool._admit` 在 `drain()` 异常时仍调用 `release()`。新增 2 个回归测试（旧代码失败、新代码通过）。后端全量 856：848 PASS / 8 SKIP / 0 FAIL；前端 vitest 42/42，构建通过。

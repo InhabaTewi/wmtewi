@@ -1,8 +1,39 @@
-# 4sapi GPT
+# 03 4sapi GPT 结果
 
-No authenticated model list or inference yet. Do not infer model availability
-from a site-wide list, or treat a returned model label as independent proof of
-the upstream provider. Obtain the account's actual GPT model IDs and per-model
-protocols, and pick one affordable Chat Completions model. Confirm the configured
-group, cash-equivalent input/output/cache pricing, billing minimum and balance
-before generation. See [the platform pricing guide](https://s.apifox.cn/apidoc/docs-site/5471649/8271751m0).
+- 平台可用 GPT 文本模型（/models 实际列出，24 个）：gpt-4.1, gpt-4.1-mini, gpt-4.1-nano, gpt-4o-mini, gpt-5, gpt-5-mini, gpt-5-nano, gpt-5.1, gpt-5.2, gpt-5.4, gpt-5.4-mini, gpt-5.4-nano, gpt-5.5, gpt-5.6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-6-astra, gpt-6-luna, gpt-6-sol, gpt-6.1-sol, gpt-6.1-terra, gpt-6.2-astra, gpt-6.2-sol, gpt-6.3-astra。
+- 本轮真实测试：**gpt-5.4-mini**（主力，响应模型 gpt-5.4-mini-2026-03-17，max_completion_tokens，reasoning_effort=low）与 **gpt-5**（高阶，仅 Q06/Q07）。
+
+## B 组：gpt-5.4-mini 仅线上直接回答（Worker 全部 OFFLINE）
+
+| 题号 | 题目 | 状态 | 正确 | 总耗时ms | Token | 费用(微CNY) |
+|---|---|---|---|---|---|---|
+| Q01 | 1234×5678 | PASS | ✔ | 1779 | 128 | 1774 |
+| Q02 | 打折满减 | PASS | ✔ | 1779 | 146 | 1842 |
+| Q03 | 水箱容量 | PASS | ✔ | 1915 | 164 | 2265 |
+| Q04 | 多条件选择 | PASS | ✔ | 1967 | 263 | 3124 |
+| Q05 | 日期时间 | PASS | ✔ | 1950 | 165 | 1894 |
+| Q06 | 代码错误 | PASS | ✔ | 2728 | 315 | 4913 |
+| Q07 | 故障分析 | PASS | ✔ | 2835 | 318 | 5074 |
+| Q08 | 资料归纳 | PASS | ✔ | 1849 | 245 | 3038 |
+| Q09 | 冲突资料 | PASS | ✔ | 2107 | 261 | 3473 |
+| Q10 | 不确定性 | PASS | ✔ | 1889 | 182 | 2652 |
+
+正确 10/10，平均/P50/最大耗时 2080 / 1932 / 2835 ms，Token 2187，费用 ¥0.030049。
+
+## gpt-5（高阶）
+
+| 题号 | 状态 | 耗时ms | Token | 费用(微CNY) |
+|---|---|---|---|---|
+| BH-Q06-4sapi | PASS | 5463 | 631 | 26475 |
+| BH-Q07-4sapi | PASS | 6487 | 514 | 20844 |
+
+## 日常与上下文场景
+
+| 编号 | 问题 | 授权范围 | 状态 | 耗时ms | 回答摘录 |
+|---|---|---|---|---|---|
+| E01 | 今天下班路上看到一大片橘红色的晚霞，心情一下子变好了。 | question | PASS | 1854 | 真好呀，晚霞有时候真的像给一天轻轻收了个尾。橘红色的天空一出现，心情也会跟着亮起来。希望你今晚也能把这份好心情继续带回家。 |
+| E02 | 未梦，用你自己的口吻简单介绍一下你自己吧，两三句话就好。 | question+persona | PASS | 2213 | 你好，我是未梦，一个会认真陪你聊天、尽量把复杂事情说简单的助手。平时我喜欢用温和、直接的方式帮你整理思路、回答问题，也很乐意陪你一起想办法。 |
+| E03 | 中国古典文学四大名著分别是哪四部？ | question | PASS | 1855 | 中国古典文学“四大名著”通常指： 1. 《红楼梦》 2. 《三国演义》 3. 《水浒传》 4. 《西游记》 |
+| E07 | 我刚才说下班路上看到了什么？ | question+history | PASS | 1717 | 你刚才说你在下班路上看到了“一大片橘红色的晚霞”。 |
+
+E07 刷新后会话恢复：PASS。

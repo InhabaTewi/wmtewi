@@ -1,9 +1,39 @@
-# Official DeepSeek
+# 04 DeepSeek 官方结果
 
-The [official pricing page](https://api-docs.deepseek.com/quick_start/pricing/)
-documents `deepseek-flash` and `deepseek-v4-pro` and advertises JSON output.
-This is not this account's model inventory or a compatibility test of WMTEWI.
-The published USD peak cache-hit/input/output rates per million tokens are
-0.006/0.30/1.20 for Flash and 0.044/1.32/3.96 for Pro. Start with Flash; use
-the highest applicable rate in the account's confirmed billing currency when
-reserving cost. Do not infer account balance or convert an undocumented rate.
+- 官方 /models 列出：deepseek-flash, deepseek-v4-pro。两者均真实测试。
+- deepseek-flash 为主力（thinking disabled，max_tokens），deepseek-v4-pro 为高阶（Q06/Q07）。
+
+## C 组：deepseek-flash 仅线上直接回答（Worker 全部 OFFLINE）
+
+| 题号 | 题目 | 状态 | 正确 | 总耗时ms | Token | 费用(微CNY) |
+|---|---|---|---|---|---|---|
+| Q01 | 1234×5678 | PASS | ✔ | 510 | 96 | 306 |
+| Q02 | 打折满减 | PASS | ✔ | 592 | 139 | 554 |
+| Q03 | 水箱容量 | PASS | ✔ | 693 | 131 | 502 |
+| Q04 | 多条件选择 | PASS | ✔ | 658 | 227 | 910 |
+| Q05 | 日期时间 | PASS | ✔ | 1117 | 159 | 654 |
+| Q06 | 代码错误 | PASS | ✔ | 877 | 237 | 1092 |
+| Q07 | 故障分析 | PASS | ✔ | 2397 | 350 | 2074 |
+| Q08 | 资料归纳 | PASS | ✔ | 571 | 203 | 814 |
+| Q09 | 冲突资料 | PASS | ✔ | 857 | 207 | 870 |
+| Q10 | 不确定性 | PASS | ✔ | 854 | 156 | 726 |
+
+正确 10/10，平均/P50/最大耗时 913 / 774 / 2397 ms，Token 1905，费用（峰时价）¥0.008502。
+
+## deepseek-v4-pro（高阶）
+
+| 题号 | 状态 | 耗时ms | Token | 费用(微CNY) |
+|---|---|---|---|---|
+| CH-Q06-deepseek | PASS | 1826 | 248 | 4338 |
+| CH-Q07-deepseek | PASS | 1750 | 193 | 3087 |
+
+## 日常与上下文场景
+
+| 编号 | 问题 | 授权范围 | 状态 | 耗时ms | 回答摘录 |
+|---|---|---|---|---|---|
+| E01 | 今天下班路上看到一大片橘红色的晚霞，心情一下子变好了。 | question | PASS | 780 | 晚霞真的很治愈，橘红色一大片铺开的时候，好像一整天的疲惫都被轻轻接住了。能在这个点遇到这样的天空，挺幸运的。 |
+| E02 | 未梦，用你自己的口吻简单介绍一下你自己吧，两三句话就好。 | question+persona | PASS | 917 | 我是因幡未梦，住在永远亭附近的兔子，平时最爱到处找乐子、耍点小聪明逗人开心。别看我喜欢恶作剧，其实心里还是挺照顾伙伴们的，你要是来玩，可得留神别被我骗了哦～ |
+| E03 | 中国古典文学四大名著分别是哪四部？ | question | PASS | 700 | 中国古典文学四大名著是《三国演义》《水浒传》《西游记》《红楼梦》。 |
+| E07 | 我刚才说下班路上看到了什么？ | question+history | PASS | 546 | 你说你下班路上看到了一大片橘红色的晚霞，心情一下子变好了。 |
+
+E07 刷新后会话恢复：PASS。

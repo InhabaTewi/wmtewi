@@ -1,32 +1,9 @@
-# Hidden secret entry and test cleanup
+# 10 使用说明（R13-08 真实供应商）
 
-Revoke the chat-exposed keys first. Do not paste the new keys into chat or the
-Web admin UI. In a Windows terminal run the following only to open an
-interactive, approved Aliyun session:
-
-```powershell
-ssh -o StrictHostKeyChecking=yes -o UpdateHostKeys=no AliyunServer2
-```
-
-From the verified R13-08 candidate deployment checkout on the remote host,
-run the helper once for each vendor and paste the new key only at the hidden
-prompt:
-
-```bash
-bash scripts/r13_08_provider_secret.sh FOURSAPI_TEST
-bash scripts/r13_08_provider_secret.sh DEEPSEEK_TEST
-```
-
-Use the official candidate deploy tool (verified backup, isolated Core/Web,
-and matching Windows pins). Attach each existing secret with
-`--provider-secret-ref FOURSAPI_TEST` or `--provider-secret-ref DEEPSEEK_TEST`.
-These options take references only. Never put their values in `core.env`.
-Keep both models disabled until the account rate, balance, authorized test
-users and outbound origin are confirmed. Enable only for those test users
-and leave `default_for` empty. A directory probe does not verify generation.
-
-After testing, disable both targets, drain reserved calls, and redeploy
-without the test references. Verify the replacement Core does not have those
-environment variable names, then remove the two scoped Podman secrets and
-retire any stopped candidate container still configured to carry them. Keep a
-separate pre-test rollback. Revoke the keys in their vendor consoles.
+1. **日常聊天**：保持“本地”模式。零外部费用，人格与隐私完全在本机；本轮本地 Qwen 十题 10/10。
+2. **复杂问题**：选择“混合”并手动开启辅助（目前 auto 不会自动触发）。推荐 DeepSeek flash（快、便宜），需要更稳妥时用 4sapi gpt-5.4-mini。最终回答仍由未梦（本地 Qwen）输出。
+3. **GPU 不可用时**：选择“仅线上”，无需本地 Worker 即可聊天。
+4. **授权**：每次外发前会显示将要发送的内容类别；仅勾选需要的类别（当前问题 / 历史 / 记忆 / 知识 / 文件 / 人格），可随时撤销，撤销后不再发送。
+5. **用量**：在“管理外发授权与用量”中点击“查看最近用量”查看 Token 与 CNY 费用。
+6. **管理员**：在模型路由管理中启停 Provider/模型、调整日调用与费用上限，修改即时生效。
+7. **凭据**：Key 只通过服务器 Podman Secret 配置，不要粘贴到聊天、代码或文档中。本轮两把临时 Key 已从项目环境删除，请在供应商控制台撤销。
