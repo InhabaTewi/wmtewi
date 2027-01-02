@@ -65,8 +65,9 @@ if ($LocalCore -or $SkipForward) {
     }
     $requestedPort = [int]$Matches[1]
     $r1308 = $SkipForward -and $requestedPort -eq 25336 -and $WorkerId -cmatch '^r13-08-[a-z0-9-]+$'
-    $r1307 = $requestedPort -notin @($CoreTunnelPort,25336,25337) -and $WorkerId -cmatch '^r13-07-[a-z0-9-]+$'
-    if (-not ($r1307 -or $r1308)) {
+    $r1309 = $SkipForward -and $requestedPort -eq 25346 -and $WorkerId -cmatch '^r13-09-[a-z0-9-]+$'
+    $r1307 = $requestedPort -notin @($CoreTunnelPort,25336,25337,25346,25347) -and $WorkerId -cmatch '^r13-07-[a-z0-9-]+$'
+    if (-not ($r1307 -or $r1308 -or $r1309)) {
         throw 'Core port and Worker identity do not belong to the same candidate'
     }
     $CoreHealthUrl = "$Core/health"
