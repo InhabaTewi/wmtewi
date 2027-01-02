@@ -563,3 +563,75 @@ async def test_recall_during_generation_cancels_before_outbound(tmp_path, monkey
         assert result.action == "ignored"
         assert sender.sent == []
     engine.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("kind", "binding", "expected_owner"),
+    [("private", None, False), ("private", "active", True), ("private", "revoked", False), ("group", "active", False)],
+)
+async def test_qq_personal_memory_only_for_bound_private_identity(session, monkeypatch, kind, binding, expected_owner):
+    from datetime import UTC, datetime
+
+    from packages.chat import service as chat_service
+    from packages.persistence.models import QQIdentityBinding, User
+
+    web_user = User(display_name="web", username="web-a", auth_type="password", is_active=True)
+    session.add(web_user)
+    session.flush()
+    if binding is not None:
+        session.add(QQIdentityBinding(
+            provider_subject="12345", user_id=web_user.id,
+            revoked_at=datetime.now(UTC) if binding == "revoked" else None,
+        ))
+        session.flush()
+    captured: dict[str, object] = {}
+
+    async def fake_chat(self, request, debug_observer=None, **kwargs):
+        captured["session_id"] = request.session_id
+        captured["memory_owner"] = kwargs.get("memory_owner")
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(chat_service.ChatService, "chat", fake_chat)
+    session_key = "private:12345" if kind == "private" else "group:555:user:12345"
+    message = ChannelMessage(
+        channel="qq", channel_user_key="12345", channel_session_key=session_key,
+        message_type="text", content="记住我喜欢青绿色", raw_event_id=f"message:{kind}:{binding}",
+    )
+    with pytest.raises(RuntimeError):
+        await QQChannelService(session, ProviderRouter(external=FakeProvider())).process(
+            message, display_name="测试用户", message_id="9",
+            outbound_sender=RecordingSender(), outbound_enabled=False,
+            outbound_kind=kind, outbound_target="12345" if kind == "private" else "555",
+            personal_memory=True,
+        )
+    assert captured["memory_owner"] == (web_user.id if expected_owner else None)
+
+
+def test_personal_memory_recalled_in_owned_qq_private_session_but_not_group(session):
+    from packages.memory.service import MemoryService
+    from packages.persistence.models import MemoryAtomRecord, SessionRecord, User
+
+    owner = User(display_name="web", username="web-b", auth_type="password", is_active=True)
+    session.add(owner)
+    session.flush()
+    session.add(MemoryAtomRecord(
+        type="preference", subject_id=str(owner.id), persona_id="inaba", content="我喜欢青绿色",
+        scope="personal", importance=0.7, confidence=1.0, confirmed=True, source_runtime_mode="human",
+    ))
+    session.add_all([
+        SessionRecord(id="qq:private:12345", channel="qq", user_id=str(owner.id),
+                      owner_user_id=owner.id, channel_user_key="12345"),
+        SessionRecord(id="qq:group:555:user:12345", channel="qq", user_id=str(owner.id),
+                      owner_user_id=owner.id, channel_user_key="12345"),
+    ])
+    session.flush()
+    service = MemoryService(session)
+
+    def recalled(session_id: str) -> list[str]:
+        return [atom.content for atom in service.by_context(
+            persona_id="inaba", subject_id=str(owner.id), session_id=session_id, allow_personal=True,
+        )]
+
+    assert recalled("qq:private:12345") == ["我喜欢青绿色"]
+    assert recalled("qq:group:555:user:12345") == []

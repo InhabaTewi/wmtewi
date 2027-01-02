@@ -74,6 +74,8 @@ class Settings(BaseSettings):
     qq_batch_max_wait_ms: int = Field(default=3000, ge=1500, le=3000)
     qq_batch_max_items: int = Field(default=5, ge=2, le=5)
     qq_known_bot_user_ids: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Personal memory follows a QQ identity only in private chat and only once it is bound to a Web account.
+    qq_private_personal_memory_enabled: bool = False
     qq_outbound_enabled: bool = False
     qq_napcat_api_base_url: str | None = None
     qq_napcat_access_token: SecretStr | None = None

@@ -112,6 +112,8 @@ case "$ACTION" in
         channel_token="$(env_value "$R1_DIR/core.env" QQ_CHANNEL_TOKEN)"
         allowlist="$(env_value "$R1_DIR/core.env" QQ_GROUP_ALLOWLIST)"
         [[ -n "$db_url" && -n "$channel_token" && -n "$allowlist" ]] || die "R1 runtime values are incomplete"
+        # A third synthetic group carries the second independent rule set in the R13-09 acceptance.
+        [[ ",$allowlist," == *",1900000102,"* ]] || allowlist="$allowlist,1900000102"
         napcat_token="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40)"
         cat > "$CONFIG.tmp" <<EOF
 APP_ENV=development
@@ -140,6 +142,7 @@ QQ_BATCH_WINDOW_MS=1000
 QQ_BATCH_MAX_WAIT_MS=3000
 QQ_BATCH_MAX_ITEMS=5
 QQ_KNOWN_BOT_USER_IDS=1900009999
+QQ_PRIVATE_PERSONAL_MEMORY_ENABLED=true
 QQ_OUTBOUND_ENABLED=true
 QQ_NAPCAT_API_BASE_URL=http://$CONTRACT_IP:8081
 QQ_NAPCAT_ACCESS_TOKEN=$napcat_token

@@ -5,7 +5,7 @@ import logging
 import re
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -46,6 +46,25 @@ def _recall_terms(text: str) -> set[str]:
         elif word not in _STOP_WORDS:
             terms.add(word.removesuffix("s") if len(word) > 4 else word)
     return terms
+
+
+QQ_PRIVATE_SESSION_PREFIX = "qq:private:"
+
+
+def personal_memory_session(record: SessionRecord | None) -> bool:
+    """Sessions whose owner may use personal memory: Web sessions and owned QQ private chats."""
+    if record is None or record.owner_user_id is None:
+        return False
+    return record.channel == "web" or (
+        record.channel == "qq" and record.id.startswith(QQ_PRIVATE_SESSION_PREFIX)
+    )
+
+
+def personal_memory_session_condition():
+    return or_(
+        SessionRecord.channel == "web",
+        and_(SessionRecord.channel == "qq", SessionRecord.id.startswith(QQ_PRIVATE_SESSION_PREFIX)),
+    )
 
 
 class MemoryNotFoundError(Exception):
@@ -160,8 +179,8 @@ class MemoryService:
             return []
         group_key = qq_memory_group(record)
         personal = (
-            allow_personal and record is not None and record.channel == "web"
-            and record.owner_user_id is not None and str(record.owner_user_id) == subject_id
+            allow_personal and personal_memory_session(record)
+            and str(record.owner_user_id) == subject_id
         )
         if query is not None and not personal_recall_requested(query):
             personal = False

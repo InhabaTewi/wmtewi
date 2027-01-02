@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from packages.chat.service import ChatService
 from packages.channels.outbound import QQOutboundError, QQOutboundResult, QQOutboundSender
 from packages.knowledge.service import KnowledgeService
+from packages.memory.service import personal_memory_session
 from packages.persistence.models import (
     ChannelEvent, CharacterCard, CharacterScopeBinding, OAuthAccount, QQIdentityBinding,
     SessionRecord, User,
@@ -152,6 +153,8 @@ class QQChannelService:
         per_minute_reply_limit: int = 5,
         batch_tail: tuple[OneBotAdaptation, ...] = (),
         trigger_reason: str | None = None,
+        personal_memory: bool = False,
+        allow_knowledge_embedding: bool = True,
     ) -> ChannelProcessResult:
         self._lock_event_claim()
         if batch_tail:
@@ -246,7 +249,15 @@ class QQChannelService:
             return ChannelProcessResult(reply=None, action="ignored")
         try:
             card_id = self._resolve_card_id(outbound_kind, outbound_target)
-            result = await ChatService(self.session, self.router, self.knowledge_service).chat(
+            memory_owner = (
+                user.id if personal_memory and outbound_kind == "private" and self._bound_identity(message.channel_user_key, user)
+                and personal_memory_session(chat_session) and chat_session.owner_user_id == user.id
+                else None
+            )
+            knowledge_reader = self.knowledge_service
+            if memory_owner is not None and knowledge_reader is not None:
+                knowledge_reader = knowledge_reader.for_user_chat(memory_owner)
+            result = await ChatService(self.session, self.router, knowledge_reader).chat(
                 ChatRequest(
                     channel="qq",
                     session_id=chat_session.id,
@@ -258,7 +269,9 @@ class QQChannelService:
                            if len(new_messages) > 1 else {}),
                     },
                     card_id=card_id,
-                )
+                ),
+                memory_owner=memory_owner,
+                allow_knowledge_embedding=allow_knowledge_embedding,
             )
         except Exception:
             self.session.execute(
@@ -407,6 +420,10 @@ class QQChannelService:
                 return QQOutboundResult(enabled=True, status="delivery_unknown")
             return QQOutboundResult(enabled=True, status=f"failed:{exc.code}")
         return QQOutboundResult(enabled=False, status="disabled")
+
+    def _bound_identity(self, channel_user_key: str, user: User) -> bool:
+        binding = self.session.get(QQIdentityBinding, channel_user_key)
+        return binding is not None and binding.revoked_at is None and binding.user_id == user.id
 
     def _resolve_user(self, channel_user_key: str, display_name: str) -> User:
         binding = self.session.get(QQIdentityBinding, channel_user_key)

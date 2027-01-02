@@ -624,6 +624,8 @@ async def _process_qq_batch(
             per_minute_reply_limit=policy.per_minute_reply_limit,
             batch_tail=batch[1:],
             trigger_reason=reason[:32],
+            personal_memory=dependencies.settings.qq_private_personal_memory_enabled,
+            allow_knowledge_embedding=dependencies.personal_gte_available(knowledge_service),
         )
     except QQRateLimitError as exc:
         session.rollback()

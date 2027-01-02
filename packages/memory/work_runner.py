@@ -18,7 +18,7 @@ from packages.memory.extraction import (
     SEMANTIC_EXTRACTION_PROMPT, ExtractedFact, SemanticExtraction, extract_fact, grounded_semantic_fact,
     semantic_eligible,
 )
-from packages.memory.service import MemoryNotFoundError, MemoryService
+from packages.memory.service import MemoryNotFoundError, MemoryService, personal_memory_session_condition
 from packages.memory.work_queue import MEMORY_WORK, claim, enqueue, finish, leased, record_failure
 from packages.persistence.models import KnowledgeCollection, Message, PersonalSessionSummary, PersonalWork, SessionRecord, User
 from packages.providers.base import LLMProvider, ProviderError, ProviderResponseError, ProviderUnavailableError
@@ -156,7 +156,7 @@ class PersonalWorkRunner:
             if kind in {"extract", "summary"}:
                 message = session.scalar(select(Message).join(SessionRecord, SessionRecord.id == Message.session_id).where(
                     Message.id == target, Message.role == "user", SessionRecord.owner_user_id == owner,
-                    SessionRecord.channel == "web",
+                    personal_memory_session_condition(),
                 ))
                 if message is None:
                     raise MemoryNotFoundError(str(target))
@@ -233,11 +233,13 @@ class PersonalWorkRunner:
                 service.store_personal_vector(owner, job.memory, self.embedding.model_id, vectors)
                 result_id = job.memory.id
             elif kind == "summary":
-                if not session.scalar(select(SessionRecord.id).where(
-                    SessionRecord.id == job.session_id, SessionRecord.owner_user_id == owner, SessionRecord.channel == "web",
-                )):
+                channel = session.scalar(select(SessionRecord.channel).where(
+                    SessionRecord.id == job.session_id, SessionRecord.owner_user_id == owner,
+                    personal_memory_session_condition(),
+                ))
+                if channel is None:
                     raise MemoryNotFoundError(job.session_id)
-                entries = summarize_history(session, visible_history(job.session_id, str(owner), "web"))
+                entries = summarize_history(session, visible_history(job.session_id, str(owner), channel))
                 session.merge(PersonalSessionSummary(
                     session_id=job.session_id, owner_id=owner, source_ids=[str(entry.source_message_id) for entry in entries],
                 ))

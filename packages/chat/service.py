@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session
 from packages.context_builder.builder import ContextBuilder
 from packages.inference_jobs.service import EXACT_ONLY_JOB_TYPE, R12C10_TEST_MODE, InferenceJobService
 from packages.knowledge.service import KnowledgeService
-from packages.memory.service import MemoryNotFoundError, MemoryService, personal_recall_requested
+from packages.memory.service import (
+    MemoryNotFoundError, MemoryService, personal_memory_session, personal_recall_requested,
+)
 from packages.memory.work_queue import enqueue
 from packages.persistence.config import settings
 from packages.persistence.models import InteractionTrace, Message, R12C13RequestExecution, SessionRecord
@@ -103,8 +105,8 @@ class ChatService:
         ):
             raise LookupError("Session not found")
         if memory_owner is not None and not (
-            record is not None and record.owner_user_id == memory_owner and event.channel == "web"
-            and event.user_id == str(memory_owner)
+            personal_memory_session(record) and record is not None and record.owner_user_id == memory_owner
+            and record.channel == event.channel and event.user_id == str(memory_owner)
         ):
             raise LookupError("Session not found")
         selection_started = perf_counter()
