@@ -177,3 +177,4 @@ async def test_qq_daily_rate_limit_blocks_generation_before_provider(session):
             daily_reply_limit=1,
             per_minute_reply_limit=1,
         )
+    assert not session.in_transaction()
