@@ -25,7 +25,7 @@ git log -3 --oneline
 
 ## 或从 patch 导入
 
-只选择 bundle 或 patch 其中一种方式。Patch 是三个本地功能提交的邮件格式导出：
+只选择 bundle 或 patch 其中一种方式。Patch 是本地分支提交的邮件格式导出：
 
 ```powershell
 git switch -c feature/wmtewi-r13-09-qq-integration 7b4b6542ceec9e0423befe413ca75b0ba8239c89
