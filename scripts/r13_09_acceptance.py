@@ -263,6 +263,47 @@ async def batch_scope_case(client, ws, row, index):
     return values[-2]
 
 
+async def minute_limit_case(client, ws, row, index):
+    user = f"190000{7300 + index}"
+    path = "/channels/qq/onebot/events"
+    count = 6 + index % 5
+    events = [
+        {
+            "post_type": "message", "message_type": "private", "user_id": user,
+            "self_id": "1900000000", "message_id": str(19000 + index * 10 + offset),
+            "message": "Synthetic quota input " + "x" * 257,
+        }
+        for offset in range(count)
+    ]
+    if index % 2:
+        responses = await asyncio.gather(*(client.post(path, json=event) for event in events))
+    else:
+        responses = [await client.post(path, json=event) for event in events]
+    records = [observed(event) for event in events]
+    passed = (
+        sum(response.status_code == 200 for response in responses) == 5
+        and all(
+            response.json().get("message") == "R13-09 synthetic reply"
+            and response.json().get("outbound") == {"enabled": False, "status": "disabled"}
+            and record == [{"status": "GENERATED", "outbound_status": "disabled"}]
+            if response.status_code == 200 else response.status_code == 429 and not record
+            for response, record in zip(responses, records, strict=True)
+        )
+    )
+    values = (
+        json.dumps(events), f"R1 isolated candidate; 5/minute; {'concurrent' if index % 2 else 'sequential'}",
+        f"Five generations; {count - 5} HTTP 429 without event rows",
+        str([(response.status_code, record) for response, record in zip(responses, records, strict=True)]),
+        f"{sum(response.json().get('message') == 'R13-09 synthetic reply' for response in responses)}/{count}",
+        f"{sum(response.status_code == 200 for response in responses)}/{count}",
+        "qq-private-session", "none", "PASS" if passed else "FAIL",
+        "" if passed else "Quota, generation, or database evidence differed",
+    )
+    for column, value in enumerate(values, start=3):
+        ws.cell(row, column).value = value
+    return values[-2]
+
+
 async def run(base, token, workbook):
     wb = load_workbook(workbook)
     ws = wb["200项验收"]
@@ -319,6 +360,12 @@ async def run(base, token, workbook):
                 identifier = f"BATCH-{index + 3:03}"
                 if ws.cell(rows[identifier], 11).value != "PASS":
                     result = await batch_scope_case(client, ws, rows[identifier], index)
+                    counts[result] += 1
+                    print(identifier, result, flush=True)
+            for index in range(15):
+                identifier = f"LIMIT-{index + 1:03}"
+                if ws.cell(rows[identifier], 11).value != "PASS":
+                    result = await minute_limit_case(client, ws, rows[identifier], index)
                     counts[result] += 1
                     print(identifier, result, flush=True)
     finally:
