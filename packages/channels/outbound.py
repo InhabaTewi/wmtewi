@@ -15,6 +15,7 @@ class QQOutboundError(Exception):
 class QQOutboundResult:
     enabled: bool
     status: str
+    message_id: str | None = None
 
 
 class QQOutboundSender(Protocol):
@@ -29,22 +30,32 @@ class QQOutboundSender(Protocol):
 
 
 class NoopQQOutboundSender:
-    async def send_private_text(self, user_id: str, text: str) -> QQOutboundResult:
-        del user_id, text
+    async def send_private_text(
+        self, user_id: str, text: str, *, reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del user_id, text, reply_to_message_id
         return QQOutboundResult(enabled=False, status="noop")
 
-    async def send_group_text(self, group_id: str, text: str) -> QQOutboundResult:
-        del group_id, text
+    async def send_group_text(
+        self, group_id: str, text: str, *, mention_user_id: str | None = None,
+        reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del group_id, text, mention_user_id, reply_to_message_id
         return QQOutboundResult(enabled=False, status="noop")
 
 
 class UnavailableQQOutboundSender:
-    async def send_private_text(self, user_id: str, text: str) -> QQOutboundResult:
-        del user_id, text
+    async def send_private_text(
+        self, user_id: str, text: str, *, reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del user_id, text, reply_to_message_id
         raise QQOutboundError("not_configured")
 
-    async def send_group_text(self, group_id: str, text: str) -> QQOutboundResult:
-        del group_id, text
+    async def send_group_text(
+        self, group_id: str, text: str, *, mention_user_id: str | None = None,
+        reply_to_message_id: str | None = None,
+    ) -> QQOutboundResult:
+        del group_id, text, mention_user_id, reply_to_message_id
         raise QQOutboundError("not_configured")
 
 
@@ -123,4 +134,4 @@ class NapCatHttpQQOutboundSender:
         data = result.get("data")
         if not isinstance(data, dict) or not isinstance(data.get("message_id"), (int, str)):
             raise QQOutboundError("invalid_response")
-        return QQOutboundResult(enabled=True, status="sent")
+        return QQOutboundResult(enabled=True, status="sent", message_id=str(data["message_id"])[:64])

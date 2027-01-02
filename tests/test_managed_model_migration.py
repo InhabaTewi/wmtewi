@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 
 from packages.persistence.models import (
     Base, ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference,
-    QQBindingAttempt, QQBindingChallenge, QQIdentityBinding, QQRuntimePolicy, User,
+    QQBindingAttempt, QQBindingChallenge, QQEventTrace, QQGroupPolicy, QQIdentityBinding, QQInboundBuffer,
+    QQRuntimePolicy, User,
 )
 from packages.schemas.model_routing import RoutingOptions
 
@@ -19,9 +20,11 @@ from packages.schemas.model_routing import RoutingOptions
 NEW_TABLES = {model.__tablename__ for model in (
     ExternalDataGrant, ExternalModelCall, ManagedModel, ManagedProvider, ModelRoutingPreference,
     QQBindingAttempt, QQBindingChallenge, QQIdentityBinding, QQRuntimePolicy,
+    QQGroupPolicy, QQEventTrace, QQInboundBuffer,
 )}
 QQ_EVENT_COLUMNS = {
     "bot_id", "message_type", "group_id", "outbound_target", "delivery_attempted_at", "failure_category",
+    "outbound_message_id", "trigger_reason", "model_provider",
 }
 
 
@@ -49,6 +52,7 @@ def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_pat
                 with operations.batch_alter_table("channel_events") as batch:
                     batch.drop_index("ix_channel_events_bot_id")
                     batch.drop_index("ix_channel_events_group_id")
+                    batch.drop_index("ix_channel_events_outbound_message_id")
                     for column in QQ_EVENT_COLUMNS:
                         batch.drop_column(column)
             connection.commit()
@@ -65,7 +69,7 @@ def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_pat
         command.upgrade(config, "head")
         command.upgrade(config, "head")
         assert NEW_TABLES.issubset(inspect(connection).get_table_names())
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270104_0044"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "20270105_0045"
         connection.rollback()
 
         with Session(connection) as session:
@@ -74,6 +78,16 @@ def test_routing_migration_preserves_existing_users_and_guards_downgrade(tmp_pat
             assert session.query(ManagedProvider).count() == 0
             session.add(ManagedProvider(id="dummy", config={}))
             session.commit()
+        connection.execute(text(
+            "INSERT INTO qq_inbound_buffer (raw_event_id, batch_key, bot_id, message_id, payload, state) "
+            "VALUES ('synthetic-buffered', 'bot|private:1', 'bot', '1', '{}', 'BUFFERED')"
+        ))
+        connection.commit()
+        with pytest.raises(RuntimeError, match="Drain buffered QQ messages"):
+            command.downgrade(config, "20270104_0044")
+        connection.rollback()
+        connection.execute(text("UPDATE qq_inbound_buffer SET state = 'CONSUMED'"))
+        connection.commit()
         with pytest.raises(RuntimeError, match="Export and archive"):
             command.downgrade(config, "20270102_0042")
         connection.rollback()

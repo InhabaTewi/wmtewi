@@ -212,7 +212,7 @@ async def test_napcat_private_send_success():
 
     sender = _napcat_sender(ok)
     result = await sender.send_private_text("u1", "你好")
-    assert result == QQOutboundResult(enabled=True, status="sent")
+    assert result == QQOutboundResult(enabled=True, status="sent", message_id="88")
     assert captured["url"] == "http://127.0.0.1:3000/send_private_msg"
     assert captured["auth"] == "Bearer napcat-token"
     assert '"user_id":"u1"' in captured["json"]

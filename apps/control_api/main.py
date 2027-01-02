@@ -1,5 +1,7 @@
+import logging
 import secrets
 import sqlite3
+import time
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from difflib import unified_diff
@@ -19,8 +21,19 @@ from packages.providers.base import ProviderError, ProviderTimeoutError
 from packages.auth import PASSWORD_ALGORITHM, create_auth_session, verify_password
 from apps.control_api.dependencies import get_knowledge_service, get_provider_router, get_qq_outbound_sender, get_session
 from packages.channels import QQChannelService, QQOutboundSender, onebot_to_channel_message
-from packages.channels.qq import QQRateLimitError, cancel_onebot_recalled_event
+from packages.channels.qq import OneBotAdaptation, QQRateLimitError, cancel_onebot_recalled_event
 from packages.channels.qq_batch import QQBatcher
+from packages.channels.qq_rules import (
+    buffer_counts,
+    buffer_inbound,
+    claim_buffered,
+    evaluate_group_rules,
+    finish_buffered,
+    pending_follow_up,
+    recall_buffered,
+    record_trace,
+    stale_buffered_batches,
+)
 from packages.channels.qq_identity import (
     QQBindingError,
     accept_qq_binding_code,
@@ -33,7 +46,11 @@ from packages.channels.qq_identity import (
 )
 from packages.channels.qq_policy import (
     QQPolicyError,
+    effective_batch_settings,
     get_qq_runtime_policy,
+    list_qq_group_policies,
+    put_qq_group_policy,
+    read_qq_group_policy,
     read_qq_runtime_policy,
     update_qq_runtime_policy,
 )
@@ -64,6 +81,7 @@ from packages.auth import PASSWORD_ALGORITHM, create_auth_session, hash_password
 from packages.persistence.models import (
     AuthSession,
     ChannelEvent,
+    QQEventTrace,
     EvalCaseResult,
     EvalManualReview,
     EvalRun,
@@ -174,11 +192,16 @@ from packages.schemas.qq_management import (
     QQBindingChallengeStatus,
     QQBindingConfirmRequest,
     QQBindingRead,
+    QQBufferRecoveryRead,
     QQChannelEventRead,
+    QQEventTraceRead,
+    QQGroupPolicyRead,
+    QQGroupPolicyWrite,
     QQRuntimePolicyPatch,
     QQRuntimePolicyRead,
     QQSimulationRead,
     QQSimulationRequest,
+    QQTransportStatusRead,
 )
 from packages.schemas.user import (
     AuthTokenRead,
@@ -256,6 +279,7 @@ from packages.reviews.service import (
 configure_production_graph_runtime()
 app = FastAPI(title="Inaba AI Control API", version="0.1.0", lifespan=personal_work_lifespan)
 qq_batcher = QQBatcher()
+logger = logging.getLogger(__name__)
 
 
 @app.exception_handler(GTEMaintenanceError)
@@ -399,7 +423,15 @@ async def receive_qq_onebot_event(
 ) -> ChannelWebhookResponse:
     if event.post_type == "notice":
         qq_batcher.recall(event)
-    if cancel_onebot_recalled_event(session, event):
+        buffered_recalled = recall_buffered(session, event)
+        cancelled = cancel_onebot_recalled_event(session, event)
+        if buffered_recalled or cancelled:
+            record_trace(session, event, decision="recalled", reason="message_recalled")
+            return ChannelWebhookResponse(action="ignored")
+        if event.notice_type in {"group_recall", "friend_recall"}:
+            record_trace(session, event, decision="ignored", reason="recall_not_pending")
+        return ChannelWebhookResponse(action="ignored")
+    if event.post_type != "message":
         return ChannelWebhookResponse(action="ignored")
     policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
     review_adapted = onebot_to_channel_message(
@@ -424,6 +456,7 @@ async def receive_qq_onebot_event(
                 command[1],
                 raw_event_id=review_adapted.message.raw_event_id,
             )
+            record_trace(session, event, decision="ignored", reason="binding_command")
             return ChannelWebhookResponse(action="ignored")
     if review_adapted.message is not None:
         review_mode = resolve_review_mode(
@@ -444,37 +477,140 @@ async def receive_qq_onebot_event(
                         )
                 except ReviewError as exc:
                     raise HTTPException(status_code=422, detail=exc.code) from exc
+            record_trace(session, event, decision="review", reason=f"review_mode:{review_mode.mode}"[:64], adapted=review_adapted)
             return ChannelWebhookResponse(action="ignored")
     adapted = onebot_to_channel_message(
         event,
         group_enabled=policy.effective_group_chat_enabled,
         group_allowlist=set(dependencies.settings.qq_group_allowlist),
-        require_group_mention=dependencies.settings.qq_group_require_mention,
+        require_group_mention=False,
         known_bot_user_ids=set(dependencies.settings.qq_known_bot_user_ids),
     )
     if adapted.message is None:
+        record_trace(session, event, decision=adapted.action, reason=adapted.reason or "not_processable")
         return ChannelWebhookResponse(action=adapted.action)
-    if dependencies.settings.qq_batch_window_ms:
+    if policy.emergency_stop:
+        record_trace(session, event, decision="stopped", reason="emergency_stop", adapted=adapted)
+        return ChannelWebhookResponse(action="ignored")
+    await _recover_stale_qq_batches_if_due(session, router, knowledge_service, outbound_sender)
+    window_ms = policy.batch_window_ms
+    trigger = "private"
+    if adapted.outbound_kind == "group":
+        decision = evaluate_group_rules(
+            session,
+            adapted,
+            require_mention_default=dependencies.settings.qq_group_require_mention,
+            follow_up_pending=bool(window_ms) and pending_follow_up(session, adapted, policy.batch_max_wait_ms),
+        )
+        if not decision.allowed:
+            record_trace(session, event, decision="ignored", reason=decision.reason, adapted=adapted)
+            return ChannelWebhookResponse(action="ignored")
+        trigger = decision.trigger or "group"
+    if window_ms and adapted.bot_id and adapted.message_id:
+        if not buffer_inbound(session, adapted, trigger):
+            record_trace(session, event, decision="ignored", reason="duplicate_buffered", adapted=adapted)
+            return ChannelWebhookResponse(action="ignored")
         session.rollback()
         batch = await qq_batcher.collect(
-            adapted, window=dependencies.settings.qq_batch_window_ms / 1000,
-            max_wait=dependencies.settings.qq_batch_max_wait_ms / 1000,
-            max_items=dependencies.settings.qq_batch_max_items,
+            adapted, window=window_ms / 1000,
+            max_wait=policy.batch_max_wait_ms / 1000,
+            max_items=policy.batch_max_items,
         )
         if not batch:
+            record_trace(session, event, decision="batched", reason="merged_into_batch", adapted=adapted)
             return ChannelWebhookResponse(action="ignored")
-        adapted = batch[0]
-        assert adapted.message is not None
+        batch = claim_buffered(session, batch)
+        if not batch:
+            record_trace(session, event, decision="ignored", reason="batch_recalled", adapted=adapted)
+            return ChannelWebhookResponse(action="ignored")
         policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
-        if adapted.outbound_kind == "group" and not policy.effective_group_chat_enabled:
+        if policy.emergency_stop or (batch[0].outbound_kind == "group" and not policy.effective_group_chat_enabled):
+            finish_buffered(session, batch, "DISCARDED")
+            record_trace(session, event, decision="stopped", reason="policy_changed_during_batch", adapted=adapted)
             return ChannelWebhookResponse(action="ignored")
     else:
         batch = (adapted,)
+    return await _process_qq_batch(
+        session, event, batch, trigger, policy, router, knowledge_service, outbound_sender,
+    )
+
+
+_QQ_RECOVERY_INTERVAL_SECONDS = 30.0
+_qq_recovery_last_run = 0.0
+
+
+async def _recover_stale_qq_batches_if_due(
+    session: Session, router: ProviderRouter, knowledge_service: KnowledgeService, outbound_sender: QQOutboundSender,
+) -> None:
+    global _qq_recovery_last_run
+    now = time.monotonic()
+    if now - _qq_recovery_last_run < _QQ_RECOVERY_INTERVAL_SECONDS:
+        return
+    _qq_recovery_last_run = now
+    try:
+        await _recover_stale_qq_batches(session, router, knowledge_service, outbound_sender)
+    except Exception:
+        session.rollback()
+        logger.exception("qq_buffer_recovery_failed")
+
+
+async def _recover_stale_qq_batches(
+    session: Session, router: ProviderRouter, knowledge_service: KnowledgeService, outbound_sender: QQOutboundSender,
+) -> QQBufferRecoveryRead:
+    policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
+    if policy.emergency_stop:
+        return QQBufferRecoveryRead(recovered_batches=0, recovered_messages=0, discarded_messages=0)
+    batches, discarded = stale_buffered_batches(
+        session, max_wait_ms=policy.batch_max_wait_ms, max_items=policy.batch_max_items,
+    )
+    recovered_batches = recovered_messages = 0
+    for entries in batches:
+        items = claim_buffered(session, tuple(item for item, _ in entries))
+        if not items:
+            continue
+        leader = items[0]
+        synthetic = OneBotEvent(
+            post_type="message",
+            self_id=leader.bot_id,
+            message_type=leader.outbound_kind if leader.outbound_kind in {"private", "group"} else "private",
+            user_id=leader.message.channel_user_key if leader.message else None,
+            group_id=leader.outbound_target if leader.outbound_kind == "group" else None,
+            message_id=leader.message_id,
+        )
+        try:
+            await _process_qq_batch(
+                session, synthetic, items, entries[0][1] or "recovered", policy,
+                router, knowledge_service, outbound_sender, recovered=True,
+            )
+        except HTTPException:
+            pass
+        recovered_batches += 1
+        recovered_messages += len(items)
+    return QQBufferRecoveryRead(
+        recovered_batches=recovered_batches, recovered_messages=recovered_messages, discarded_messages=discarded,
+    )
+
+
+async def _process_qq_batch(
+    session: Session,
+    event: OneBotEvent,
+    batch: tuple[OneBotAdaptation, ...],
+    trigger: str,
+    policy: QQRuntimePolicyRead,
+    router: ProviderRouter,
+    knowledge_service: KnowledgeService,
+    outbound_sender: QQOutboundSender,
+    *,
+    recovered: bool = False,
+) -> ChannelWebhookResponse:
+    adapted = batch[0]
+    assert adapted.message is not None
     qq_router = web_models.qq_chat_router(
         router,
         mode=policy.effective_chat_mode,
         allow_external_analysis=policy.effective_external_analysis_enabled,
     )
+    reason = f"recovered:{trigger}" if recovered else trigger
     try:
         result = await QQChannelService(session, qq_router, knowledge_service).process(
             adapted.message,
@@ -487,15 +623,35 @@ async def receive_qq_onebot_event(
             daily_reply_limit=policy.daily_reply_limit,
             per_minute_reply_limit=policy.per_minute_reply_limit,
             batch_tail=batch[1:],
+            trigger_reason=reason[:32],
         )
-    except PermissionError as exc:
-        raise HTTPException(status_code=403, detail=str(exc)) from exc
-    except LookupError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except ProviderUnavailableError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except QQRateLimitError as exc:
+        session.rollback()
+        finish_buffered(session, batch, "DISCARDED")
+        record_trace(session, event, decision="rate_limited", reason=exc.code, adapted=adapted)
         raise HTTPException(status_code=429, detail="QQ channel rate limit reached") from exc
+    except Exception as exc:
+        session.rollback()
+        finish_buffered(session, batch)
+        record_trace(
+            session, event, decision="failed", reason=_qq_failure_reason(exc), adapted=adapted,
+            channel_event_id=_qq_channel_event_id(session, adapted),
+        )
+        if isinstance(exc, PermissionError):
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        if isinstance(exc, LookupError):
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        if isinstance(exc, ProviderUnavailableError):
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise
+    finish_buffered(session, batch)
+    record_trace(
+        session, event,
+        decision="replied" if result.action == "reply" else result.action,
+        reason=reason if result.action == "reply" else "duplicate_or_superseded",
+        adapted=adapted,
+        channel_event_id=_qq_channel_event_id(session, adapted),
+    )
     return ChannelWebhookResponse(
         action=result.action,
         message=result.reply.content if result.reply is not None else None,
@@ -504,6 +660,24 @@ async def receive_qq_onebot_event(
             status=result.outbound.status.split(":", maxsplit=1)[0],
         ) if result.outbound is not None else None,
     )
+
+
+def _qq_failure_reason(exc: Exception) -> str:
+    if isinstance(exc, PermissionError):
+        return "permission_denied"
+    if isinstance(exc, LookupError):
+        return "conflict"
+    if isinstance(exc, ProviderUnavailableError):
+        return "provider_unavailable"
+    return f"error:{type(exc).__name__}"[:64]
+
+
+def _qq_channel_event_id(session: Session, adapted: OneBotAdaptation) -> UUID | None:
+    if adapted.message is None:
+        return None
+    return session.scalar(select(ChannelEvent.id).where(
+        ChannelEvent.channel == "qq", ChannelEvent.raw_event_id == adapted.message.raw_event_id,
+    ))
 
 
 @app.post("/auth/dev-login", response_model=AuthTokenRead)
@@ -1426,8 +1600,118 @@ def patch_dialogue_lab_qq_policy(
     try:
         policy = update_qq_runtime_policy(session, current_user, request)
     except QQPolicyError as exc:
-        raise HTTPException(status_code=422, detail="QQ policy confirmation rejected") from exc
+        detail = "QQ policy confirmation rejected" if str(exc) == "confirmation_rejected" else str(exc)
+        raise HTTPException(status_code=422, detail=detail) from exc
     return read_qq_runtime_policy(policy)
+
+
+@app.get("/admin/dialogue-lab/qq-channel/groups", response_model=list[QQGroupPolicyRead])
+def list_dialogue_lab_qq_groups(
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> list[QQGroupPolicyRead]:
+    return list_qq_group_policies(session)
+
+
+@app.put("/admin/dialogue-lab/qq-channel/groups/{group_id}", response_model=QQGroupPolicyRead)
+def put_dialogue_lab_qq_group(
+    group_id: str,
+    request: QQGroupPolicyWrite,
+    current_user: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> QQGroupPolicyRead:
+    try:
+        row = put_qq_group_policy(session, current_user, group_id, request)
+    except QQPolicyError as exc:
+        detail = "QQ policy confirmation rejected" if str(exc) == "confirmation_rejected" else str(exc)
+        raise HTTPException(status_code=422, detail=detail) from exc
+    return read_qq_group_policy(group_id, row)
+
+
+@app.get("/admin/dialogue-lab/qq-channel/traces", response_model=list[QQEventTraceRead])
+def list_dialogue_lab_qq_traces(
+    limit: int = Query(default=100, ge=1, le=500),
+    decision: str | None = Query(default=None, max_length=24),
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+) -> list[QQEventTraceRead]:
+    statement = select(QQEventTrace).order_by(QQEventTrace.created_at.desc()).limit(limit)
+    if decision:
+        statement = statement.where(QQEventTrace.decision == decision)
+    return [
+        QQEventTraceRead(
+            trace_id=row.id,
+            created_at=row.created_at,
+            post_type=row.post_type,
+            message_type=row.message_type,
+            notice_type=row.notice_type,
+            group_id_masked=_mask_qq_id(row.group_id),
+            user_id_masked=_mask_qq_id(row.channel_user_key),
+            message_id=row.message_id,
+            decision=row.decision,
+            reason=row.reason,
+            content_preview=row.content_preview,
+            channel_event_id=row.channel_event_id,
+        )
+        for row in session.scalars(statement)
+    ]
+
+
+@app.get("/admin/dialogue-lab/qq-channel/transport", response_model=QQTransportStatusRead)
+async def get_dialogue_lab_qq_transport(
+    _: User = Depends(dependencies.require_current_admin_user),
+    qq_login: QQLoginService = Depends(dependencies.get_qq_login_service),
+    session: Session = Depends(get_session),
+) -> QQTransportStatusRead:
+    policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
+    settings = dependencies.settings
+    sink: Literal["disabled", "contract_capture", "onebot_unverified", "unreachable"] = "disabled"
+    if policy.effective_outbound_enabled and settings.qq_napcat_api_base_url:
+        sink = await _probe_qq_outbound_sink(settings.qq_napcat_api_base_url)
+    broker_state = qq_login.status().broker_state if settings.qq_broker_enabled else None
+    napcat_state: Literal["not_deployed", "broker_unhealthy", "broker_healthy"] = (
+        "not_deployed" if broker_state is None
+        else "broker_healthy" if broker_state == "healthy"
+        else "broker_unhealthy"
+    )
+    buffered, recoverable = buffer_counts(session, max_wait_ms=policy.batch_max_wait_ms)
+    return QQTransportStatusRead(
+        inbound_enabled=settings.qq_channel_token is not None,
+        outbound_sink=sink,
+        napcat_state=napcat_state,
+        inference_enabled=not policy.emergency_stop,
+        emergency_stop=policy.emergency_stop,
+        buffered_messages=buffered,
+        recoverable_messages=recoverable,
+    )
+
+
+async def _probe_qq_outbound_sink(base_url: str) -> Literal["contract_capture", "onebot_unverified", "unreachable"]:
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=2.0) as client:
+            response = await client.get(f"{base_url.rstrip('/')}/health")
+    except httpx.HTTPError:
+        return "unreachable"
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if response.status_code == 200 and isinstance(body, dict) and body.get("kind") == "synthetic-contract":
+        return "contract_capture"
+    return "onebot_unverified"
+
+
+@app.post("/admin/dialogue-lab/qq-channel/recover-buffered", response_model=QQBufferRecoveryRead)
+async def recover_dialogue_lab_qq_buffer(
+    _: User = Depends(dependencies.require_current_admin_user),
+    session: Session = Depends(get_session),
+    router: ProviderRouter = Depends(get_provider_router),
+    knowledge_service: KnowledgeService = Depends(get_knowledge_service),
+    outbound_sender: QQOutboundSender = Depends(get_qq_outbound_sender),
+) -> QQBufferRecoveryRead:
+    return await _recover_stale_qq_batches(session, router, knowledge_service, outbound_sender)
 
 
 @app.get("/admin/dialogue-lab/qq-channel/events", response_model=list[QQChannelEventRead])
@@ -1452,6 +1736,9 @@ def list_dialogue_lab_qq_events(
             status=row.status,
             outbound_status=row.outbound_status,
             failure_category=row.failure_category,
+            trigger_reason=row.trigger_reason,
+            model_provider=row.model_provider,
+            reply_preview=row.reply_content[:200] if row.reply_content else None,
             created_at=row.created_at,
         )
         for row in rows

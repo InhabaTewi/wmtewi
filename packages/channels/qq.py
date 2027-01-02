@@ -31,6 +31,9 @@ class OneBotAdaptation:
     bot_id: str | None = None
     mention_user_id: str | None = None
     reply_to_message_id: str | None = None
+    reason: str | None = None
+    sender_role: str | None = None
+    mentioned_bot: bool = False
 
 
 @dataclass(frozen=True)
@@ -55,32 +58,33 @@ def onebot_to_channel_message(
     known_bot_user_ids: set[str] | frozenset[str] = frozenset(),
 ) -> OneBotAdaptation:
     if event.post_type != "message" or event.message_type not in {"private", "group"} or event.user_id is None:
-        return OneBotAdaptation(message=None, action="ignored")
+        return OneBotAdaptation(message=None, action="ignored", reason="not_a_message")
     channel_user_key = str(event.user_id)
     bot_id = str(event.self_id) if event.self_id is not None else None
     if not channel_user_key.isdecimal() or channel_user_key in known_bot_user_ids:
-        return OneBotAdaptation(message=None, action="ignored")
+        return OneBotAdaptation(message=None, action="ignored", reason="known_bot_sender")
     if bot_id is not None and channel_user_key == bot_id:
-        return OneBotAdaptation(message=None, action="ignored")
+        return OneBotAdaptation(message=None, action="ignored", reason="bot_self_event")
 
     if event.message_type == "group":
-        if (
-            not group_enabled
-            or event.group_id is None
-            or not str(event.group_id).isdecimal()
-            or str(event.group_id) not in group_allowlist
-            or event.sub_type == "anonymous"
-            or event.sender.role == "bot"
-        ):
-            return OneBotAdaptation(message=None, action="ignored")
+        group_reason = (
+            "group_chat_disabled" if not group_enabled
+            else "invalid_group" if event.group_id is None or not str(event.group_id).isdecimal()
+            else "group_not_allowlisted" if str(event.group_id) not in group_allowlist
+            else "anonymous_sender" if event.sub_type == "anonymous"
+            else "bot_role_sender" if event.sender.role == "bot"
+            else None
+        )
+        if group_reason is not None:
+            return OneBotAdaptation(message=None, action="ignored", reason=group_reason)
 
     content, mentioned_bot, reply_to_message_id = _text_content(event, bot_id)
     if content is None:
-        return OneBotAdaptation(message=None, action="unsupported")
+        return OneBotAdaptation(message=None, action="unsupported", reason="unsupported_segment")
     if not content:
-        return OneBotAdaptation(message=None, action="ignored")
+        return OneBotAdaptation(message=None, action="ignored", reason="empty_text")
     if event.message_type == "group" and require_group_mention and not mentioned_bot:
-        return OneBotAdaptation(message=None, action="ignored")
+        return OneBotAdaptation(message=None, action="ignored", reason="mention_required")
 
     channel_session_key = (
         f"private:{channel_user_key}"
@@ -122,6 +126,9 @@ def onebot_to_channel_message(
         bot_id=bot_id,
         mention_user_id=channel_user_key if event.message_type == "group" and mentioned_bot else None,
         reply_to_message_id=reply_to_message_id,
+        reason="private_message" if event.message_type == "private" else "group_message",
+        sender_role=event.sender.role,
+        mentioned_bot=mentioned_bot,
     )
 
 
@@ -144,6 +151,7 @@ class QQChannelService:
         daily_reply_limit: int = 200,
         per_minute_reply_limit: int = 5,
         batch_tail: tuple[OneBotAdaptation, ...] = (),
+        trigger_reason: str | None = None,
     ) -> ChannelProcessResult:
         self._lock_event_claim()
         if batch_tail:
@@ -209,6 +217,7 @@ class QQChannelService:
                 message_id=identifier,
                 status=status,
                 outbound_target=outbound_target,
+                trigger_reason=trigger_reason,
             )
         if event is None:
             event = record(message, message_id, "PROCESSING")
@@ -264,7 +273,10 @@ class QQChannelService:
         generated = self.session.execute(
             update(ChannelEvent)
             .where(ChannelEvent.id == event.id, ChannelEvent.status == "PROCESSING")
-            .values(status="GENERATED", reply_content=result.response.speech, failure_category=None)
+            .values(
+                status="GENERATED", reply_content=result.response.speech, failure_category=None,
+                model_provider=str(getattr(result, "provider", "") or "")[:64] or None,
+            )
             .execution_options(synchronize_session=False)
         )
         self.session.commit()
@@ -303,6 +315,7 @@ class QQChannelService:
         if outbound.status == "sent":
             event.outbound_sent_at = datetime.now(UTC)
             event.outbound_error_code = None
+            event.outbound_message_id = outbound.message_id
             event.status = "SENT"
         elif outbound.status == "delivery_unknown":
             event.status = "DELIVERY_UNKNOWN"

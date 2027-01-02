@@ -392,6 +392,67 @@ class ChannelEvent(TimestampedModel, Base):
     failure_category: Mapped[str | None] = mapped_column(String(64))
     outbound_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     outbound_error_code: Mapped[str | None] = mapped_column(String(64))
+    outbound_message_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    trigger_reason: Mapped[str | None] = mapped_column(String(32))
+    model_provider: Mapped[str | None] = mapped_column(String(64))
+
+
+class QQGroupPolicy(TimestampedModel, Base):
+    __tablename__ = "qq_group_policies"
+    __table_args__ = (
+        CheckConstraint("reply_mode IN ('off', 'mention', 'mention_or_keyword', 'all')", name="ck_qq_group_policy_mode"),
+        CheckConstraint("cooldown_seconds BETWEEN 0 AND 3600", name="ck_qq_group_policy_cooldown"),
+        CheckConstraint("per_minute_limit BETWEEN 1 AND 100", name="ck_qq_group_policy_minute_limit"),
+    )
+
+    group_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    reply_mode: Mapped[str] = mapped_column(String(24), default="mention")
+    nickname_keywords: Mapped[list[str]] = mapped_column(JSON, default=list)
+    cooldown_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    per_minute_limit: Mapped[int] = mapped_column(Integer, default=10)
+    user_allowlist: Mapped[list[str]] = mapped_column(JSON, default=list)
+    user_blocklist: Mapped[list[str]] = mapped_column(JSON, default=list)
+    admin_bypass_cooldown: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class QQEventTrace(Base):
+    __tablename__ = "qq_event_traces"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    post_type: Mapped[str] = mapped_column(String(16))
+    message_type: Mapped[str | None] = mapped_column(String(16))
+    notice_type: Mapped[str | None] = mapped_column(String(64))
+    bot_id: Mapped[str | None] = mapped_column(String(32))
+    group_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    channel_user_key: Mapped[str | None] = mapped_column(String(32))
+    message_id: Mapped[str | None] = mapped_column(String(64))
+    raw_event_id: Mapped[str | None] = mapped_column(String(256))
+    decision: Mapped[str] = mapped_column(String(24), index=True)
+    reason: Mapped[str] = mapped_column(String(64))
+    content_preview: Mapped[str | None] = mapped_column(String(200))
+    channel_event_id: Mapped[uuid.UUID | None] = mapped_column()
+
+
+class QQInboundBuffer(Base):
+    __tablename__ = "qq_inbound_buffer"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('BUFFERED', 'CLAIMED', 'CONSUMED', 'RECALLED', 'DISCARDED')", name="ck_qq_inbound_buffer_state",
+        ),
+        Index("ix_qq_inbound_buffer_state_created", "state", "created_at"),
+    )
+
+    raw_event_id: Mapped[str] = mapped_column(String(256), primary_key=True)
+    batch_key: Mapped[str] = mapped_column(String(320), index=True)
+    bot_id: Mapped[str] = mapped_column(String(32))
+    message_id: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    state: Mapped[str] = mapped_column(String(16), default="BUFFERED")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
 class QQRuntimePolicy(TimestampedModel, Base):
@@ -405,6 +466,9 @@ class QQRuntimePolicy(TimestampedModel, Base):
     emergency_stop: Mapped[bool] = mapped_column(Boolean, default=True)
     daily_reply_limit: Mapped[int] = mapped_column(Integer, default=200)
     per_minute_reply_limit: Mapped[int] = mapped_column(Integer, default=5)
+    batch_window_ms: Mapped[int | None] = mapped_column(Integer)
+    batch_max_wait_ms: Mapped[int | None] = mapped_column(Integer)
+    batch_max_items: Mapped[int | None] = mapped_column(Integer)
     updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
 
 
