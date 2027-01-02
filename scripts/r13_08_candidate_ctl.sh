@@ -370,13 +370,14 @@ case "$ACTION" in
         podman inspect "$RESTORE_CONTAINER" | jq -e \
             --arg network "$NETWORK" \
             --arg image_prefix "localhost/inaba-core-r13-08:" \
+            --arg port "$CORE_PORT" \
             '.[0] | (.ImageName | startswith($image_prefix)) and
              (.NetworkSettings.Networks | keys == [$network]) and (.HostConfig.Privileged == false) and
              (.State.Running == false) and
+             ([.HostConfig.PortBindings["8080/tcp"][]? |
+               select(.HostIp == "127.0.0.1" and .HostPort == $port)] | length == 1) and
              ([.Mounts[] | select(.Destination == "/run/r13-08/contract-trust.pem") | .RW] | all(. == false))' \
             >/dev/null || die "rollback target is not a stopped isolated R13-08 Core"
-        [[ "$(podman port "$RESTORE_CONTAINER" 8080/tcp)" == "127.0.0.1:$CORE_PORT" ]] \
-            || die "rollback target does not have the expected loopback port"
         if ((DRY_RUN)); then printf 'DRY_RUN=rollback TARGET=%s RESTORE=%s\n' "$TARGET" "$RESTORE_CONTAINER"; exit 0; fi
         CURRENT_REVISION="$(podman inspect "$CORE_CONTAINER" | jq -r '.[0].Config.Labels["org.opencontainers.image.revision"]')"
         FAILED_NAME="${CORE_CONTAINER}-failed-${CURRENT_REVISION:0:8}-$(date -u +%Y%m%d%H%M%S)"
