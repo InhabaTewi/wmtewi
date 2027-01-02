@@ -134,6 +134,7 @@ def _client(
     )
     if channel_auth:
         monkeypatch.setitem(app.dependency_overrides, dependencies.require_qq_channel_authorization, lambda: None)
+        monkeypatch.setitem(app.dependency_overrides, dependencies.require_qq_onebot_event_authorization, lambda: None)
     monkeypatch.setitem(
         app.dependency_overrides,
         get_review_candidate_generator,

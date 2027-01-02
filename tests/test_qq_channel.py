@@ -319,6 +319,74 @@ def test_qq_authorization_accepts_matching_token(monkeypatch):
     assert dependencies.require_qq_channel_authorization("Bearer qq-secret") is None
 
 
+def _napcat_event_client(monkeypatch, token="qq-secret", service="service-secret"):
+    from fastapi import Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(dependencies.settings, "qq_channel_token", SecretStr(token) if token else None)
+    monkeypatch.setattr(dependencies.settings, "service_token", SecretStr(service))
+    probe = FastAPI()
+
+    @probe.post("/events")
+    async def events(event: OneBotEvent, _: None = Depends(dependencies.require_qq_onebot_event_authorization)):
+        return {"post_type": event.post_type}
+
+    return TestClient(probe)
+
+
+def _napcat_signed(body: bytes, secret: str) -> dict[str, str]:
+    import hashlib
+    import hmac
+
+    # Mirrors NapCat 4.18 OB11 http client: x-signature = "sha1=" + HMAC-SHA1(token, JSON.stringify(event)).
+    return {
+        "Content-Type": "application/json",
+        "x-self-id": "1900000001",
+        "x-signature": "sha1=" + hmac.new(secret.encode(), body, hashlib.sha1).hexdigest(),
+    }
+
+
+_NAPCAT_RECALL = json.dumps(
+    {"time": 1800000000, "self_id": 1900000001, "post_type": "notice", "notice_type": "friend_recall",
+     "user_id": 1900000002, "message_id": 123456},
+    separators=(",", ":"),
+).encode()
+
+
+def test_qq_event_authorization_accepts_napcat_signature(monkeypatch):
+    client = _napcat_event_client(monkeypatch)
+    response = client.post("/events", content=_NAPCAT_RECALL, headers=_napcat_signed(_NAPCAT_RECALL, "qq-secret"))
+    assert response.status_code == 200
+    assert response.json() == {"post_type": "notice"}
+
+
+@pytest.mark.parametrize(
+    ("token", "service", "secret", "body"),
+    [
+        ("qq-secret", "service-secret", "wrong-secret", _NAPCAT_RECALL),
+        ("qq-secret", "service-secret", "qq-secret", _NAPCAT_RECALL.replace(b"123456", b"654321")),
+        (None, "service-secret", "qq-secret", _NAPCAT_RECALL),
+        ("shared", "shared", "shared", _NAPCAT_RECALL),
+    ],
+    ids=["wrong-secret", "tampered-body", "token-unconfigured", "token-equals-service-token"],
+)
+def test_qq_event_authorization_rejects_invalid_napcat_signature(monkeypatch, token, service, secret, body):
+    client = _napcat_event_client(monkeypatch, token=token, service=service)
+    headers = _napcat_signed(_NAPCAT_RECALL, secret)
+    assert client.post("/events", content=body, headers=headers).status_code == 401
+
+
+def test_qq_event_authorization_rejects_malformed_signature_and_keeps_bearer(monkeypatch):
+    client = _napcat_event_client(monkeypatch)
+    plain = {"Content-Type": "application/json"}
+    assert client.post("/events", content=_NAPCAT_RECALL, headers={**plain, "x-signature": "md5=abc"}).status_code == 401
+    assert client.post("/events", content=_NAPCAT_RECALL, headers=plain).status_code == 401
+    signed_with_bad_bearer = {**_napcat_signed(_NAPCAT_RECALL, "qq-secret"), "Authorization": "Bearer wrong"}
+    assert client.post("/events", content=_NAPCAT_RECALL, headers=signed_with_bad_bearer).status_code == 401
+    bearer = {**plain, "Authorization": "Bearer qq-secret"}
+    assert client.post("/events", content=_NAPCAT_RECALL, headers=bearer).status_code == 200
+
+
 # ---------------------------------------------------------------------------
 # End-to-end channel service flow
 # ---------------------------------------------------------------------------

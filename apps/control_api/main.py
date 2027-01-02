@@ -416,7 +416,7 @@ async def health_capabilities() -> Response:
 @app.post("/channels/qq/onebot/events", response_model=ChannelWebhookResponse, response_model_exclude_none=True)
 async def receive_qq_onebot_event(
     event: OneBotEvent,
-    _: None = Depends(dependencies.require_qq_channel_authorization),
+    _: None = Depends(dependencies.require_qq_onebot_event_authorization),
     session: Session = Depends(get_session),
     router: ProviderRouter = Depends(get_provider_router),
     knowledge_service: KnowledgeService = Depends(get_knowledge_service),

@@ -79,6 +79,7 @@ def qq(session, monkeypatch):
         dependencies.get_session: override_session,
         dependencies.get_knowledge_service: lambda: None,
         dependencies.require_qq_channel_authorization: lambda: None,
+        dependencies.require_qq_onebot_event_authorization: lambda: None,
         dependencies.require_current_admin_user: lambda: admin,
         dependencies.get_provider_router: lambda: router,
         dependencies.get_qq_outbound_sender: lambda: sender,
@@ -278,3 +279,47 @@ def test_recall_that_overtakes_its_message_prevents_the_late_reply(session, qq, 
         {"type": "at", "data": {"qq": BOT}}, {"type": "text", "data": {"text": " 没有撤回"}},
     ]))
     assert other.json()["action"] == "reply" and qq.provider.calls == 1
+
+
+def test_napcat_signed_callbacks_drive_the_real_event_route(session, qq, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+
+    from pydantic import SecretStr
+
+    monkeypatch.delitem(app.dependency_overrides, dependencies.require_qq_onebot_event_authorization)
+    monkeypatch.setattr(settings, "qq_channel_token", SecretStr("synthetic-napcat-callback"))
+    monkeypatch.setattr(settings, "service_token", SecretStr("synthetic-service"))
+    qq.policy(emergency_stop=False, outbound_enabled=True, group_chat_enabled=True)
+
+    def napcat_post(event: dict, secret: str = "synthetic-napcat-callback"):
+        # Byte-for-byte the NapCat 4.18 http client framing: compact JSON body + sha1 HMAC header.
+        body = json.dumps(event, ensure_ascii=False, separators=(",", ":")).encode()
+        signature = "sha1=" + hmac.new(secret.encode(), body, hashlib.sha1).hexdigest()
+        return qq.client.post("/channels/qq/onebot/events", content=body, headers={
+            "Content-Type": "application/json", "x-self-id": BOT, "x-signature": signature,
+        })
+
+    user = 1900001077
+    message = {
+        "self_id": int(BOT), "user_id": user, "time": 1800000071, "message_id": 71, "message_seq": 71,
+        "real_id": 71, "real_seq": "71", "message_type": "group", "sub_type": "normal", "group_id": int(GROUP),
+        "sender": {"user_id": user, "nickname": "合成成员", "card": "", "role": "member"},
+        "raw_message": f"[CQ:at,qq={BOT}] 签名回调", "font": 14, "message_format": "array", "post_type": "message",
+        "message": [{"type": "at", "data": {"qq": BOT}}, {"type": "text", "data": {"text": " 签名回调"}}],
+    }
+    assert napcat_post(message, secret="wrong").status_code == 401
+    assert (qq.provider.calls, qq.sender.sent) == (0, [])
+
+    accepted = napcat_post(message)
+    assert accepted.status_code == 200 and accepted.json()["action"] == "reply"
+    assert "reply" not in accepted.json()  # NapCat quick-operation only acts on "reply"; must never double-send.
+    assert qq.sender.sent[-1]["kind"] == "group" and qq.sender.sent[-1]["mention"] == str(user)
+
+    recall = napcat_post({
+        "time": 1800000072, "self_id": int(BOT), "post_type": "notice", "notice_type": "group_recall",
+        "group_id": int(GROUP), "user_id": user, "operator_id": user, "message_id": 72,
+    })
+    assert recall.status_code == 200 and recall.json()["action"] == "ignored"
+    assert _trace(session, 72).reason == "recall_before_message"

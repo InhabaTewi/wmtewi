@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import hmac
 import secrets
 from collections.abc import AsyncGenerator, Generator
 from datetime import UTC, datetime
@@ -7,7 +9,7 @@ from typing import Literal
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -145,6 +147,38 @@ def require_qq_channel_authorization(authorization: str | None = Header(default=
             detail="Unauthorized",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+
+_NAPCAT_SIGNATURE_PREFIX = "sha1="
+
+
+async def require_qq_onebot_event_authorization(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_signature: str | None = Header(default=None),
+) -> None:
+    """Accept either the Bearer channel token or NapCat's httpClient signature.
+
+    NapCat 4.x http callbacks carry ``X-Signature: sha1=<HMAC-SHA1(token, body)>``
+    instead of an Authorization header; both forms are bound to the same secret.
+    """
+    if authorization is not None or x_signature is None:
+        require_qq_channel_authorization(authorization)
+        return
+    expected = settings.qq_channel_token.get_secret_value() if settings.qq_channel_token is not None else None
+    service_token = settings.service_token.get_secret_value() if settings.service_token is not None else None
+    body = await request.body()
+    digest = x_signature[len(_NAPCAT_SIGNATURE_PREFIX):] if x_signature.startswith(_NAPCAT_SIGNATURE_PREFIX) else ""
+    if (
+        not expected
+        or expected == service_token
+        or not body
+        or len(digest) != 40
+        or not secrets.compare_digest(
+            digest.lower(), hmac.new(expected.encode(), body, hashlib.sha1).hexdigest()
+        )
+    ):
+        raise HTTPException(status_code=401, detail="Unauthorized", headers={"WWW-Authenticate": "Bearer"})
 
 
 async def get_qq_outbound_sender() -> AsyncGenerator[QQOutboundSender, None]:
