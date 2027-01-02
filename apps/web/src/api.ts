@@ -437,6 +437,61 @@ export type QQLoginActionResult = {
   status: QQLoginStatus
 }
 
+export type QQRuntimePolicy = {
+  chat_mode: ModelMode
+  effective_chat_mode: ModelMode
+  group_chat_enabled: boolean
+  effective_group_chat_enabled: boolean
+  external_analysis_enabled: boolean
+  effective_external_analysis_enabled: boolean
+  outbound_enabled: boolean
+  effective_outbound_enabled: boolean
+  emergency_stop: boolean
+  daily_reply_limit: number
+  per_minute_reply_limit: number
+  updated_at: string
+}
+
+export type QQChannelEvent = {
+  event_id: string
+  bot_id: string | null
+  message_type: string | null
+  group_id_masked: string | null
+  user_id_masked: string
+  status: string
+  outbound_status: string | null
+  failure_category: string | null
+  created_at: string
+}
+
+export type QQBindingChallengeCreated = {
+  challenge_id: string
+  one_time_code: string
+  expires_at: string
+}
+
+export type QQBindingChallengeStatus = {
+  challenge_id: string
+  state: 'waiting_for_qq' | 'waiting_for_web_confirmation' | 'expired' | 'completed'
+  qq_subject_masked: string | null
+  expires_at: string
+}
+
+export type QQBindingStatus = {
+  is_bound: boolean
+  qq_subject_masked: string | null
+  bound_at: string | null
+}
+
+export type QQSimulation = {
+  action: 'reply' | 'ignored' | 'unsupported'
+  trigger_model: false
+  allow_reply: boolean
+  memory_scope: 'none' | 'qq-private-session' | 'qq-group'
+  outbound_target_masked: string | null
+  reason: string
+}
+
 export type DialogueLabOverview = {
   readiness: Record<string, string>
   capability_count: number
@@ -880,6 +935,33 @@ export class ApiClient {
 
   getQQLoginWebUiToken(): Promise<{ token: string }> {
     return this.request('/admin/dialogue-lab/qq-login/webui-token')
+  }
+  getQQRuntimePolicy(): Promise<QQRuntimePolicy> {
+    return this.request('/admin/dialogue-lab/qq-channel/policy')
+  }
+  updateQQRuntimePolicy(value: Partial<Omit<QQRuntimePolicy, 'effective_chat_mode' | 'effective_group_chat_enabled' | 'effective_external_analysis_enabled' | 'effective_outbound_enabled' | 'updated_at'>> & { confirm_phrase: string; request_id: string }): Promise<QQRuntimePolicy> {
+    return this.request('/admin/dialogue-lab/qq-channel/policy', { method: 'PATCH', body: value })
+  }
+  listQQChannelEvents(limit = 100): Promise<QQChannelEvent[]> {
+    return this.request(`/admin/dialogue-lab/qq-channel/events?limit=${limit}`)
+  }
+  simulateQQEvent(event: Record<string, unknown>): Promise<QQSimulation> {
+    return this.request('/admin/dialogue-lab/qq-channel/simulate', { method: 'POST', body: { event } })
+  }
+  createQQBindingChallenge(): Promise<QQBindingChallengeCreated> {
+    return this.request('/admin/dialogue-lab/qq-channel/bindings/challenges', { method: 'POST' })
+  }
+  getQQBindingChallenge(id: string): Promise<QQBindingChallengeStatus> {
+    return this.request(`/admin/dialogue-lab/qq-channel/bindings/challenges/${encodeURIComponent(id)}`)
+  }
+  getQQBinding(): Promise<QQBindingStatus> {
+    return this.request('/admin/dialogue-lab/qq-channel/bindings/current')
+  }
+  confirmQQBinding(id: string, value: { confirm_phrase: string; request_id: string }): Promise<QQBindingStatus> {
+    return this.request(`/admin/dialogue-lab/qq-channel/bindings/challenges/${encodeURIComponent(id)}/confirm`, { method: 'POST', body: value })
+  }
+  revokeQQBinding(value: { confirm_phrase: string; request_id: string }): Promise<QQBindingStatus> {
+    return this.request('/admin/dialogue-lab/qq-channel/bindings/current', { method: 'DELETE', body: value })
   }
 
   listDebugSessions(): Promise<DebugSession[]> { return this.request('/admin/dialogue-lab/debug-sessions') }

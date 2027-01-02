@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import type { ApiClient, CharacterCard, QQLoginAction, QQLoginStatus } from './api'
+import type {
+  ApiClient, CharacterCard, QQBindingChallengeStatus, QQChannelEvent, QQLoginAction,
+  QQLoginStatus, QQRuntimePolicy, QQSimulation,
+} from './api'
 
 const CONFIRMATIONS: Record<QQLoginAction, string> = {
   start: 'START QQ LOGIN RUNTIME',
@@ -26,6 +29,14 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [policy, setPolicy] = useState<QQRuntimePolicy | null>(null)
+  const [events, setEvents] = useState<QQChannelEvent[]>([])
+  const [binding, setBinding] = useState<{ is_bound: boolean; qq_subject_masked: string | null; bound_at: string | null } | null>(null)
+  const [challengeId, setChallengeId] = useState('')
+  const [challengeCode, setChallengeCode] = useState('')
+  const [challengeState, setChallengeState] = useState<QQBindingChallengeStatus | null>(null)
+  const [simulation, setSimulation] = useState<QQSimulation | null>(null)
+  const [policyBusy, setPolicyBusy] = useState(false)
   const qrUrlRef = useRef<string | null>(null)
 
   const clearQr = () => {
@@ -40,25 +51,43 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
     else clearQr()
   })
   const reportLoadError = useEffectEvent(() => setError('QQ 登录状态加载失败。'))
-  const loadQr = async () => {
+  async function loadQr() {
     const blob = await api.getQQLoginQr()
     clearQr()
     const nextUrl = URL.createObjectURL(blob)
     qrUrlRef.current = nextUrl
     setQrUrl(nextUrl)
   }
-
-  useEffect(() => {
+  const loadInitialData = useEffectEvent(() => {
     void loadStatus().catch(reportLoadError)
     void Promise.all([api.listCards(), api.listCardBindings()]).then(([nextCards, bindings]) => {
       setCards(nextCards.filter(card => card.status !== 'archived'))
       setQqCardId(bindings.find(binding => binding.scope === 'qq-default')?.card_id ?? '')
     }).catch(() => setError('QQ 角色卡配置加载失败。'))
+    void Promise.all([api.getQQRuntimePolicy(), api.listQQChannelEvents(), api.getQQBinding()])
+      .then(([nextPolicy, nextEvents, nextBinding]) => {
+        setPolicy(nextPolicy)
+        setEvents(nextEvents)
+        setBinding(nextBinding)
+      })
+      .catch(() => setError('QQ 安全策略或消息状态加载失败。'))
+  })
+
+  useEffect(() => {
+    loadInitialData()
     return () => {
       if (qrUrlRef.current) URL.revokeObjectURL(qrUrlRef.current)
       qrUrlRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    if (!challengeId || challengeState?.state === 'completed' || challengeState?.state === 'expired') return
+    const interval = window.setInterval(() => {
+      void api.getQQBindingChallenge(challengeId).then(setChallengeState).catch(() => setError('QQ 绑定状态刷新失败。'))
+    }, 2000)
+    return () => window.clearInterval(interval)
+  }, [api, challengeId, challengeState?.state])
 
   useEffect(() => {
     if (status?.login_state !== 'pending') return
@@ -127,6 +156,85 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
     }
   }
 
+  const savePolicy = async (patch: Partial<QQRuntimePolicy>) => {
+    if (!policy) return
+    setPolicyBusy(true); setError(''); setNotice('')
+    try {
+      const next = await api.updateQQRuntimePolicy({
+        ...patch,
+        confirm_phrase: 'UPDATE QQ SAFETY POLICY',
+        request_id: `qq-policy-${Date.now()}`,
+      })
+      setPolicy(next)
+      setNotice('QQ 安全策略已保存；实际能力仍受环境级安全开关约束。')
+    } catch {
+      setError('QQ 安全策略保存失败。')
+    } finally { setPolicyBusy(false) }
+  }
+
+  const startBinding = async () => {
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const created = await api.createQQBindingChallenge()
+      setChallengeId(created.challenge_id)
+      setChallengeCode(created.one_time_code)
+      setChallengeState(await api.getQQBindingChallenge(created.challenge_id))
+    } catch {
+      setError('QQ 身份绑定挑战创建失败。')
+    } finally { setBusy(false) }
+  }
+
+  const confirmBinding = async () => {
+    if (!challengeId) return
+    setBusy(true); setError('')
+    try {
+      setBinding(await api.confirmQQBinding(challengeId, {
+        confirm_phrase: 'CONFIRM QQ IDENTITY BINDING',
+        request_id: `qq-bind-${Date.now()}`,
+      }))
+      setChallengeCode('')
+      setChallengeState(await api.getQQBindingChallenge(challengeId))
+      setNotice('QQ 身份绑定已确认。')
+    } catch {
+      setError('QQ 身份绑定确认失败。')
+    } finally { setBusy(false) }
+  }
+
+  const unbind = async () => {
+    setBusy(true); setError('')
+    try {
+      setBinding(await api.revokeQQBinding({
+        confirm_phrase: 'UNBIND QQ IDENTITY',
+        request_id: `qq-unbind-${Date.now()}`,
+      }))
+      setNotice('QQ 身份共享权限已撤销。')
+    } catch {
+      setError('QQ 身份解绑失败。')
+    } finally { setBusy(false) }
+  }
+
+  const simulate = async (messageType: 'private' | 'group') => {
+    const event: Record<string, unknown> = {
+      post_type: 'message',
+      self_id: '1900000000',
+      message_type: messageType,
+      user_id: '1900000001',
+      message_id: '1',
+      sender: { nickname: 'synthetic-user' },
+      message: messageType === 'private'
+        ? 'R13-09 isolated simulation'
+        : [
+          { type: 'at', data: { qq: '1900000000' } },
+          { type: 'text', data: { text: 'R13-09 isolated group simulation' } },
+        ],
+    }
+    try {
+      setSimulation(await api.simulateQQEvent(event))
+    } catch {
+      setError('固定目标模拟未完成。')
+    }
+  }
+
   return <section className="qq-login-panel" aria-label="QQ 登录">
     <div><p className="eyebrow">仅管理员 · 临时二维码</p><h3>QQ 登录</h3><p>管理员可在此进行 QQ 接入和扫码登录。凭证不会展示，关键操作会记录审计。</p></div>
     {error && <p role="alert" className="error-banner">{error}</p>}
@@ -149,5 +257,48 @@ export function QQLoginPanel({ api }: { api: ApiClient }) {
       <button type="button" onClick={() => void saveQQCard()} disabled={busy || !qqCardId}>保存 QQ 对话角色卡</button>
       <p className="status-copy">当前选择会直接用于 QQ 新消息的角色设定；群聊可在角色卡库配置单独覆盖。</p>
     </div>
+    <section className="qq-safety-controls" aria-label="QQ 安全策略">
+      <h3>QQ 安全策略</h3>
+      {policy ? <>
+        <p>有效模型模式：{policy.effective_chat_mode} · 群聊：{policy.effective_group_chat_enabled ? '开启' : '关闭'} · 外发：{policy.effective_outbound_enabled ? '开启' : '关闭'}</p>
+        <label>模型模式
+          <select value={policy.chat_mode} disabled={policyBusy} onChange={event => void savePolicy({ chat_mode: event.target.value as QQRuntimePolicy['chat_mode'] })}>
+            <option value="LOCAL_ONLY">仅本地</option><option value="EXTERNAL_ONLY">仅外部</option><option value="HYBRID_AGENT">混合</option>
+          </select>
+        </label>
+        <label><input type="checkbox" checked={policy.group_chat_enabled} disabled={policyBusy} onChange={event => void savePolicy({ group_chat_enabled: event.target.checked })} />启用群聊（需环境开关、群白名单及 @机器人）</label>
+        <label><input type="checkbox" checked={policy.external_analysis_enabled} disabled={policyBusy} onChange={event => void savePolicy({ external_analysis_enabled: event.target.checked })} />允许外部分析（仍需环境授权与模型预算）</label>
+        <label><input type="checkbox" checked={policy.outbound_enabled} disabled={policyBusy} onChange={event => void savePolicy({ outbound_enabled: event.target.checked })} />允许外发（仍需环境授权和 NapCat 配置）</label>
+        <label><input type="checkbox" checked={policy.emergency_stop} disabled={policyBusy} onChange={event => void savePolicy({ emergency_stop: event.target.checked })} />外发紧急停止</label>
+        <label>每日回复上限
+          <input type="number" min={1} max={5000} value={policy.daily_reply_limit} disabled={policyBusy} onChange={event => setPolicy({ ...policy, daily_reply_limit: Number(event.target.value) })} />
+        </label>
+        <label>每分钟回复上限
+          <input type="number" min={1} max={100} value={policy.per_minute_reply_limit} disabled={policyBusy} onChange={event => setPolicy({ ...policy, per_minute_reply_limit: Number(event.target.value) })} />
+        </label>
+        <button type="button" disabled={policyBusy} onClick={() => void savePolicy({ daily_reply_limit: policy.daily_reply_limit, per_minute_reply_limit: policy.per_minute_reply_limit })}>保存回复限额</button>
+      </> : <p>安全策略加载中。</p>}
+    </section>
+    <section className="qq-safety-controls" aria-label="QQ 身份绑定">
+      <h3>Web 与 QQ 身份绑定</h3>
+      <p>{binding?.is_bound ? `已绑定 ${binding.qq_subject_masked ?? ''}` : '未绑定'}。绑定仅关联稳定 QQ 身份，不会开放个人记忆或知识库。</p>
+      <button type="button" disabled={busy} onClick={() => void startBinding()}>创建 10 分钟绑定码</button>
+      {challengeCode && <div role="status"><p>请在 QQ 私聊机器人发送：<code>/bind {challengeCode}</code></p><p>此码仅显示一次；随后在此页面确认。</p></div>}
+      {challengeState && <p>挑战状态：{challengeState.state} {challengeState.qq_subject_masked ?? ''}</p>}
+      {challengeState?.state === 'waiting_for_web_confirmation' && <button type="button" disabled={busy} onClick={() => void confirmBinding()}>确认绑定</button>}
+      {binding?.is_bound && <button type="button" disabled={busy} onClick={() => void unbind()}>撤销绑定</button>}
+    </section>
+    <section className="qq-safety-controls" aria-label="QQ 隔离模拟">
+      <h3>固定目标隔离模拟</h3>
+      <p>只评估适配与策略；不触发模型、不连接 NapCat、不发送消息。</p>
+      <button type="button" onClick={() => void simulate('private')}>模拟私聊</button>
+      <button type="button" onClick={() => void simulate('group')}>模拟群聊</button>
+      {simulation && <p role="status">{simulation.action} · 回复 {simulation.allow_reply ? '允许进入处理' : '已阻止'} · 模型触发 {String(simulation.trigger_model)} · 记忆范围 {simulation.memory_scope} · {simulation.reason}</p>}
+    </section>
+    <section className="qq-safety-controls" aria-label="QQ 消息事件">
+      <h3>近期消息事件（脱敏）</h3>
+      {events.map(item => <p key={item.event_id}>{item.message_type ?? '未知'} · {item.user_id_masked} · {item.status} · {item.outbound_status ?? '未外发'} · {item.failure_category ?? ''}</p>)}
+      {events.length === 0 && <p>暂无 QQ 消息事件。</p>}
+    </section>
   </section>
 }
