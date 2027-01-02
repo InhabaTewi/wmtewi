@@ -254,3 +254,27 @@ def test_recall_of_buffered_message_is_traced(session, qq):
     assert response.json()["action"] == "ignored"
     assert session.get(QQInboundBuffer, "buffered-recall").state == "RECALLED"
     assert _trace(session, 41).decision == "recalled"
+
+
+@pytest.mark.parametrize("window_ms", [0, 800])
+def test_recall_that_overtakes_its_message_prevents_the_late_reply(session, qq, window_ms):
+    qq.policy(emergency_stop=False, outbound_enabled=True, group_chat_enabled=True, batch_window_ms=window_ms)
+    user = "1900001002"
+    recall = qq.client.post("/channels/qq/onebot/events", json={
+        "post_type": "notice", "notice_type": "group_recall", "self_id": BOT, "group_id": GROUP,
+        "user_id": user, "message_id": 61,
+    })
+    assert recall.json()["action"] == "ignored"
+
+    late = qq.client.post("/channels/qq/onebot/events", json=_group(61, user, [
+        {"type": "at", "data": {"qq": BOT}}, {"type": "text", "data": {"text": " 马上撤回"}},
+    ]))
+    assert late.json()["action"] == "ignored"
+    assert (qq.provider.calls, qq.sender.sent) == (0, [])
+    reasons = session.scalars(select(QQEventTrace.reason).where(QQEventTrace.message_id == "61")).all()
+    assert sorted(reasons) == ["recall_before_message", "recalled_before_arrival"]
+
+    other = qq.client.post("/channels/qq/onebot/events", json=_group(62, user, [
+        {"type": "at", "data": {"qq": BOT}}, {"type": "text", "data": {"text": " 没有撤回"}},
+    ]))
+    assert other.json()["action"] == "reply" and qq.provider.calls == 1

@@ -31,7 +31,9 @@ from packages.channels.qq_rules import (
     finish_buffered,
     pending_follow_up,
     recall_buffered,
+    recalled_before_arrival,
     record_trace,
+    remember_early_recall,
     stale_buffered_batches,
 )
 from packages.channels.qq_identity import (
@@ -428,6 +430,9 @@ async def receive_qq_onebot_event(
         if buffered_recalled or cancelled:
             record_trace(session, event, decision="recalled", reason="message_recalled")
             return ChannelWebhookResponse(action="ignored")
+        if remember_early_recall(session, event):
+            record_trace(session, event, decision="recalled", reason="recall_before_message")
+            return ChannelWebhookResponse(action="ignored")
         if event.notice_type in {"group_recall", "friend_recall"}:
             record_trace(session, event, decision="ignored", reason="recall_not_pending")
         return ChannelWebhookResponse(action="ignored")
@@ -492,6 +497,9 @@ async def receive_qq_onebot_event(
     if policy.emergency_stop:
         record_trace(session, event, decision="stopped", reason="emergency_stop", adapted=adapted)
         return ChannelWebhookResponse(action="ignored")
+    if recalled_before_arrival(session, adapted):
+        record_trace(session, event, decision="ignored", reason="recalled_before_arrival", adapted=adapted)
+        return ChannelWebhookResponse(action="ignored")
     await _recover_stale_qq_batches_if_due(session, router, knowledge_service, outbound_sender)
     window_ms = policy.batch_window_ms
     trigger = "private"
@@ -508,7 +516,8 @@ async def receive_qq_onebot_event(
         trigger = decision.trigger or "group"
     if window_ms and adapted.bot_id and adapted.message_id:
         if not buffer_inbound(session, adapted, trigger):
-            record_trace(session, event, decision="ignored", reason="duplicate_buffered", adapted=adapted)
+            reason = "recalled_before_arrival" if recalled_before_arrival(session, adapted) else "duplicate_buffered"
+            record_trace(session, event, decision="ignored", reason=reason, adapted=adapted)
             return ChannelWebhookResponse(action="ignored")
         session.rollback()
         batch = await qq_batcher.collect(

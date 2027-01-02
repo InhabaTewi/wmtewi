@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from packages.channels.qq import OneBotAdaptation
@@ -191,8 +192,19 @@ def buffer_inbound(session: Session, adapted: OneBotAdaptation, trigger: str | N
         payload=serialize_adaptation(adapted, trigger),
         state="BUFFERED",
     ))
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        # A concurrent duplicate delivery or an early recall tombstone claimed this id first.
+        session.rollback()
+        return False
     return True
+
+
+def recalled_before_arrival(session: Session, adapted: OneBotAdaptation) -> bool:
+    assert adapted.message is not None
+    row = session.get(QQInboundBuffer, adapted.message.raw_event_id)
+    return row is not None and row.state == "RECALLED"
 
 
 def pending_follow_up(session: Session, adapted: OneBotAdaptation, max_wait_ms: int) -> bool:
@@ -241,15 +253,20 @@ def finish_buffered(session: Session, items: tuple[OneBotAdaptation, ...], state
     )
 
 
-def recall_buffered(session: Session, event: OneBotEvent) -> bool:
+def _recall_scope(event: OneBotEvent) -> str | None:
     if event.notice_type not in {"friend_recall", "group_recall"} or not (
         event.self_id and event.user_id and event.message_id
     ):
+        return None
+    if event.notice_type == "group_recall":
+        return f"group:{event.group_id}:user:{event.user_id}" if event.group_id is not None else None
+    return f"private:{event.user_id}"
+
+
+def recall_buffered(session: Session, event: OneBotEvent) -> bool:
+    scope = _recall_scope(event)
+    if scope is None:
         return False
-    scope = (
-        f"group:{event.group_id}:user:{event.user_id}" if event.notice_type == "group_recall"
-        else f"private:{event.user_id}"
-    )
     row = session.scalar(select(QQInboundBuffer).where(
         QQInboundBuffer.batch_key == f"{event.self_id}|{scope}"[:320],
         QQInboundBuffer.message_id == str(event.message_id),
@@ -260,6 +277,33 @@ def recall_buffered(session: Session, event: OneBotEvent) -> bool:
     row.state = "RECALLED"
     row.updated_at = datetime.now(UTC)
     session.commit()
+    return True
+
+
+def remember_early_recall(session: Session, event: OneBotEvent) -> bool:
+    """Tombstone a recall that overtook its own message so the late message is never answered.
+
+    Webhook deliveries are concurrent, so a recall notice can be handled before the recalled message
+    reaches the buffer. The tombstone uses the message's deterministic raw_event_id.
+    """
+    scope = _recall_scope(event)
+    if scope is None or not str(event.message_id).isdecimal():
+        return False
+    raw_event_id = f"onebot:v11:bot:{event.self_id}:{scope}:message:{event.message_id}"
+    if session.get(QQInboundBuffer, raw_event_id) is not None or session.scalar(
+        select(ChannelEvent.id).where(ChannelEvent.channel == "qq", ChannelEvent.raw_event_id == raw_event_id)
+    ) is not None:
+        return False
+    session.add(QQInboundBuffer(
+        raw_event_id=raw_event_id, batch_key=f"{event.self_id}|{scope}"[:320], bot_id=str(event.self_id),
+        message_id=str(event.message_id), payload={}, state="RECALLED",
+    ))
+    try:
+        session.commit()
+    except IntegrityError:
+        # The message was buffered in the meantime; recall it through the normal path.
+        session.rollback()
+        return recall_buffered(session, event)
     return True
 
 
