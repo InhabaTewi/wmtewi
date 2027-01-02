@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from apps.control_api import dependencies, web_models
-from packages.providers.base import ProviderError
+from packages.providers.base import ProviderError, ProviderTimeoutError
 from packages.auth import PASSWORD_ALGORITHM, create_auth_session, verify_password
 from apps.control_api.dependencies import get_knowledge_service, get_provider_router, get_qq_outbound_sender, get_session
 from packages.channels import QQChannelService, QQOutboundSender, onebot_to_channel_message
@@ -2850,6 +2850,11 @@ async def send_user_session_message(
             if request.routing is not None or request.consent_once is not None or request.consent_revision is not None:
                 raise HTTPException(409, "未启用多供应商模型")
             router = web_models.chat_router(request, router)
+        selected_requires_chunks = selected is not None and not (
+            isinstance(router, ManagedChatRouter)
+            and router.options.mode == "EXTERNAL_ONLY"
+            and "file" in router.scopes
+        )
         result = await ChatService(session, router, knowledge_reader).chat(
             ChatRequest(
                 channel="web",
@@ -2858,7 +2863,7 @@ async def send_user_session_message(
                 text=request.content,
                 metadata=request.metadata,
                 generation_id=request.generation_id,
-                require_knowledge_sources=request.require_knowledge_sources or request.knowledge_document_id is not None,
+                require_knowledge_sources=request.require_knowledge_sources or selected_requires_chunks,
             ),
             memory_owner=current_user.id,
             allow_knowledge_embedding=dependencies.personal_gte_available(knowledge_service),
@@ -2871,6 +2876,8 @@ async def send_user_session_message(
         raise HTTPException(exc.http_status or 503, detail=str(exc)) from exc
     except ProviderError as exc:
         if isinstance(router, ManagedChatRouter) and router.options.mode == "EXTERNAL_ONLY":
+            if isinstance(exc, ProviderTimeoutError):
+                raise HTTPException(504, "外部模型请求超时") from exc
             # An upstream authentication failure is not an expired WMTEWI session.
             status, detail = {
                 401: (502, "外部模型密钥无效"),

@@ -93,7 +93,7 @@ def stack(tmp_path, monkeypatch):
         db.add(ManagedModel(id="contract-model", provider_id="contract", config=ModelInput(
             provider="contract", remote_model="synthetic-external", alias="Fixture external", enabled=True,
             default_for={"EXTERNAL_ONLY", "HYBRID_AGENT"}, modes={"EXTERNAL_ONLY", "HYBRID_AGENT"},
-            allowed_scopes={"question", "knowledge", "history"},
+            allowed_scopes={"question", "knowledge", "history", "file"},
         ).model_dump(mode="json")))
         for name, account in accounts.items():
             db.add(UserPasswordCredential(user_id=account.id, password_hash=main.hash_password(passwords[name]),
@@ -179,6 +179,60 @@ def test_managed_web_api_selects_document_by_id_and_model_by_session(stack):
     assert client.post(path, headers=a, json={"content": "Session grant", "routing": external}).status_code == 200
     assert client.put(grant, headers=a, json={**consent, "scopes": []}).status_code == 200
     assert client.post(path, headers=a, json={"content": "Revoked grant", "routing": external}).status_code == 403
+
+
+def test_selected_file_requires_its_own_consent_not_chunk_consent(stack):
+    _, passwords, _, received, docs, _ = stack
+    client = TestClient(main.app)
+    headers = login(client, passwords)
+    sid = client.post("/user/sessions", headers=headers, json={}).json()["id"]
+    model = client.get("/user/model-routing", headers=headers).json()["models"][0]
+    path = f"/user/sessions/{sid}/messages"
+    request = {
+        "content": "What is the calibration code?",
+        "routing": {"mode": "EXTERNAL_ONLY", "model": model["id"]},
+        "consent_revision": model["target_revision"],
+        "knowledge_document_id": str(docs[1]),
+    }
+    for options in ({"consent_once": ["question"]},
+                    {"consent_once": ["question", "file"], "require_knowledge_sources": True}):
+        response = client.post(path, headers=headers, json={**request, **options})
+        assert response.status_code == 200
+        assert response.json()["provider"] == "core-grounding"
+    assert not received
+    authorized = {**request, "consent_once": ["question", "file"]}
+    assert client.post(path, headers=headers, json={**authorized, "knowledge_document_id": str(docs[3])}).status_code == 404
+    response = client.post(path, headers=headers, json=authorized)
+    assert response.status_code == 200
+    assert response.json()["assistant_message"]["content"] == "External contract reply"
+    assert response.json()["assistant_message"]["knowledge_sources"] == []
+    assert len(received) == 1
+    outbound = received[0]["messages"][-1]["content"]
+    assert '"selected_file_text": "Calibration current code BETA."' in outbound
+    assert '"knowledge"' not in outbound and "DELTA" not in outbound
+
+
+def test_managed_web_maps_upstream_read_timeout_to_gateway_timeout(stack, monkeypatch):
+    _, passwords, local, _, _, _ = stack
+    local["provider"] = None
+
+    async def prepare(self):
+        async def slow(request):
+            raise httpx.ReadTimeout("synthetic read timeout", request=request)
+        self.transport = httpx.MockTransport(slow)
+
+    monkeypatch.setattr(ManagedOpenAIProvider, "prepare", prepare)
+    client = TestClient(main.app)
+    headers = login(client, passwords)
+    sid = client.post("/user/sessions", headers=headers, json={}).json()["id"]
+    model = client.get("/user/model-routing", headers=headers).json()["models"][0]
+    response = client.post(f"/user/sessions/{sid}/messages", headers=headers, json={
+        "content": "Synthetic timeout", "routing": {"mode": "EXTERNAL_ONLY", "model": model["id"]},
+        "consent_once": ["question"], "consent_revision": model["target_revision"],
+    })
+    assert response.status_code == 504
+    usage = client.get("/user/model-routing/usage", headers=headers).json()
+    assert len(usage) == 1 and usage[0]["status"] == "failed"
 
 
 @pytest.mark.parametrize("mode", ["EXTERNAL_ONLY", "HYBRID_AGENT"])
