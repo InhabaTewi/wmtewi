@@ -21,6 +21,8 @@ NETWORK=wmtewi-r13-09-r1
 EDGE_NETWORK=wmtewi-r13-09-edge
 PG_CONTAINER=wmtewi-r13-09-r1-pg
 CONTRACT_CONTAINER=wmtewi-r13-09-r1-contract
+# DNS is disabled on the internal R1 network; the R1 Core and this candidate address the sink by its fixed IP.
+CONTRACT_IP=10.89.16.7
 CORE_CONTAINER=inaba-core-r13-09
 CORE_PORT=25246
 WEB_PORT=25247
@@ -139,7 +141,7 @@ QQ_BATCH_MAX_WAIT_MS=3000
 QQ_BATCH_MAX_ITEMS=5
 QQ_KNOWN_BOT_USER_IDS=1900009999
 QQ_OUTBOUND_ENABLED=true
-QQ_NAPCAT_API_BASE_URL=http://$CONTRACT_CONTAINER:8081
+QQ_NAPCAT_API_BASE_URL=http://$CONTRACT_IP:8081
 QQ_NAPCAT_ACCESS_TOKEN=$napcat_token
 QQ_BROKER_ENABLED=false
 EOF
@@ -225,12 +227,12 @@ EOF
         preserved="$CONTRACT_CONTAINER-pre-$STAMP"
         podman stop --time 5 "$CONTRACT_CONTAINER" >/dev/null
         podman rename "$CONTRACT_CONTAINER" "$preserved"
-        podman run --detach --name "$CONTRACT_CONTAINER" --network "$NETWORK" --restart=no \
+        podman run --detach --name "$CONTRACT_CONTAINER" --network "$NETWORK" --ip "$CONTRACT_IP" --restart=no \
             --workdir /app/scripts --label "org.opencontainers.image.revision=$rev" \
             -v "$SOURCE_DIR/scripts/r13_09_onebot_contract.py:/app/scripts/r13_09_onebot_contract.py:ro" \
             "$image" uvicorn r13_09_onebot_contract:app --host 0.0.0.0 --port 8081 >/dev/null
         for _ in {1..30}; do
-            if podman exec "$CORE_CONTAINER" python -c "import httpx,sys; r=httpx.get('http://$CONTRACT_CONTAINER:8081/health',timeout=2); sys.exit(r.json().get('kind')!='synthetic-contract')" 2>/dev/null; then
+            if podman exec "$CORE_CONTAINER" python -c "import httpx,sys; r=httpx.get('http://$CONTRACT_IP:8081/health',timeout=2); sys.exit(r.json().get('kind')!='synthetic-contract')" 2>/dev/null; then
                 printf 'CONTRACT_READY=%s PRESERVED=%s(%s)\n' "$CONTRACT_CONTAINER" "$preserved" "${old_id:0:12}"
                 exit 0
             fi
@@ -265,7 +267,7 @@ EOF
             podman inspect "$CORE_CONTAINER" | jq -c '.[0] | {name:.Name,running:.State.Running,image:.ImageName,
                 revision:.Config.Labels["org.opencontainers.image.revision"],network:(.NetworkSettings.Networks|keys),
                 port:.HostConfig.PortBindings["8080/tcp"][0]}'
-            podman exec "$CORE_CONTAINER" python - <<'PY'
+            podman exec -i "$CORE_CONTAINER" python - <<'PY'
 import os
 import httpx
 print("WORKER_BINDING=" + ("READY" if os.environ.get("WEB_POOL_WORKER_ID") == "r13-09-web-01" else "MISMATCH"))
