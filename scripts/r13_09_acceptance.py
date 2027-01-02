@@ -205,6 +205,64 @@ async def security_case(client, ws, row, index):
     return values[-2]
 
 
+async def batch_scope_case(client, ws, row, index):
+    path = "/channels/qq/onebot/events"
+    user = f"190000{6100 + index * 2}"
+    bot = "1900000000"
+    group = "1900000100"
+    count = (2, 3, 4, 5)[index % 4]
+    events = [
+        {
+            "post_type": "message", "message_type": "group", "user_id": user,
+            "self_id": bot, "message_id": str(16000 + 10 * index + offset),
+            "group_id": group, "message": [
+                {"type": "at", "data": {"qq": bot}},
+                {"type": "text", "data": {"text": f"part {offset}"}},
+            ],
+        }
+        for offset in range(count)
+    ]
+    boundary, alternative = (
+        ("user_id", str(int(user) + 1)), ("group_id", "1900000101"),
+        ("self_id", "1900000002"),
+    )[index % 3]
+    other = {**events[-1], "message_id": str(16009 + 10 * index), boundary: alternative}
+    other["message"] = [
+        {"type": "at", "data": {"qq": other["self_id"]}},
+        {"type": "text", "data": {"text": "separate conversation"}},
+    ]
+    leader = asyncio.create_task(client.post(path, json=events[0]))
+    await asyncio.sleep(0.15)
+    separate = asyncio.create_task(client.post(path, json=other))
+    followers = [await client.post(path, json=event) for event in events[1:]]
+    leads = await asyncio.gather(leader, separate)
+    leader_state = observed(events[0], include_turns=True)
+    other_state = observed(other, include_turns=True)
+    merged = [observed(event) for event in events[1:]]
+    expected_turn = "\n".join(f"part {offset}" for offset in range(count))
+    # Separate bot events may share a chat session: assert separate turns even then.
+    expected_other = {expected_turn, "separate conversation"} if boundary == "self_id" else {"separate conversation"}
+    expected_leader = expected_other if boundary == "self_id" else {expected_turn}
+    passed = (
+        all(response.status_code == 200 and response.json().get("outbound") ==
+            {"enabled": False, "status": "disabled"} for response in leads)
+        and all(response.status_code == 200 and response.json() == {"action": "ignored"} for response in followers)
+        and merged == [[{"status": "MERGED", "outbound_status": None}]] * (count - 1)
+        and len(leader_state) == len(other_state) == 1
+        and set(leader_state[0]["turns"]) == expected_leader
+        and set(other_state[0]["turns"]) == expected_other
+    )
+    values = (
+        json.dumps([*events, other]), f"R1 isolated candidate; {count} short messages; vary {boundary}",
+        "One ordered merged turn and one separate turn", str([leader_state, other_state, merged]),
+        "true" if passed else "NOT_VERIFIED", "true" if passed else "NOT_VERIFIED", "qq-group",
+        "none", "PASS" if passed else "FAIL", "" if passed else "Unexpected merge or scope",
+    )
+    for column, value in enumerate(values, start=3):
+        ws.cell(row, column).value = value
+    return values[-2]
+
+
 async def run(base, token, workbook):
     wb = load_workbook(workbook)
     ws = wb["200项验收"]
@@ -255,6 +313,12 @@ async def run(base, token, workbook):
                 identifier = f"SEC-{index + 1:03}"
                 if ws.cell(rows[identifier], 11).value != "PASS":
                     result = await security_case(client, ws, rows[identifier], index)
+                    counts[result] += 1
+                    print(identifier, result, flush=True)
+            for index in range(13):
+                identifier = f"BATCH-{index + 3:03}"
+                if ws.cell(rows[identifier], 11).value != "PASS":
+                    result = await batch_scope_case(client, ws, rows[identifier], index)
                     counts[result] += 1
                     print(identifier, result, flush=True)
     finally:
