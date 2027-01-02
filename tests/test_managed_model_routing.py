@@ -177,6 +177,24 @@ def context():
     )
 
 
+def test_contract_fixture_answers_managed_json_object_reference(monkeypatch, tmp_path):
+    from packages.providers.managed_chat import AssistReference
+    from packages.providers.model_policy import outgoing_context
+    monkeypatch.setenv("CONTRACT_PROVIDER_API_KEY", "synthetic-fixture")
+    monkeypatch.setenv("CONTRACT_PROVIDER_CAPTURE", str(tmp_path / "capture.jsonl"))
+    from scripts.r13_08_contract_provider import contract_reply
+
+    for question, product in (("请计算1234乘以5678。", "7006652"), ("Calculate 831 × 274", "227694")):
+        messages = outgoing_context(question, context(), {"question"}, assistant=True)
+        body = {"response_format": {"type": "json_object"}, "messages": messages}
+        reference = AssistReference.model_validate(contract_reply(body, question, "contract-text"))
+        assert reference.analysis.endswith("= " + product)
+    external = outgoing_context(question, context(), {"question"}, assistant=False)
+    assert contract_reply({"messages": external}, question, "contract-text") == {
+        "speech": f"CONTRACT response: {question}",
+    }
+
+
 async def invoke(factory, owner, mode, *, once=None, assist="off", local=None, trace=None, sid="synthetic-sid",
                  revision=None, messages_fit=None):
     if once is not None and mode != "LOCAL_ONLY" and revision is None:

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import ssl
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -25,6 +26,25 @@ MODELS = (
 CAPTURE_LOCK = Lock()
 API_KEY = os.environ["CONTRACT_PROVIDER_API_KEY"]
 CAPTURE_PATH = Path(os.environ["CONTRACT_PROVIDER_CAPTURE"])
+
+
+def contract_reply(payload: dict, last_user: str, model: str) -> dict:
+    response_format = payload.get("response_format")
+    schema = response_format.get("json_schema", {}) if isinstance(response_format, dict) else {}
+    system = next((message.get("content") for message in payload["messages"]
+                   if isinstance(message, dict) and message.get("role") == "system"), None)
+    reference = isinstance(schema, dict) and schema.get("name") == "AssistReference"
+    if reference or (isinstance(system, str) and system.startswith("Analyze the user's question as a reference assistant.")):
+        question = last_user.partition("</reference_data>\n\n")[2] if last_user.startswith("<reference_data>") else last_user
+        expression = re.search(r"(?<![0-9])([0-9]{1,8})\s*(?:×|\*|乘以)\s*([0-9]{1,8})(?![0-9])",
+                               question)
+        if expression:
+            left, right = map(int, expression.groups())
+            analysis = f"CONTRACT analysis: {left} × {right} = {left * right}"
+        else:
+            analysis = f"CONTRACT analysis: {last_user}"
+        return {"analysis": analysis, "uncertainty": []}
+    return {"speech": "C" * 20_001 if model == "contract-long-output" else f"CONTRACT response: {last_user}"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -102,22 +122,11 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         last_user = next(
-            (item.get("content", "") for item in reversed(payload["messages"])
-             if isinstance(item, dict) and item.get("role") == "user"),
+            (item["content"] for item in reversed(payload["messages"])
+             if isinstance(item, dict) and item.get("role") == "user" and isinstance(item.get("content"), str)),
             "",
         )
-        schema_name = (
-            payload.get("response_format", {}).get("json_schema", {}).get("name")
-            if isinstance(payload.get("response_format"), dict)
-            else None
-        )
-        if schema_name == "AssistReference":
-            structured = {"analysis": f"CONTRACT analysis: {last_user}", "uncertainty": []}
-        else:
-            speech = f"CONTRACT response: {last_user}"
-            if model == "contract-long-output":
-                speech = "C" * 20_001
-            structured = {"speech": speech}
+        structured = contract_reply(payload, last_user, model)
         response_content = json.dumps(structured, ensure_ascii=False)
         result: dict[str, object] = {
             "id": f"chatcmpl-{uuid4()}",
