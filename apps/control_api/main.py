@@ -20,6 +20,7 @@ from packages.auth import PASSWORD_ALGORITHM, create_auth_session, verify_passwo
 from apps.control_api.dependencies import get_knowledge_service, get_provider_router, get_qq_outbound_sender, get_session
 from packages.channels import QQChannelService, QQOutboundSender, onebot_to_channel_message
 from packages.channels.qq import QQRateLimitError, cancel_onebot_recalled_event
+from packages.channels.qq_batch import QQBatcher
 from packages.channels.qq_identity import (
     QQBindingError,
     accept_qq_binding_code,
@@ -254,6 +255,7 @@ from packages.reviews.service import (
 
 configure_production_graph_runtime()
 app = FastAPI(title="Inaba AI Control API", version="0.1.0", lifespan=personal_work_lifespan)
+qq_batcher = QQBatcher()
 
 
 @app.exception_handler(GTEMaintenanceError)
@@ -395,6 +397,8 @@ async def receive_qq_onebot_event(
     outbound_sender: QQOutboundSender = Depends(get_qq_outbound_sender),
     review_generator: ReviewCandidateGenerator = Depends(get_review_candidate_generator),
 ) -> ChannelWebhookResponse:
+    if event.post_type == "notice":
+        qq_batcher.recall(event)
     if cancel_onebot_recalled_event(session, event):
         return ChannelWebhookResponse(action="ignored")
     policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
@@ -450,6 +454,22 @@ async def receive_qq_onebot_event(
     )
     if adapted.message is None:
         return ChannelWebhookResponse(action=adapted.action)
+    if dependencies.settings.qq_batch_window_ms:
+        session.rollback()
+        batch = await qq_batcher.collect(
+            adapted, window=dependencies.settings.qq_batch_window_ms / 1000,
+            max_wait=dependencies.settings.qq_batch_max_wait_ms / 1000,
+            max_items=dependencies.settings.qq_batch_max_items,
+        )
+        if not batch:
+            return ChannelWebhookResponse(action="ignored")
+        adapted = batch[0]
+        assert adapted.message is not None
+        policy = read_qq_runtime_policy(get_qq_runtime_policy(session))
+        if adapted.outbound_kind == "group" and not policy.effective_group_chat_enabled:
+            return ChannelWebhookResponse(action="ignored")
+    else:
+        batch = (adapted,)
     qq_router = web_models.qq_chat_router(
         router,
         mode=policy.effective_chat_mode,
@@ -466,6 +486,7 @@ async def receive_qq_onebot_event(
             outbound_target=adapted.outbound_target or adapted.message.channel_user_key,
             daily_reply_limit=policy.daily_reply_limit,
             per_minute_reply_limit=policy.per_minute_reply_limit,
+            batch_tail=batch[1:],
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc

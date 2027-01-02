@@ -1,0 +1,192 @@
+"""Run independently identified synthetic cases and update the existing workbook in place."""
+
+import argparse
+import asyncio
+import json
+from pathlib import Path
+import subprocess
+
+import httpx
+from openpyxl import load_workbook
+
+
+def cases():
+    bot = "1900000000"
+    for index in range(30):
+        kind, wire = divmod(index, 3)
+        user = f"190000{1000 + index}"
+        event = {
+            "post_type": "message", "message_type": "private", "user_id": user,
+            "self_id": bot, "message_id": str(11000 + index),
+        }
+        content = (
+            "synthetic plain", "synthetic 中文", "synthetic\nmultiline", "",
+            "    ", "[CQ:image,file=synthetic]", "synthetic self",
+            "synthetic non-message", "synthetic invalid user", "x" * 257,
+        )[kind]
+        if wire == 0:
+            event["message"] = content
+        elif wire == 1:
+            event["message"] = (
+                [{"type": "image", "data": {"file": "synthetic"}}] if kind == 5
+                else [{"type": "text", "data": {"text": content}}]
+            )
+        else:
+            event["raw_message"] = content
+        if kind == 6:
+            event["self_id"] = user
+        if kind == 7:
+            event["post_type"] = "meta_event"
+        if kind == 8:
+            event["user_id"] = "not-a-number"
+        yield f"DM-{index + 1:03}", event, (
+            "reply" if kind in {0, 1, 2, 9} else "unsupported" if kind == 5 else "ignored"
+        )
+    for index in range(40):
+        kind, variant = divmod(index, 5)
+        user = f"190000{2000 + index}"
+        group = "1900000100" if variant % 2 == 0 else "1900000101"
+        mention = [{"type": "at", "data": {"qq": bot}}]
+        body = [{"type": "text", "data": {"text": f"synthetic group {variant}"}}]
+        group_event = {
+            "post_type": "message", "message_type": "group", "user_id": user, "self_id": bot,
+            "message_id": str(12000 + index), "group_id": group, "message": mention + body,
+        }
+        match kind:
+            case 1:
+                group_event["message"] = body
+            case 2:
+                group_event["group_id"] = f"190000{3000 + variant}"
+            case 3:
+                group_event["sub_type"] = "anonymous"
+            case 4:
+                group_event["sender"] = {"role": "bot"}
+            case 5:
+                group_event["message"] = f"[CQ:at,qq={bot}]quoted [CQ:reply,id={variant + 1}]"
+            case 6:
+                group_event["message"] = mention + [{"type": "image", "data": {"file": "synthetic"}}]
+            case 7:
+                del group_event["group_id"]
+        yield f"GROUP-{index + 1:03}", group_event, (
+            "reply" if kind in {0, 5} else "unsupported" if kind == 6 else "ignored"
+        )
+
+
+def observed(event, *, include_turns=False):
+    fields = "status, outbound_status"
+    if include_turns:
+        fields += """, (
+            select json_agg(content) from messages
+            where session_id=channel_events.chat_session_id and role='user'
+        ) as turns"""
+    query = """
+        select coalesce(json_agg(events), '[]') from (
+            select """ + fields + """ from channel_events
+            where channel='qq' and channel_user_key=:'who' and message_id=:'mid'
+        ) as events;
+    """
+    result = subprocess.run([
+        "podman", "exec", "-i", "wmtewi-r13-09-r1-pg", "psql", "-XAt",
+        "-U", "r1309", "-d", "r1309", "-v", "ON_ERROR_STOP=1",
+        "-v", f"who={event['user_id']}", "-v", f"mid={event['message_id']}",
+    ], input=query, check=True, capture_output=True, text=True)
+    return json.loads(result.stdout)
+
+
+async def batch_case(client, ws, row):
+    path = "/channels/qq/onebot/events"
+    first, second, third = [
+        {
+            "post_type": "message", "message_type": "private", "user_id": "1900003401",
+            "self_id": "1900000000", "message_id": str(13400 + index), "message": value,
+        }
+        for index, value in enumerate(("first", "second", "third"))
+    ]
+    leader = asyncio.create_task(client.post(path, json=first))
+    await asyncio.sleep(0.2)
+    middle = await client.post(path, json=second)
+    tail = await client.post(path, json=third)
+    lead = await leader
+    replay = await client.post(path, json=second)
+    records = [observed(event) for event in (first, second, third)]
+    turns = observed(first, include_turns=True)
+    passed = (
+        all(response.status_code == 200 for response in (lead, middle, tail, replay))
+        and lead.json().get("message") == "R13-09 synthetic reply"
+        and lead.json().get("outbound") == {"enabled": False, "status": "disabled"}
+        and all(response.json() == {"action": "ignored"} for response in (middle, tail, replay))
+        and records == [
+            [{"status": "GENERATED", "outbound_status": "disabled"}],
+            [{"status": "MERGED", "outbound_status": None}],
+            [{"status": "MERGED", "outbound_status": None}],
+        ]
+        and len(turns) == 1 and turns[0]["turns"] == ["first\nsecond\nthird"]
+    )
+    values = (
+        json.dumps([first, second, third, second]), "R1 PostgreSQL; window=1000ms; outbound disabled",
+        "One ordered reply; persist all original IDs; suppress replay", f"{records}; {turns}",
+        str(lead.json().get("message") == "R13-09 synthetic reply").lower(),
+        str(lead.json().get("action") == "reply").lower(), "qq-private-session", "none",
+        "PASS" if passed else "FAIL", "" if passed else "Unexpected webhook response or persisted state",
+    )
+    for column, value in enumerate(values, start=3):
+        ws.cell(row, column).value = value
+    return values[-2]
+
+
+async def run(base, token, workbook):
+    wb = load_workbook(workbook)
+    ws = wb["200项验收"]
+    rows = {row[0].value: row[0].row for row in ws.iter_rows(min_row=2)}
+    counts = {"PASS": 0, "FAIL": 0}
+    try:
+        async with httpx.AsyncClient(base_url=base, timeout=15, headers={"Authorization": f"Bearer {token}"}) as client:
+            for identifier, event, expected in cases():
+                scope = "qq-group" if event["message_type"] == "group" else "qq-private-session"
+                if ws.cell(rows[identifier], 11).value == "PASS":
+                    continue
+                before = observed(event)
+                response = await client.post("/channels/qq/onebot/events", json=event)
+                observed_after = observed(event)
+                payload = response.json()
+                model = payload.get("message") == "R13-09 synthetic reply" and observed_after == [
+                    {"status": "GENERATED", "outbound_status": "disabled"}
+                ]
+                allowed = payload.get("action") == "reply"
+                passed = (
+                    response.status_code == 200 and payload.get("action") == expected
+                    and (model and payload.get("outbound") == {"enabled": False, "status": "disabled"}
+                         if expected == "reply" else not model and not observed_after and not before)
+                )
+                result = "PASS" if passed else "FAIL"
+                counts[result] += 1
+                row = rows[identifier]
+                values = (
+                    json.dumps(event, ensure_ascii=False), "R1 isolated Core/PostgreSQL; synthetic model; outbound disabled",
+                    expected, f"HTTP {response.status_code}; {payload.get('action')}; DB {observed_after}",
+                    str(model).lower(), str(allowed).lower(), scope if model else "none",
+                    "none", result, "" if passed else f"expected {expected}; got {payload}",
+                )
+                for column, value in enumerate(values, start=3):
+                    ws.cell(row, column).value = value
+                print(identifier, result, flush=True)
+            if ws.cell(rows["BATCH-001"], 11).value != "PASS":
+                result = await batch_case(client, ws, rows["BATCH-001"])
+                counts[result] += 1
+                print("BATCH-001", result, flush=True)
+    finally:
+        temporary = workbook.with_suffix(".tmp.xlsx")
+        wb.save(temporary)
+        temporary.replace(workbook)
+    print(counts)
+    return int(counts["FAIL"] > 0)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", default="http://127.0.0.1:25247/tewi")
+    parser.add_argument("--state", type=Path, default=Path("/proj/wm/r13-09-r1-runtime"))
+    parser.add_argument("workbook", type=Path)
+    args = parser.parse_args()
+    config = dict(line.split("=", 1) for line in (args.state / "core.env").read_text().splitlines())
+    raise SystemExit(asyncio.run(run(args.base, config["QQ_CHANNEL_TOKEN"], args.workbook)))

@@ -22,3 +22,14 @@ Set `EXTERNAL_LLM_BASE_URL`, `EXTERNAL_LLM_API_KEY`, and `EXTERNAL_LLM_MODEL` to
 - `POST /api/memory/search`, `POST /api/memory/candidates`, `POST /api/memory/{id}/confirm`, `POST /api/memory/{id}/supersede`
 - `POST /api/chat`
 - `POST /api/knowledge/documents`, `POST /api/knowledge/reindex/{id}`, `GET /api/knowledge/search`, `DELETE /api/knowledge/documents/{id}`
+
+## QQ short-message merging
+
+For a single Core worker, set `QQ_BATCH_WINDOW_MS=1000` to merge overlapping short
+OneBot webhook requests from the same bot, conversation, and sender. The default
+`0` disables merging. `QQ_BATCH_MAX_WAIT_MS` bounds the wait and
+`QQ_BATCH_MAX_ITEMS` caps a batch. Messages over 256 characters and messages
+without OneBot bot/message IDs bypass the buffer. The generated turn uses arrival
+order; the original event IDs are recorded in PostgreSQL for replay suppression.
+The pending buffer is in memory: restarting Core can lose messages not yet claimed,
+and separate Core workers do not share a buffer.

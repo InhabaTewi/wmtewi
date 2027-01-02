@@ -143,8 +143,24 @@ class QQChannelService:
         outbound_target: str,
         daily_reply_limit: int = 200,
         per_minute_reply_limit: int = 5,
+        batch_tail: tuple[OneBotAdaptation, ...] = (),
     ) -> ChannelProcessResult:
         self._lock_event_claim()
+        if batch_tail:
+            batch_messages = [(message, message_id)]
+            for item in batch_tail:
+                assert item.message is not None
+                batch_messages.append((item.message, item.message_id))
+            seen = set(self.session.scalars(select(ChannelEvent.raw_event_id).where(
+                ChannelEvent.channel == message.channel,
+                ChannelEvent.raw_event_id.in_([part.raw_event_id for part, _ in batch_messages]),
+            )))
+            new_messages = [(part, identifier) for part, identifier in batch_messages if part.raw_event_id not in seen]
+            if not new_messages:
+                return ChannelProcessResult(reply=None, action="ignored")
+            message, message_id = new_messages[0]
+        else:
+            new_messages = [(message, message_id)]
         event = self.session.scalar(
             select(ChannelEvent).where(
                 ChannelEvent.channel == message.channel,
@@ -161,7 +177,7 @@ class QQChannelService:
                     action="reply",
                     outbound=QQOutboundResult(enabled=outbound_enabled, status="skipped_duplicate"),
                 )
-            if status in {"PROCESSING", "CANCELLED"}:
+            if status in {"PROCESSING", "CANCELLED", "MERGED"}:
                 return ChannelProcessResult(reply=None, action="ignored")
 
         self._check_rate_limit(
@@ -171,10 +187,10 @@ class QQChannelService:
         )
         user = self._resolve_user(message.channel_user_key, display_name)
         chat_session = self._resolve_session(message, user)
-        if event is None:
-            event = ChannelEvent(
+        def record(part: ChannelMessage, identifier: str | None, status: str) -> ChannelEvent:
+            return ChannelEvent(
                 channel=message.channel,
-                raw_event_id=message.raw_event_id,
+                raw_event_id=part.raw_event_id,
                 channel_user_key=message.channel_user_key,
                 channel_session_key=message.channel_session_key,
                 bot_id=str(message.metadata.get("onebot_bot_id") or "") or None,
@@ -182,13 +198,16 @@ class QQChannelService:
                 group_id=str(message.metadata.get("onebot_group_id") or "") or None,
                 user_id=user.id,
                 chat_session_id=chat_session.id,
-                message_id=message_id,
-                status="PROCESSING",
+                message_id=identifier,
+                status=status,
                 outbound_target=outbound_target,
             )
+        if event is None:
+            event = record(message, message_id, "PROCESSING")
             self.session.add(event)
         else:
             event.status = "PROCESSING"
+        self.session.add_all(record(part, identifier, "MERGED") for part, identifier in new_messages[1:])
         try:
             self.session.commit()
         except IntegrityError:
@@ -215,8 +234,12 @@ class QQChannelService:
                     channel="qq",
                     session_id=chat_session.id,
                     user_id=str(user.id),
-                    text=message.content,
-                    metadata=message.metadata,
+                    text="\n".join(part.content for part, _ in new_messages),
+                    metadata={
+                        **message.metadata,
+                        **({"onebot_batch_message_ids": [identifier for _, identifier in new_messages]}
+                           if len(new_messages) > 1 else {}),
+                    },
                     card_id=card_id,
                 )
             )

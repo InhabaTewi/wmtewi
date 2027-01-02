@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     qq_group_enabled: bool = False
     qq_group_require_mention: bool = True
     qq_group_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    qq_batch_window_ms: int = Field(default=0, ge=0, le=1500)
+    qq_batch_max_wait_ms: int = Field(default=3000, ge=1500, le=3000)
+    qq_batch_max_items: int = Field(default=5, ge=2, le=5)
     qq_known_bot_user_ids: Annotated[list[str], NoDecode] = Field(default_factory=list)
     qq_outbound_enabled: bool = False
     qq_napcat_api_base_url: str | None = None
