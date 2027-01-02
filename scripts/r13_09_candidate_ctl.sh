@@ -150,8 +150,7 @@ EOF
         current="$(database_revision)"
         podman exec "$PG_CONTAINER" sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$dir/database-$current.dump"
         [[ -s "$dir/database-$current.dump" ]] || die "database dump is empty"
-        podman run --rm --network none -v "$dir/database-$current.dump:/tmp/db.dump:ro" \
-            "$(podman inspect "$PG_CONTAINER" --format '{{.ImageName}}')" pg_restore --list /tmp/db.dump >/dev/null \
+        podman exec -i "$PG_CONTAINER" pg_restore --list < "$dir/database-$current.dump" >/dev/null \
             || die "database dump is unreadable"
         cp -a "$R1_DIR/nginx.conf" "$dir/nginx.conf"
         cp -a "$R1_DIR/www" "$dir/www"
