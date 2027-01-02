@@ -46,6 +46,7 @@ class PoolProvider(LocalWorkerProvider):
             lease_seconds=settings.local_worker_job_lease_seconds,
             ttl_seconds=settings.local_worker_job_ttl_seconds,
             result_poll_interval_seconds=settings.local_worker_result_poll_interval_seconds,
+            queue_max_wait_seconds=settings.local_job_queue_max_wait_seconds,
         )
         self.worker_id = worker_id
         self.capability = capability

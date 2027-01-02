@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     llm_read_timeout: float = Field(default=60.0, gt=0)
     llm_max_retries: int = Field(default=1, ge=0, le=2)
     local_job_claim_timeout_seconds: float = Field(default=5.0, gt=0, le=120)
+    # GPU Pool only: bound for a queued job while its Worker keeps serving other jobs (see LocalWorkerProvider).
+    local_job_queue_max_wait_seconds: float = Field(default=45.0, gt=0, le=170)
     local_inference_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     chat_total_timeout_seconds: float = Field(default=180.0, gt=0, le=900)
     local_worker_job_lease_seconds: int = Field(default=150, gt=0, le=600)

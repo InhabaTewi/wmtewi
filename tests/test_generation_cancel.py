@@ -265,6 +265,54 @@ async def test_generate_with_timing_raises_generation_cancelled(provider_session
     assert exc.value.retryable is False and exc.value.fallback_eligible is False
 
 
+def _queue_provider(factory, *, queue_max_wait):
+    return LocalWorkerProvider(
+        factory, claim_timeout_seconds=0.2, inference_timeout_seconds=60, lease_seconds=10, ttl_seconds=120,
+        result_poll_interval_seconds=0.01, queue_max_wait_seconds=queue_max_wait,
+    )
+
+
+def _worker_busy_with_other_job(factory):
+    with factory() as session:
+        other = _create_job(session, session_id="other", status=InferenceJobStatus.CLAIMED)
+        other.target_worker_id = "legacy-1"
+        other.claimed_by_worker_id = "legacy-1"
+        other.claimed_at = datetime.now(UTC)
+        session.commit()
+
+
+@pytest.mark.asyncio
+async def test_queued_job_waits_past_claim_timeout_while_worker_serves_others(provider_session_factory):
+    _registered_worker(provider_session_factory)
+    _worker_busy_with_other_job(provider_session_factory)
+    provider = _queue_provider(provider_session_factory, queue_max_wait=10)
+    task = asyncio.create_task(provider.generate_with_timing(
+        [{"role": "user", "content": "x"}], AgentResponse, str(uuid4()), session_id="queued"))
+    await asyncio.sleep(0.8)
+    assert not task.done()
+    assert _job_for_session(provider_session_factory, "queued").status == InferenceJobStatus.QUEUED.value
+    provider.cancel("queued")
+    with pytest.raises(ProviderFailure) as exc:
+        await task
+    assert exc.value.kind == ProviderFailureKind.GENERATION_CANCELLED
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("busy, queue_max_wait", [(False, 10), (True, 0.5), (True, None)])
+async def test_queued_job_still_times_out_when_worker_stalled_or_wait_bound_reached(
+    provider_session_factory, busy, queue_max_wait,
+):
+    _registered_worker(provider_session_factory)
+    if busy:
+        _worker_busy_with_other_job(provider_session_factory)
+    provider = _queue_provider(provider_session_factory, queue_max_wait=queue_max_wait)
+    with pytest.raises(ProviderFailure) as exc:
+        await asyncio.wait_for(provider.generate_with_timing(
+            [{"role": "user", "content": "x"}], AgentResponse, str(uuid4()), session_id="stalled"), timeout=5)
+    assert exc.value.kind == ProviderFailureKind.JOB_QUEUE_TIMEOUT
+    assert _job_for_session(provider_session_factory, "stalled").status == InferenceJobStatus.EXPIRED.value
+
+
 # --- Section 七: precise per-generation cancellation -------------------------
 
 

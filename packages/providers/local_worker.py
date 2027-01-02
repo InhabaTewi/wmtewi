@@ -1,11 +1,11 @@
 import asyncio
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from time import perf_counter
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -45,6 +45,7 @@ class LocalWorkerProvider:
         ttl_seconds: int,
         result_poll_interval_seconds: float,
         exact_test_worker_id: str | None = None,
+        queue_max_wait_seconds: float | None = None,
     ) -> None:
         self.session_factory = session_factory
         self.claim_timeout_seconds = claim_timeout_seconds
@@ -53,6 +54,9 @@ class LocalWorkerProvider:
         self.ttl_seconds = ttl_seconds
         self.result_poll_interval_seconds = result_poll_interval_seconds
         self.exact_test_worker_id = exact_test_worker_id
+        self.queue_max_wait_seconds = queue_max_wait_seconds
+        self._last_queue_check = float("-inf")
+        self._last_queue_moving = False
 
     async def health(self) -> bool:
         try:
@@ -178,8 +182,12 @@ class LocalWorkerProvider:
                     timing_metadata["job_queue_ms"] = self._elapsed_ms(claim_started)
                 timeout_seconds = self.inference_timeout_seconds if inference_started is not None else self.claim_timeout_seconds
                 started = inference_started if inference_started is not None else claim_started
-                if perf_counter() - started >= timeout_seconds:
-                    break
+                elapsed = perf_counter() - started
+                if elapsed >= timeout_seconds:
+                    if inference_started is None and await self._queue_still_moving(worker.worker_id, job_id, elapsed):
+                        timing_metadata["job_queue_extended"] = 1
+                    else:
+                        break
                 await asyncio.sleep(self.result_poll_interval_seconds)
         except asyncio.CancelledError:
             try:
@@ -201,6 +209,40 @@ class LocalWorkerProvider:
 
     async def aclose(self) -> None:
         return None
+
+    async def _queue_still_moving(self, worker_id: str, job_id, elapsed: float) -> bool:
+        """A queued job may outlive the claim timeout only while the same Worker is visibly serving other jobs.
+
+        A single-slot Worker serves concurrent conversations one at a time, so a healthy queue can exceed the
+        short claim timeout. A stalled or offline Worker still fails after the claim timeout, and every wait stays
+        bounded by ``queue_max_wait_seconds``.
+        """
+        if self.queue_max_wait_seconds is None or elapsed >= self.queue_max_wait_seconds:
+            return False
+        now = perf_counter()
+        if now - self._last_queue_check < 1.0:
+            return self._last_queue_moving
+        self._last_queue_check = now
+        try:
+            self._last_queue_moving = await asyncio.to_thread(self._worker_serving_others, worker_id, job_id)
+        except SQLAlchemyError:
+            self._last_queue_moving = False
+        return self._last_queue_moving
+
+    def _worker_serving_others(self, worker_id: str, job_id) -> bool:
+        if self._select_worker() is None:
+            return False
+        cutoff = datetime.now(UTC) - timedelta(seconds=self.claim_timeout_seconds)
+        with self.session_factory() as session:
+            return session.scalar(select(InferenceJob.id).where(
+                InferenceJob.target_worker_id == worker_id,
+                InferenceJob.id != job_id,
+                or_(
+                    InferenceJob.status == InferenceJobStatus.CLAIMED.value,
+                    InferenceJob.claimed_at >= cutoff,
+                    InferenceJob.completed_at >= cutoff,
+                ),
+            ).limit(1)) is not None
 
     def _select_worker(self) -> WorkerInfo | None:
         eligible = [
