@@ -17,6 +17,8 @@ STAGE=/proj/wm/staging/r13-09-cloud
 CONFIG="$STAGE/config/core.env"
 BACKUPS="$STAGE/backups"
 NETWORK=wmtewi-r13-09-r1
+# The R1 network is internal (no published ports); only the Core also joins this loopback-published edge.
+EDGE_NETWORK=wmtewi-r13-09-edge
 PG_CONTAINER=wmtewi-r13-09-r1-pg
 CONTRACT_CONTAINER=wmtewi-r13-09-r1-contract
 CORE_CONTAINER=inaba-core-r13-09
@@ -197,9 +199,10 @@ EOF
         fi
         rundir="$(mktemp -d "$STAGE/runtime-$STAMP.XXXX")"
         runtime_args "$rev" "$rundir"
+        podman network exists "$EDGE_NETWORK" || podman network create "$EDGE_NETWORK" >/dev/null
         mount_suffix=:ro
         [[ "$(getenforce 2>/dev/null || echo Disabled)" != Enforcing ]] || mount_suffix=:ro,z
-        podman run --detach --name "$CORE_CONTAINER" --network "$NETWORK" \
+        podman run --detach --name "$CORE_CONTAINER" --network "$EDGE_NETWORK" --network "$NETWORK" \
             --publish "127.0.0.1:$CORE_PORT:8080" --pids-limit 2048 --shm-size 64m --restart=no \
             --label "org.opencontainers.image.revision=$rev" \
             --env-file "$rundir/runtime.env" "${RUNTIME_ARGS[@]}" \

@@ -10,6 +10,7 @@ shift
 :args
 if "%~1"=="" goto run
 if /I "%~1"=="--r13-08" goto candidate
+if /I "%~1"=="--r13-09" goto candidate09
 if /I "%~1"=="--no-pause" goto quiet
 if /I "%~1"=="-NoPause" goto quiet
 if /I "%~1"=="--no-browser" goto silent
@@ -18,6 +19,10 @@ echo Unsupported option.
 exit /b 2
 :candidate
 set "CANDIDATE=R13-08"
+shift
+goto args
+:candidate09
+set "CANDIDATE=R13-09"
 shift
 goto args
 :silent

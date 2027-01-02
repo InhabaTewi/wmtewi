@@ -6,14 +6,16 @@ param(
     [string]$Action,
     [switch]$NoBrowser,
     [switch]$OpenBrowser,
-    [ValidateSet('R13-07','R13-08')]
+    [ValidateSet('R13-07','R13-08','R13-09')]
     [string]$Candidate = 'R13-07'
 )
 
 $ErrorActionPreference = 'Stop'
 $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $r1308 = $Candidate -eq 'R13-08'
-$root = Join-Path $env:LOCALAPPDATA $(if ($r1308) { 'WMTEWI-R13-08-W02' } else { 'WMTEWI-R13-07-W03' })
+$r1309 = $Candidate -eq 'R13-09'
+$strict = $r1308 -or $r1309
+$root = Join-Path $env:LOCALAPPDATA $(if ($r1309) { 'WMTEWI-R13-09-W01' } elseif ($r1308) { 'WMTEWI-R13-08-W02' } else { 'WMTEWI-R13-07-W03' })
 $identity = Join-Path $root 'identity'
 $config = Join-Path $identity 'candidate.json'
 if (-not (Test-Path -LiteralPath $config -PathType Leaf)) {
@@ -43,9 +45,13 @@ if (@($ports | Where-Object { ($_ -isnot [int] -and $_ -isnot [long]) -or $_ -lt
 if ($r1308 -and ($ports -join ',') -ne '25336,25337,25236,25237') {
     throw 'R13-08 must use its separately assigned loopback ports.'
 }
+if ($r1309 -and ($ports -join ',') -ne '25346,25347,25246,25247') {
+    throw 'R13-09 must use its separately assigned loopback ports.'
+}
 $core = "http://127.0.0.1:$($spec.core_local_port)"
 $web = "http://127.0.0.1:$($spec.web_local_port)$($spec.web_path)"
-$embedding = Join-Path $identity $(if ($r1308) { 'r13-08-embedding.json' } else { 'r13-07-embedding.json' })
+$embedding = Join-Path $identity ('{0}-embedding.json' -f $Candidate.ToLowerInvariant())
+$gtePort = if ($r1309) { 25133 } else { 25123 }
 $worker = Join-Path $PSScriptRoot 'r13_06_worker_ctl.ps1'
 $tunnelState = Join-Path $identity 'forward.json'
 $timeout = 8
@@ -115,7 +121,7 @@ function Get-PoolScope {
     $idPattern = '(?:^|\s)--worker-id\s+"?' + [regex]::Escape($spec.worker_id) + '"?(?:\s|$)'
     $corePattern = '(?:^|\s)--core\s+"?' + [regex]::Escape($core) + '"?(?:\s|$)'
     if ($record.CommandLine -match $idPattern -and $record.CommandLine -match $corePattern) { return $Candidate }
-    if ($record.CommandLine -match '(?:^|\s)--worker-id\s+"?(r13-0[67])-[a-z0-9-]+"?(?:\s|$)') {
+    if ($record.CommandLine -match '(?:^|\s)--worker-id\s+"?(r13-0[6-9])-[a-z0-9-]+"?(?:\s|$)') {
         return "OTHER_$($Matches[1].ToUpperInvariant())"
     }
     return 'OTHER_OWNER'
@@ -162,23 +168,23 @@ try {
     switch ($Action) {
         'forward' { Start-Forward }
         'start' {
-            if ($r1308) {
+            if ($strict) {
                 $state = @(Get-CandidateCloudState)
                 $state | Write-Host
                 if ($state -notcontains 'WORKER_BINDING=READY' -or
                     $state -notcontains 'PERSONAL_GTE_ENABLED=True' -or
                     $state -notcontains 'PERSONAL_BACKGROUND_WORK_ENABLED=True') {
-                    throw 'R13-08 Core lacks its independent Worker/GTE binding; no GPU process was started.'
+                    throw "$Candidate Core lacks its independent Worker/GTE binding; no GPU process was started."
                 }
                 $scope = Get-PoolScope
                 if ($scope -notin @($Candidate, 'NO_SNAPSHOT', 'NO_LIVE_SNAPSHOT_OWNER')) {
                     throw "GPU_POOL_SCOPE=$scope. Drain a verified idle Worker with its own control tool first."
                 }
                 $embeddingSpec = Get-Content -LiteralPath $embedding -Raw -Encoding UTF8 | ConvertFrom-Json
-                if ($embeddingSpec.remote_socket -cnotmatch '^/(?:[A-Za-z0-9_-]+/)*r13-08(?:-[a-z0-9-]+)?/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_-]+\.sock$' -or
-                    $embeddingSpec.remote_socket -match '/r13-0[67](?:-|/)' -or
-                    $embeddingSpec.port -ne 25123 -or $embeddingSpec.cpu_threads -ne 4) {
-                    throw 'R13-08 requires a dedicated reverse socket and the four-thread CPU profile on 25123.'
+                if ($embeddingSpec.remote_socket -cnotmatch '^/(?:[A-Za-z0-9_-]+/)*' + [regex]::Escape($Candidate.ToLowerInvariant()) + '(?:-[a-z0-9-]+)?/(?:[A-Za-z0-9_-]+/)+[A-Za-z0-9_-]+\.sock$' -or
+                    ($embeddingSpec.remote_socket -replace [regex]::Escape($Candidate.ToLowerInvariant()), '') -match '/r13-0[6-9](?:-|/)' -or
+                    $embeddingSpec.port -ne $gtePort -or $embeddingSpec.cpu_threads -ne 4) {
+                    throw "$Candidate requires a dedicated reverse socket and the four-thread CPU profile on $gtePort."
                 }
             }
             Start-Forward
@@ -199,7 +205,7 @@ try {
             if ($OpenBrowser -and -not $NoBrowser) { Start-Process $web }
         }
         'stop' {
-            if ($r1308 -and -not (Test-Path -LiteralPath $embedding -PathType Leaf)) {
+            if ($strict -and -not (Test-Path -LiteralPath $embedding -PathType Leaf)) {
                 $argsWorker.Remove('EmbeddingConfig')
             }
             & $worker stop @argsWorker
@@ -207,14 +213,14 @@ try {
         }
         'status' {
             Write-Host "CANDIDATE_WORKER=$($spec.worker_id)"
-            if ($r1308) { Write-Host "GPU_POOL_SCOPE=$(Get-PoolScope)" }
+            if ($strict) { Write-Host "GPU_POOL_SCOPE=$(Get-PoolScope)" }
             try {
                 Assert-CandidateEndpoints
                 Write-Host 'CANDIDATE_FORWARD=READY CORE=OK WEB=OK'
                 Write-Host "WEB_SHA=$webSha"
                 $state = @(Get-CandidateCloudState)
                 $state | Write-Host
-                if ($r1308 -and ($state -notcontains 'WORKER_BINDING=READY' -or
+                if ($strict -and ($state -notcontains 'WORKER_BINDING=READY' -or
                     $state -notcontains 'REVERSE_GTE=READY')) {
                     Write-Host 'CANDIDATE_RUNTIME=DEGRADED'
                 }
@@ -222,7 +228,7 @@ try {
             catch [System.Management.Automation.RuntimeException] {
                 Write-Warning 'Candidate forward/Core/Web readiness could not be verified.'
             }
-            if ($r1308 -and -not (Test-Path -LiteralPath $embedding -PathType Leaf)) {
+            if ($strict -and -not (Test-Path -LiteralPath $embedding -PathType Leaf)) {
                 $argsWorker.Remove('EmbeddingConfig')
                 Write-Host 'EMBEDDING=NOT_CONFIGURED'
             }

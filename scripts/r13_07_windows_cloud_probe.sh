@@ -1,7 +1,7 @@
 set -eu
 profile="${4:-r13-07}"
 case "$profile:$2:$3" in
-    r13-07:*:r13-07-*|r13-08:25236:r13-08-*) ;;
+    r13-07:*:r13-07-*|r13-08:25236:r13-08-*|r13-09:25246:r13-09-*) ;;
     *) echo 'Unexpected isolated Core profile' >&2; exit 1 ;;
 esac
 core="inaba-core-$profile"
@@ -24,7 +24,7 @@ print("EXTERNAL_PROVIDER_CONFIGURATION=" + (
                                      for k in ("EXTERNAL_MODEL_ENDPOINTS", "EXTERNAL_MODEL_INTERNAL_ENDPOINTS"))
     else "NOT_CONFIGURED"
 ))
-if sys.argv[2] == "r13-08":
+if sys.argv[2] in ("r13-08", "r13-09"):
     from apps.control_api.dependencies import SessionLocal
     from packages.persistence.config import settings
     from packages.persistence.models import ManagedModel, ManagedProvider
@@ -44,7 +44,7 @@ profile = sys.argv[2]
 socket_path = os.environ.get("EMBEDDING_UNIX_SOCKET")
 api_key = os.environ.get("EMBEDDING_API_KEY")
 state = "UNVERIFIED"
-if profile == "r13-08":
+if profile in ("r13-08", "r13-09"):
     state = "PENDING" if socket_path and api_key else "NOT_CONFIGURED"
 try:
     if not socket_path or not api_key:
@@ -55,7 +55,7 @@ try:
         status = client.get("/v1/status", headers=headers)
         models = client.get("/v1/models", headers=headers)
         if status.status_code == models.status_code == 200:
-            if profile == "r13-08":
+            if profile in ("r13-08", "r13-09"):
                 state = "UNAVAILABLE"
             body = status.json()
             model = "Alibaba-NLP/gte-Qwen2-1.5B-instruct"
@@ -64,13 +64,13 @@ try:
                 state = "READY"
         elif status.status_code == 401 or models.status_code == 401:
             state = "UNAUTHORIZED"
-        elif profile == "r13-08":
+        elif profile in ("r13-08", "r13-09"):
             state = "UNAVAILABLE"
 except httpx.RequestError:
-    if profile == "r13-08":
+    if profile in ("r13-08", "r13-09"):
         state = "PENDING"
 except (KeyError, ValueError):
-    if profile == "r13-08":
+    if profile in ("r13-08", "r13-09"):
         state = "UNAVAILABLE" if socket_path and api_key else "NOT_CONFIGURED"
 print(f"REVERSE_GTE={state}")
 for setting in ("PERSONAL_GTE_ENABLED", "PERSONAL_BACKGROUND_WORK_ENABLED", "WEB_MANAGED_MODELS_ENABLED"):
