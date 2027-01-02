@@ -472,6 +472,28 @@ async def test_isolated_claim_tunnel_rejects_unscoped_claim_before_request(tmp_p
     await cloud.aclose()
 
 
+@pytest.mark.asyncio
+async def test_unscoped_claim_read_timeout_is_bounded_while_heartbeat_keeps_job_timeout(tmp_path):
+    cfg = r12c_config(tmp_path)
+    timeouts = {}
+
+    def handler(request):
+        timeouts.setdefault(request.url.path.rsplit("/", 1)[-1], []).append(request.extensions["timeout"]["read"])
+        if request.url.path.endswith("/claim"):
+            return httpx.Response(204)
+        raise httpx.ReadTimeout("dead connection", request=request)
+
+    cloud = WorkerCloudClient(cfg, "worker-credential", credential_kind="worker", transport=httpx.MockTransport(handler))
+    try:
+        assert await cloud.claim_inference_job(cfg.worker_id) is None
+        assert await cloud.claim_inference_job(cfg.worker_id, wait_seconds=5) is None
+        with pytest.raises(CloudUnavailableError):
+            await cloud.heartbeat(cfg.worker_id, WorkerHeartbeatRequest())
+    finally:
+        await cloud.aclose()
+    assert timeouts == {"claim": [15.0, 20.0], "heartbeat": [cfg.job_timeout_seconds]}
+
+
 def test_stored_worker_identity_precedes_bootstrap_without_creating_files(tmp_path, monkeypatch):
     cfg = r12c_config(tmp_path)
     calls = []

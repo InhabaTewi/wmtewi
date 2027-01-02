@@ -31,6 +31,8 @@ from packages.schemas.worker import (
     WorkerRegisterResponse,
 )
 
+CLAIM_READ_MARGIN_SECONDS = 15.0
+
 
 def build_api_url(base_url: str, path: str) -> str:
     return f"{base_url.rstrip('/')}/api/{path.lstrip('/')}"
@@ -147,7 +149,15 @@ class WorkerCloudClient:
         ):
             raise CloudProtocolError("R12C exact-only mode requires a specific inference job")
         request = InferenceJobClaimRequest(worker_id=worker_id, wait_seconds=wait_seconds, batch_id=batch_id)
-        response = await self._request("POST", "inference/jobs/claim", request, allow_empty=True, exclude_none=True)
+        # A claim only blocks for wait_seconds; a connection left dead by a Core restart must not
+        # stall the claim loop for the full inference timeout while heartbeats still succeed.
+        timeout = httpx.Timeout(
+            min(self.config.job_timeout_seconds, wait_seconds + CLAIM_READ_MARGIN_SECONDS),
+            connect=self.config.connect_timeout_seconds,
+        )
+        response = await self._request(
+            "POST", "inference/jobs/claim", request, allow_empty=True, exclude_none=True, timeout=timeout
+        )
         if response.status_code == 204:
             return None
         return self._validate(response, InferenceJobClaim)
@@ -268,6 +278,7 @@ class WorkerCloudClient:
         allow_empty: bool = False,
         exclude_none: bool = False,
         params: dict | None = None,
+        timeout: httpx.Timeout | None = None,
     ) -> httpx.Response:
         if (
             self.config.auth_mode == "r12c"
@@ -275,12 +286,14 @@ class WorkerCloudClient:
             and (method, path) != ("POST", "workers/register")
         ):
             raise CloudAuthenticationError("R12C bootstrap credentials are restricted to registration")
+        extra = {"timeout": timeout} if timeout is not None else {}
         try:
             response = await self._client.request(
                 method,
                 self._url(path),
                 params=params,
                 json=payload.model_dump(mode="json", exclude_none=exclude_none) if payload is not None else None,
+                **extra,
             )
         except httpx.TimeoutException as exc:
             raise CloudUnavailableError("Cloud request timed out") from exc
