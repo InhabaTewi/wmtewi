@@ -134,4 +134,10 @@ class ManagedOpenAIProvider(ExternalOpenAIProvider):
         }
         if self.model.response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
+        if self.model.reasoning == "thinking_disabled":
+            if self.configuration.protocol != "deepseek":
+                raise ProviderConfigurationError("该协议不支持关闭思考模式", diagnostic_code="reasoning_unsupported")
+            payload["thinking"] = {"type": "disabled"}
+        elif self.model.reasoning == "effort_low":
+            payload["reasoning_effort"] = "low"
         return payload

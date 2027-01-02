@@ -69,6 +69,8 @@ class ModelInput(BaseModel):
     allowed_scopes: ScopeSet = Field(default_factory=lambda: {"question"})
     response_format: Literal["json_object", "prompt"] = "json_object"
     token_parameter: Literal["max_tokens", "max_completion_tokens"] = "max_tokens"
+    # Vendor reasoning controls; reasoning text itself is never read or stored.
+    reasoning: Literal["provider_default", "thinking_disabled", "effort_low"] = "provider_default"
     streaming: bool = False
     tools: bool = False
     vision: bool = False

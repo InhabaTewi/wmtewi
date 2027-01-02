@@ -14,7 +14,7 @@ from packages.persistence.models import (
     Base, ExternalDataGrant, ExternalModelCall, GenerationCancellation, ManagedModel, ManagedProvider, User,
 )
 from packages.persistence.config import settings
-from packages.providers.base import ProviderError
+from packages.providers.base import ProviderConfigurationError, ProviderError
 from packages.providers.managed_chat import ManagedChatRouter
 from packages.providers.managed_endpoint import ManagedOpenAIProvider, PinnedTransport, approved_endpoint
 from packages.providers.model_ledger import ModelRoutingError, available_target, reserve
@@ -611,3 +611,35 @@ async def test_vendor_compatible_request_contract(monkeypatch, vendor, endpoint,
         assert result.speech == "Synthetic"
     finally:
         await provider.aclose()
+
+
+@pytest.mark.parametrize(("vendor", "reasoning", "expected"), [
+    ("deepseek", "thinking_disabled", {"thinking": {"type": "disabled"}}),
+    ("compatible", "effort_low", {"reasoning_effort": "low"}),
+    ("deepseek", "provider_default", {}),
+])
+def test_vendor_reasoning_controls(monkeypatch, vendor, reasoning, expected):
+    from packages.persistence.config import settings
+
+    monkeypatch.setattr(settings, "external_model_endpoints", ["https://provider.example/v1"])
+    monkeypatch.setenv("WMTEWI_EXTERNAL_KEY_CONTRACT", "synthetic-token")
+    endpoint = "https://api.deepseek.com" if vendor == "deepseek" else "https://provider.example/v1"
+    provider = ManagedOpenAIProvider(ProviderInput(name="Fixture", protocol=vendor, endpoint=endpoint,
+                                                   secret_ref="CONTRACT"), ModelInput(
+        provider="fixture", remote_model="synthetic-model", alias="Example", reasoning=reasoning,
+    ))
+    body = provider.request_payload([{"role": "user", "content": "fixture"}], AgentResponse, {})
+    assert {key: body[key] for key in ("thinking", "reasoning_effort") if key in body} == expected
+
+
+def test_thinking_disable_rejected_for_non_deepseek(monkeypatch):
+    from packages.persistence.config import settings
+
+    monkeypatch.setattr(settings, "external_model_endpoints", ["https://provider.example/v1"])
+    monkeypatch.setenv("WMTEWI_EXTERNAL_KEY_CONTRACT", "synthetic-token")
+    provider = ManagedOpenAIProvider(ProviderInput(name="Fixture", protocol="compatible",
+                                                   endpoint="https://provider.example/v1", secret_ref="CONTRACT"),
+                                     ModelInput(provider="fixture", remote_model="m", alias="E",
+                                                reasoning="thinking_disabled"))
+    with pytest.raises(ProviderConfigurationError):
+        provider.request_payload([{"role": "user", "content": "fixture"}], AgentResponse, {})

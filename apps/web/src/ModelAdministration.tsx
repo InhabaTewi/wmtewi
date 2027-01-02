@@ -8,7 +8,7 @@ const providerTemplate = {
 }
 const modelTemplate = {
   provider: '', remote_model: '', alias: '', enabled: false, modes: ['EXTERNAL_ONLY', 'HYBRID_AGENT'],
-  default_for: [], allowed_user_ids: [], allowed_scopes: ['question'], response_format: 'json_object', token_parameter: 'max_tokens',
+  default_for: [], allowed_user_ids: [], allowed_scopes: ['question'], response_format: 'json_object', token_parameter: 'max_tokens', reasoning: 'provider_default',
   streaming: false, tools: false, vision: false, max_input_tokens: 8000, max_output_tokens: 1024,
   daily_calls: 30, user_daily_calls: 10, daily_cost_micros: null, user_daily_cost_micros: null,
   request_cost_micros: null, price: null,
