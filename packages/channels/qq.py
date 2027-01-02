@@ -157,6 +157,7 @@ class QQChannelService:
             )))
             new_messages = [(part, identifier) for part, identifier in batch_messages if part.raw_event_id not in seen]
             if not new_messages:
+                self.session.rollback()
                 return ChannelProcessResult(reply=None, action="ignored")
             message, message_id = new_messages[0]
         else:
@@ -170,23 +171,30 @@ class QQChannelService:
         if event is not None:
             status = event.status.upper()
             if status in {"GENERATED", "SENDING", "SENT", "DELIVERY_UNKNOWN", "FAILED", "REPLIED"}:
-                if event.reply_content is None:
+                reply_content = event.reply_content
+                self.session.rollback()
+                if reply_content is None:
                     return ChannelProcessResult(reply=None, action="ignored")
                 return ChannelProcessResult(
-                    reply=ChannelReply(content=event.reply_content),
+                    reply=ChannelReply(content=reply_content),
                     action="reply",
                     outbound=QQOutboundResult(enabled=outbound_enabled, status="skipped_duplicate"),
                 )
             if status in {"PROCESSING", "CANCELLED", "MERGED"}:
+                self.session.rollback()
                 return ChannelProcessResult(reply=None, action="ignored")
 
-        self._check_rate_limit(
-            message.channel_user_key,
-            daily_reply_limit,
-            per_minute_reply_limit,
-        )
-        user = self._resolve_user(message.channel_user_key, display_name)
-        chat_session = self._resolve_session(message, user)
+        try:
+            self._check_rate_limit(
+                message.channel_user_key,
+                daily_reply_limit,
+                per_minute_reply_limit,
+            )
+            user = self._resolve_user(message.channel_user_key, display_name)
+            chat_session = self._resolve_session(message, user)
+        except (QQRateLimitError, PermissionError):
+            self.session.rollback()
+            raise
         def record(part: ChannelMessage, identifier: str | None, status: str) -> ChannelEvent:
             return ChannelEvent(
                 channel=message.channel,
