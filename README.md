@@ -33,3 +33,22 @@ without OneBot bot/message IDs bypass the buffer. The generated turn uses arriva
 order; the original event IDs are recorded in PostgreSQL for replay suppression.
 The pending buffer is in memory: restarting Core can lose messages not yet claimed,
 and separate Core workers do not share a buffer.
+
+Recall notices must include the original sender, bot and message ID (and group ID
+for group recalls). They cannot cancel another sender's event with the same message ID.
+
+The R13-09 R1 synthetic acceptance runner updates the existing workbook in place:
+
+```sh
+.venv/bin/python scripts/r13_09_acceptance.py --remaining --restart-core \
+  reports/r13-09-aliyun-01/WMTEWI-R13-09-QQ-INTEGRATION.xlsx
+```
+
+It only targets `http://127.0.0.1:25247/tewi`, skips passed rows, and reads candidate
+credentials from the protected runtime directory without recording them.
+`--remaining` seeds synthetic memory/knowledge records and checks model inputs and
+PostgreSQL traces. With `--restart-core`, it also injects contract faults and restarts
+only the named R1 Core, PostgreSQL and contract containers. Synthetic embeddings
+and model responses are not real model or QQ integration evidence. The internal
+Podman network has no DNS: preserve static database/contract addresses and a Core
+hosts entry for the contract when recreating these containers.

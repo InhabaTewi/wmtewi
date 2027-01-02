@@ -8,6 +8,7 @@ from pathlib import Path
 import secrets
 import subprocess
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 import httpx
 from openpyxl import load_workbook
@@ -77,20 +78,31 @@ def cases():
 
 def database(query, **variables):
     result = subprocess.run([
-        "podman", "exec", "-i", "wmtewi-r13-09-r1-pg", "psql", "-XAt",
+        "podman", "exec", "-i", "wmtewi-r13-09-r1-pg", "psql", "-XqAt",
         "-U", "r1309", "-d", "r1309", "-v", "ON_ERROR_STOP=1",
         *(item for key, value in variables.items() for item in ("-v", f"{key}={value}")),
     ], input=query, check=True, capture_output=True, text=True)
     return json.loads(result.stdout)
 
 
-def contract_calls():
+def contract_request(path="/health", body=None):
+    if path not in {"/health", "/synthetic/prompts", "/synthetic/control"}:
+        raise ValueError("Unsupported synthetic contract path")
     result = subprocess.run([
         "podman", "exec", "wmtewi-r13-09-r1-contract", "python", "-c",
-        "from urllib.request import urlopen; "
-        "print(urlopen('http://127.0.0.1:8081/health', timeout=5).read().decode())",
+        "import json, sys; from urllib.request import Request, urlopen; "
+        "body=json.loads(sys.argv[2]); "
+        "request=Request('http://127.0.0.1:8081'+sys.argv[1], "
+        "data=json.dumps(body).encode() if body is not None else None, "
+        "headers={'Content-Type':'application/json'}); "
+        "print(urlopen(request, timeout=5).read().decode())",
+        path, json.dumps(body),
     ], check=True, capture_output=True, text=True)
-    return json.loads(result.stdout)["calls"]
+    return json.loads(result.stdout)
+
+
+def contract_calls():
+    return contract_request()["calls"]
 
 
 def observed(event, *, include_turns=False, include_scope=False):
@@ -592,7 +604,319 @@ async def scope_and_restart_cases(client, ws, rows, counts, *, restart_core):
                model=new_generated, scope="persisted QQ session")
 
 
-async def run(base, token, workbook, admin_password, *, restart_core=False):
+async def remaining_cases(client, ws, rows, counts):
+    def record(identifier, label, expected, passed, evidence, model=False, scope="none"):
+        row = rows[identifier]
+        result = "PASS" if passed else "FAIL"
+        for column, value in enumerate((
+            label, "R1 synthetic seeded PostgreSQL; internal model/embedding contract; outbound disabled",
+            expected, evidence, str(model).lower(), str(model).lower(), scope, "none", result,
+            "" if passed else "Response, model prompt, trace or persisted state differed",
+        ), start=3):
+            ws.cell(row, column).value = value
+        counts[result] += 1
+        print(identifier, result, flush=True)
+
+    async def send(user, mid, text, group=None):
+        event = {
+            "post_type": "message", "message_type": "private", "self_id": "1900000000",
+            "user_id": user, "message_id": str(mid), "message": text,
+        }
+        if group:
+            event.update(message_type="group", group_id=group, message=f"[CQ:at,qq=1900000000]{text}")
+        response = await client.post("/channels/qq/onebot/events", json=event)
+        return event, response, observed(event, include_turns=True, include_scope=True)
+
+    def trace_for(saved):
+        return database("""
+            select coalesce(json_agg(t.payload order by m.created_at), '[]') from messages m
+            join interaction_traces t on t.id=m.trace_id
+            where m.session_id=:'session' and m.role='user';
+        """, session=saved["chat_session_id"])[-1]
+
+    memory_kinds = (
+        ("confirmed session memory", True), ("different subject", False),
+        ("different session", False), ("different persona", False),
+        ("unconfirmed memory", False), ("future memory", False),
+        ("expired memory", False), ("same owner's personal memory", False),
+        ("other owner's personal memory", False), ("same group memory", True),
+        ("other group member memory", True), ("different group memory", False),
+        ("group memory other persona", False), ("unconfirmed group memory", False),
+        ("future group memory", False),
+    )
+    for index, (label, expected) in enumerate(memory_kinds, start=6):
+        identifier = f"MEM-{index:03}"
+        if ws.cell(rows[identifier], 11).value == "PASS":
+            continue
+        user = "190003" + str(secrets.randbelow(10**12)).zfill(12)
+        group = "1900000100" if index >= 15 else None
+        marker = "r1-memory-" + uuid4().hex
+        _, setup, saved = await send(user, 1, "synthetic setup " + "x" * 257, group)
+        if setup.status_code != 200 or len(saved) != 1:
+            raise RuntimeError(f"{identifier}: scope setup failed (HTTP {setup.status_code})")
+        owner, session_id = saved[0]["user_id"], saved[0]["chat_session_id"]
+        memory_id = str(uuid4())
+        subject = str(uuid4()) if index in {7, 14, 16} else owner
+        target_session = session_id + ":unrelated" if index == 8 else session_id
+        persona = "unrelated-persona" if index in {9, 18} else "inaba"
+        scope = "personal" if index in {13, 14} else "group" if group else "session"
+        group_key = "qq:1900000101" if index == 17 else "qq:1900000100" if group else ""
+        seed = database("""
+            insert into memory_atoms (
+                id,type,subject_id,persona_id,session_id,content,scope,importance,confidence,
+                confirmed,source_runtime_mode,version,group_key,valid_from,valid_to
+            ) values (
+                :'id'::uuid,'stable_fact',:'subject',:'persona',:'session',:'content',:'scope',1,1,
+                :'confirmed'::boolean,'human',1,nullif(:'group',''),
+                case when :'future'::boolean then now()+interval '1 day' else null end,
+                case when :'expired'::boolean then now()-interval '1 day' else null end
+            ) returning json_build_array(id,scope,confirmed);
+        """, id=memory_id, subject=subject, persona=persona, session=target_session, content=marker,
+            scope=scope, confirmed=str(index not in {10, 19}).lower(), group=group_key,
+            future=str(index in {11, 20}).lower(), expired=str(index == 12).lower())
+        _, response, after = await send(user, 2, "synthetic memory probe " + "x" * 257, group)
+        trace = trace_for(after[0]) if len(after) == 1 else {}
+        captured = contract_request("/synthetic/prompts")["prompts"]
+        in_prompt = bool(captured and marker in captured[-1])
+        in_trace = memory_id in trace.get("memory_ids", [])
+        generated = response.status_code == 200 and response.json().get("message") == "R13-09 synthetic reply"
+        record(identifier, label, f"Seeded memory included={expected} in model input and trace",
+               generated and in_prompt == in_trace == expected and seed[0] == memory_id,
+               f"HTTP {response.status_code}; prompt={in_prompt}; trace={in_trace}; seed verified",
+               model=generated, scope="QQ model memory context")
+
+    for index, label in enumerate((
+        "public global document", "same owner's private collection",
+        "other owner's private collection", "inactive global document", "inactive private document",
+    ), start=21):
+        identifier = f"MEM-{index:03}"
+        if ws.cell(rows[identifier], 11).value == "PASS":
+            continue
+        user = "190004" + str(secrets.randbelow(10**12)).zfill(12)
+        marker = "r1knowledge" + uuid4().hex
+        _, setup, saved = await send(user, 1, "synthetic knowledge setup " + "x" * 257)
+        if setup.status_code != 200 or len(saved) != 1:
+            raise RuntimeError(f"{identifier}: knowledge setup failed")
+        owner = saved[0]["user_id"]
+        collection = str(uuid4()) if index in {22, 23, 25} else ""
+        if collection:
+            if index == 23:
+                _, _, other = await send("190005" + str(secrets.randbelow(10**12)).zfill(12), 1,
+                                        "other synthetic owner " + "x" * 257)
+                owner = other[0]["user_id"]
+            database("""
+                insert into knowledge_collections (id,owner_user_id,name)
+                values (:'id'::uuid,:'owner'::uuid,:'name') returning to_json(id);
+            """, id=collection, owner=owner, name=marker)
+        document, chunk = str(uuid4()), str(uuid4())
+        database("""
+            insert into knowledge_documents (id,collection_id,source_uri,sha256,version,content,is_active,collection_active)
+            values (:'id'::uuid,nullif(:'collection','')::uuid,:'uri',:'hash',1,:'content',
+                    :'active'::boolean,:'collection_active'::boolean) returning to_json(id);
+        """, id=document, collection=collection, uri=f"synthetic://{marker}",
+            hash=sha256(marker.encode()).hexdigest(), content=marker,
+            active=str(index != 24).lower(), collection_active=str(index in {22, 23}).lower())
+        database("""
+            insert into knowledge_chunks (id,document_id,ordinal,content)
+            values (:'id'::uuid,:'document'::uuid,0,:'content') returning to_json(id);
+        """, id=chunk, document=document, content=marker)
+        database("""
+            insert into knowledge_embeddings (id,chunk_id,embedding,embedding_model)
+            values (:'id'::uuid,:'chunk'::uuid,:'vector'::vector,'r1309-contract') returning to_json(id);
+        """, id=str(uuid4()), chunk=chunk, vector=json.dumps([1.0] + [0.0] * 1535))
+        try:
+            before = contract_calls()
+            _, response, after = await send(user, 2, f"synthetic knowledge probe {marker} " + "x" * 257)
+            trace = trace_for(after[0]) if len(after) == 1 else {}
+            prompts = contract_request("/synthetic/prompts")["prompts"]
+            # The query includes the marker; source URI proves the document was actually injected.
+            in_prompt = bool(prompts and f"synthetic://{marker}" in prompts[-1])
+            in_trace = chunk in trace.get("knowledge_chunk_ids", [])
+            embedding_calls = contract_calls().get("embedding", 0) - before.get("embedding", 0)
+            expected = index == 21
+            generated = response.status_code == 200 and response.json().get("message") == "R13-09 synthetic reply"
+            record(identifier, label, f"Document injected={expected}; synthetic embedding calls={int(expected)}",
+                   generated and in_prompt == in_trace == expected and embedding_calls == int(expected),
+                   f"HTTP {response.status_code}; prompt source={in_prompt}; trace={in_trace}; embedding={embedding_calls}",
+                   model=generated, scope="QQ knowledge retrieval context")
+        finally:
+            database("""
+                update knowledge_documents set is_active=false,collection_active=false
+                where id=:'id'::uuid returning to_json(id);
+            """, id=document)
+
+
+async def recovery_cases(client, ws, rows, counts):
+    def pending(index):
+        return ws.cell(rows[f"REC-{index:03}"], 11).value != "PASS"
+
+    def record(index, label, expected, passed, evidence, model=False):
+        if not pending(index):
+            return
+        identifier = f"REC-{index:03}"
+        result = "PASS" if passed else "FAIL"
+        for column, value in enumerate((
+            label, "Isolated R1 only; synthetic provider fault or bounded container restart; outbound disabled",
+            expected, evidence, str(model).lower(), "false", "persisted QQ session", "none", result,
+            "" if passed else "Error, recovery response, model count or database state differed",
+        ), start=3):
+            ws.cell(rows[identifier], column).value = value
+        counts[result] += 1
+        print(identifier, result, flush=True)
+
+    def new_event(mid=1):
+        return {
+            "post_type": "message", "message_type": "private", "self_id": "1900000000",
+            "user_id": "190007" + str(secrets.randbelow(10**12)).zfill(12),
+            "message_id": str(mid), "message": "synthetic recovery " + "x" * 257,
+        }
+
+    async def restart(name):
+        if name not in {"wmtewi-r13-09-r1-core", "wmtewi-r13-09-r1-contract", "wmtewi-r13-09-r1-pg"}:
+            raise ValueError("Only isolated R1 services may be restarted")
+        subprocess.run(["podman", "restart", name], check=True, capture_output=True)
+        for _ in range(30):
+            if name.endswith("-pg"):
+                result = subprocess.run([
+                    "podman", "exec", name, "pg_isready", "-U", "r1309", "-d", "r1309",
+                ], capture_output=True)
+                if result.returncode == 0:
+                    return
+            elif name.endswith("-contract"):
+                try:
+                    contract_calls()
+                except subprocess.CalledProcessError:
+                    pass
+                else:
+                    return
+            else:
+                try:
+                    response = await client.get("/health", timeout=2)
+                except httpx.TransportError:
+                    pass
+                else:
+                    if response.status_code == 200:
+                        return
+            await asyncio.sleep(1)
+        raise RuntimeError(f"{name} did not recover within 30 probes")
+
+    async def post(event):
+        response = await client.post("/channels/qq/onebot/events", json=event)
+        return response, observed(event, include_turns=True, include_scope=True)
+
+    def generated(response, saved):
+        return (
+            response.status_code == 200 and response.json().get("message") == "R13-09 synthetic reply"
+            and response.json().get("outbound") == {"enabled": False, "status": "disabled"}
+            and len(saved) == 1 and saved[0]["status"] == "GENERATED"
+        )
+
+    for start, fault in ((3, "http_503"), (6, "invalid_response")):
+        if not any(pending(index) for index in range(start, start + 3)):
+            continue
+        event = new_event()
+        before = contract_calls()
+        contract_request("/synthetic/control", {"failure": fault, "count": 3})
+        try:
+            response, saved = await post(event)
+        finally:
+            contract_request("/synthetic/control", {"failure": None})
+        after = contract_calls()
+        failed = (
+            response.status_code >= 500 and len(saved) == 1 and saved[0]["status"] == "FAILED"
+            and not saved[0]["turns"] and after.get("model", 0) > before.get("model", 0)
+            and not saved[0]["outbound_status"]
+        )
+        record(start, f"Provider {fault}", "Explicit failure; FAILED event; no user turn or outbound",
+               failed, f"HTTP {response.status_code}; FAILED={failed}; model "
+               f"{before.get('model', 0)} -> {after.get('model', 0)}", model=True)
+        replay, unchanged = await post(event)
+        replay_calls = contract_calls()
+        suppressed = (
+            replay.status_code == 200 and replay.json() == {"action": "ignored"}
+            and unchanged == saved and replay_calls == after
+        )
+        record(start + 1, f"Replay after {fault}", "No automatic generation retry for terminal FAILED event",
+               suppressed, f"HTTP {replay.status_code}; DB and contract unchanged={suppressed}")
+        recovered, fresh = await post({**event, "message_id": "2"})
+        new_calls = contract_calls()
+        good = generated(recovered, fresh) and new_calls.get("model", 0) == replay_calls.get("model", 0) + 1
+        record(start + 2, f"New event after clearing {fault}", "New event generates once without sending",
+               good, f"HTTP {recovered.status_code}; one generation={good}", model=True)
+
+    for start, name in ((9, "wmtewi-r13-09-r1-contract"), (11, "wmtewi-r13-09-r1-pg")):
+        if not pending(start) and not pending(start + 1):
+            continue
+        event = new_event()
+        response, saved = await post(event)
+        if not generated(response, saved):
+            raise RuntimeError(f"REC-{start:03}: restart setup did not generate")
+        await restart(name)
+        before = contract_calls()
+        replay, unchanged = await post(event)
+        after = contract_calls()
+        preserved = (
+            replay.status_code == 200 and replay.json().get("outbound", {}).get("status") == "skipped_duplicate"
+            and saved == unchanged and before == after
+        )
+        record(start, f"Committed event replay after {name} restart",
+               "Durable deduplication; no model call or send", preserved,
+               f"HTTP {replay.status_code}; DB and contract unchanged={preserved}")
+        fresh_response, fresh = await post({**event, "message_id": "2"})
+        new_calls = contract_calls()
+        good = (
+            generated(fresh_response, fresh) and fresh[0]["chat_session_id"] == saved[0]["chat_session_id"]
+            and len(fresh[0]["turns"]) == len(saved[0]["turns"]) + 1
+            and new_calls.get("model", 0) == after.get("model", 0) + 1
+        )
+        record(start + 1, f"New event after {name} restart", "Previous history intact; exactly one new generation",
+               good, f"HTTP {fresh_response.status_code}; session, history and model count checked={good}", model=True)
+
+    if pending(13):
+        event = new_event()
+        before = contract_calls()
+        response = await client.post("/channels/qq/onebot/events", json={**event, "post_type": ["invalid"]})
+        no_write = not observed(event) and contract_calls() == before
+        fresh_response, saved = await post(event)
+        good = response.status_code == 422 and no_write and generated(fresh_response, saved)
+        record(13, "Malformed callback followed by valid callback",
+               "HTTP 422 without write/inference; subsequent valid request works",
+               good, f"HTTP {response.status_code}/{fresh_response.status_code}; rejected without side effects={no_write}",
+               model=True)
+    if pending(14):
+        event = new_event()
+        before = contract_calls()
+        response = await client.post("/channels/qq/onebot/events", json={
+            **event, "post_type": "notice", "notice_type": "friend_recall",
+        })
+        good = response.status_code == 200 and response.json() == {"action": "ignored"} and (
+            not observed(event) and contract_calls() == before
+        )
+        record(14, "Recall for unknown event", "Ignored without ledger or inference side effects",
+               good, f"HTTP {response.status_code}; no event or contract change={good}")
+    if pending(15):
+        event = new_event()
+        response, saved = await post(event)
+        if not generated(response, saved):
+            raise RuntimeError("REC-015: recall setup did not generate")
+        recall = await client.post("/channels/qq/onebot/events", json={
+            **event, "post_type": "notice", "notice_type": "friend_recall",
+        })
+        cancelled = observed(event, include_turns=True, include_scope=True)
+        await restart("wmtewi-r13-09-r1-core")
+        before = contract_calls()
+        replay, after = await post(event)
+        good = (
+            recall.status_code == 200 and len(cancelled) == 1 and cancelled[0]["status"] == "CANCELLED"
+            and replay.status_code == 200 and replay.json() == {"action": "ignored"}
+            and after == cancelled and contract_calls() == before
+        )
+        record(15, "Recall committed event then restart Core and replay",
+               "CANCELLED state survives restart; no inference or outbound", good,
+               f"HTTP {recall.status_code}/{replay.status_code}; durable cancellation={good}")
+
+
+async def run(base, token, workbook, admin_password, *, restart_core=False, remaining=False):
     wb = load_workbook(workbook)
     ws = wb["200项验收"]
     rows = {row[0].value: row[0].row for row in ws.iter_rows(min_row=2)}
@@ -659,6 +983,10 @@ async def run(base, token, workbook, admin_password, *, restart_core=False):
             if any(ws.cell(rows[f"BIND-{index:03}"], 11).value != "PASS" for index in range(1, 21)):
                 await binding_cases(client, ws, rows, counts, admin_password)
             await scope_and_restart_cases(client, ws, rows, counts, restart_core=restart_core)
+            if remaining:
+                await remaining_cases(client, ws, rows, counts)
+                if restart_core:
+                    await recovery_cases(client, ws, rows, counts)
     finally:
         temporary = workbook.with_suffix(".tmp.xlsx")
         wb.save(temporary)
@@ -672,6 +1000,7 @@ if __name__ == "__main__":
     parser.add_argument("--base", default="http://127.0.0.1:25247/tewi")
     parser.add_argument("--state", type=Path, default=Path("/proj/wm/r13-09-r1-runtime"))
     parser.add_argument("--restart-core", action="store_true", help="Allow restart of only the isolated R1 Core")
+    parser.add_argument("--remaining", action="store_true", help="Run seeded memory and knowledge context scenarios")
     parser.add_argument("workbook", type=Path)
     args = parser.parse_args()
     address = urlsplit(args.base)
@@ -680,5 +1009,6 @@ if __name__ == "__main__":
     config = dict(line.split("=", 1) for line in (args.state / "core.env").read_text().splitlines())
     password = (args.state / "admin-password").read_text().strip()
     raise SystemExit(asyncio.run(run(
-        args.base, config["QQ_CHANNEL_TOKEN"], args.workbook, password, restart_core=args.restart_core,
+        args.base, config["QQ_CHANNEL_TOKEN"], args.workbook, password,
+        restart_core=args.restart_core, remaining=args.remaining,
     )))

@@ -3,11 +3,14 @@
 from collections import Counter
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi import Body, FastAPI, HTTPException
+from pydantic import BaseModel, Field
 
 app = FastAPI()
 calls: Counter[str] = Counter()
+prompts: list[str] = []
+next_failure: str | None = None
+failure_count = 0
 
 
 class Segment(BaseModel):
@@ -45,7 +48,48 @@ def models():
     return {"data": [{"id": "r1309-contract"}]}
 
 
+@app.get("/synthetic/prompts")
+def captured_prompts():
+    return {"prompts": prompts}
+
+
+class Control(BaseModel):
+    failure: Literal["http_503", "invalid_response"] | None = None
+    count: int = Field(default=1, ge=1, le=5)
+
+
+@app.post("/synthetic/control")
+def control(body: Control):
+    global next_failure, failure_count
+    next_failure = body.failure
+    failure_count = body.count if body.failure else 0
+    return {"failure": next_failure}
+
+
+@app.post("/v1/embeddings")
+def embed(body: dict = Body()):
+    inputs = body.get("input")
+    if not isinstance(inputs, list) or not inputs or not all(isinstance(item, str) for item in inputs):
+        raise HTTPException(422, "synthetic text list required")
+    calls["embedding"] += 1
+    return {"data": [
+        {"index": index, "embedding": [1.0] + [0.0] * 1535}
+        for index in range(len(inputs))
+    ]}
+
+
 @app.post("/v1/chat/completions")
-def complete():
+def complete(body: dict = Body()):
+    global next_failure, failure_count
     calls["model"] += 1
+    prompts.append(str(body.get("messages", [])))
+    del prompts[:-128]
+    failure = next_failure
+    failure_count -= int(failure_count > 0)
+    if failure_count == 0:
+        next_failure = None
+    if failure == "http_503":
+        raise HTTPException(503, "synthetic provider outage")
+    if failure == "invalid_response":
+        return {"choices": [{"message": {"content": "not valid agent JSON"}}]}
     return {"choices": [{"message": {"content": '{"speech":"R13-09 synthetic reply"}'}}]}
