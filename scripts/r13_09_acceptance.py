@@ -170,6 +170,41 @@ async def dedup_case(client, ws, row, index):
     return values[-2]
 
 
+async def security_case(client, ws, row, index):
+    path, verb = (
+        ("/channels/qq/onebot/events", "POST"),
+        ("/admin/dialogue-lab/qq-channel/policy", "GET"),
+        ("/admin/dialogue-lab/qq-channel/events", "GET"),
+        ("/admin/dialogue-lab/qq-channel/bindings/challenges", "POST"),
+    )[index // 5]
+    name, credential = (
+        ("missing", None), ("wrong scheme", "Basic c3ludGhldGlj"),
+        ("invalid bearer", "Bearer synthetic-invalid"),
+        ("missing bearer token", "Bearer"), ("wrong token case", "Bearer SYNTHETIC-INVALID"),
+    )[index % 5]
+    event = {
+        "post_type": "message", "message_type": "private", "user_id": f"190000{5000 + index}",
+        "self_id": "1900000000", "message_id": str(15000 + index), "message": "must not be processed",
+    }
+    request = client.build_request(verb, path, json=event if index < 5 else None)
+    del request.headers["Authorization"]
+    if credential:
+        request.headers["Authorization"] = credential
+    response = await client.send(request)
+    records = observed(event) if index < 5 else []
+    passed = response.status_code == 401 and not records
+    values = (
+        f"{verb} {path}; {name}", "R1 isolated candidate; invalid or missing credential",
+        "401 before processing", f"HTTP {response.status_code}; event records {len(records)}",
+        "false" if passed else "NOT_VERIFIED", "false" if passed else "NOT_VERIFIED",
+        "none", "none", "PASS" if passed else "FAIL",
+        "" if passed else "Unauthorized request was not rejected as expected",
+    )
+    for column, value in enumerate(values, start=3):
+        ws.cell(row, column).value = value
+    return values[-2]
+
+
 async def run(base, token, workbook):
     wb = load_workbook(workbook)
     ws = wb["200项验收"]
@@ -214,6 +249,12 @@ async def run(base, token, workbook):
                 identifier = f"DEDUP-{index + 1:03}"
                 if ws.cell(rows[identifier], 11).value != "PASS":
                     result = await dedup_case(client, ws, rows[identifier], index)
+                    counts[result] += 1
+                    print(identifier, result, flush=True)
+            for index in range(20):
+                identifier = f"SEC-{index + 1:03}"
+                if ws.cell(rows[identifier], 11).value != "PASS":
+                    result = await security_case(client, ws, rows[identifier], index)
                     counts[result] += 1
                     print(identifier, result, flush=True)
     finally:
