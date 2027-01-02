@@ -37,8 +37,8 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 
 [[ "$EUID" -eq 0 ]] || die "run as root"
 case "$ACTION" in
-    secrets|prepare|backup|build|migrate|deploy|contract|web|status|rollback-core|rollback-web|rollback-db) ;;
-    *) die "usage: $0 {secrets|prepare|backup|build|migrate|deploy|contract|web|status|rollback-core|rollback-web|rollback-db} [args]" ;;
+    secrets|prepare|backup|build|migrate|deploy|restart|contract|web|status|rollback-core|rollback-web|rollback-db) ;;
+    *) die "usage: $0 {secrets|prepare|backup|build|migrate|deploy|restart|contract|web|status|rollback-core|rollback-web|rollback-db} [args]" ;;
 esac
 for name in "$STAGE" "$R1_DIR" "$SOURCE_DIR"; do
     case "$name" in *r13-07*|*r13-08*|*prod*) die "refusing protected path $name" ;; esac
@@ -67,6 +67,32 @@ wait_core_ready() {
         sleep 1
     done
     return 1
+}
+
+# Podman's CNI backend applies --publish to every network of the Core in map order. A DNAT rule on the
+# internal R1 network (unreachable from the host) can then win and black-hole 127.0.0.1:$CORE_PORT after a
+# restart. Nothing on R1 publishes ports, so drop its portmap plugin. Only call with the Core stopped so the
+# old rules were torn down by the previous configuration.
+ensure_internal_network_unpublished() {
+    local conf=/etc/cni/net.d/$NETWORK.conflist
+    [[ -f "$conf" ]] || die "missing $conf"
+    jq -e '.plugins | any(.type == "bridge")' "$conf" >/dev/null || die "unexpected $NETWORK configuration"
+    if jq -e '.plugins | any(.type == "portmap")' "$conf" >/dev/null; then
+        [[ "$(podman inspect "$CORE_CONTAINER" --format '{{.State.Running}}' 2>/dev/null || echo false)" == false ]] \
+            || die "stop $CORE_CONTAINER before changing $NETWORK"
+        cp -a "$conf" "$STAGE/$NETWORK.conflist.pre-$STAMP"
+        jq '.plugins |= map(select(.type != "portmap"))' "$conf" > "$conf.new"
+        chmod --reference="$conf" "$conf.new"; mv "$conf.new" "$conf"
+        printf 'INTERNAL_NETWORK_PORTMAP=REMOVED BACKUP=%s\n' "$STAGE/$NETWORK.conflist.pre-$STAMP"
+    fi
+}
+
+assert_core_port_on_edge_only() {
+    local subnet
+    subnet="$(podman network inspect "$NETWORK" | jq -r '.[0].subnets[0].subnet' | sed -E 's#\.[0-9]+/[0-9]+$#.#')"
+    if iptables -t nat -S 2>/dev/null | grep -E -- "--dport $CORE_PORT .*--to-destination ${subnet//./\\.}" >/dev/null; then
+        die "Core port $CORE_PORT still has a DNAT rule into internal network $NETWORK"
+    fi
 }
 
 # Secret-bearing keys become per-revision Podman secrets; everything else is a plain env file.
@@ -202,6 +228,7 @@ EOF
             podman stop --time 10 "$CORE_CONTAINER" >/dev/null
             podman rename "$CORE_CONTAINER" "$preserved"
         fi
+        ensure_internal_network_unpublished
         rundir="$(mktemp -d "$STAGE/runtime-$STAMP.XXXX")"
         runtime_args "$rev" "$rundir"
         podman network exists "$EDGE_NETWORK" || podman network create "$EDGE_NETWORK" >/dev/null
@@ -223,6 +250,17 @@ EOF
         fi
         printf '%s\t%s\t%s\n' "$rev" "${preserved:-none}" "$STAMP" >> "$STAGE/deployments.tsv"
         printf 'CORE_READY=%s REVISION=%s PRESERVED=%s\n' "$CORE_CONTAINER" "$rev" "${preserved:-none}"
+        ;;
+    restart)
+        stop_timeout="${1:-10}"
+        [[ "$stop_timeout" =~ ^[0-9]{1,3}$ ]] || die "stop timeout must be whole seconds"
+        podman container exists "$CORE_CONTAINER" || die "$CORE_CONTAINER does not exist"
+        podman stop --time "$stop_timeout" "$CORE_CONTAINER" >/dev/null
+        ensure_internal_network_unpublished
+        podman start "$CORE_CONTAINER" >/dev/null
+        wait_core_ready || die "restarted Core is not reachable on 127.0.0.1:$CORE_PORT"
+        assert_core_port_on_edge_only
+        printf 'CORE_RESTARTED=%s STOP_TIMEOUT=%s\n' "$CORE_CONTAINER" "$stop_timeout"
         ;;
     contract)
         rev="$(revision)"; image="localhost/inaba-core-r13-09:${rev:0:8}"
@@ -298,6 +336,7 @@ PY
         [[ "$target" == "$CORE_CONTAINER-pre-"* ]] && podman container exists "$target" || die "an exact preserved Core is required"
         failed="$CORE_CONTAINER-failed-$STAMP"
         podman stop --time 10 "$CORE_CONTAINER" >/dev/null; podman rename "$CORE_CONTAINER" "$failed"
+        ensure_internal_network_unpublished
         podman rename "$target" "$CORE_CONTAINER"; podman start "$CORE_CONTAINER" >/dev/null
         wait_core_ready || die "restored Core is not ready"
         printf 'ROLLED_BACK_CORE=%s PRESERVED_FAILED=%s\n' "$target" "$failed"
